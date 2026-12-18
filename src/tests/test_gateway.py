@@ -11,6 +11,7 @@ import httpx
 import pytest
 import uvicorn
 from conftest import Peer, cmd, seed
+from fastapi.testclient import TestClient
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
@@ -34,6 +35,39 @@ def test_schema(database):
     finally:
         with db() as c:
             c.execute("drop table drift")
+
+
+def test_registry_must_be_private(tmp_path, monkeypatch):
+    from wkg.core import assert_private
+
+    path = tmp_path / "registry.json"
+    path.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("wkg.core.os.name", "posix")
+    modes = iter([0o100644, 0o100600, 0o100400])
+    monkeypatch.setattr("wkg.core.file_mode", lambda p: next(modes))
+    with pytest.raises(Error) as caught:
+        assert_private(path)
+    assert caught.value.code == "PRIVATE_FILE"
+    assert_private(path)
+    assert_private(path)
+
+
+def test_startup_rejects_wide_config(tmp_path, monkeypatch):
+    registry = tmp_path / "registry.json"
+    dsn = tmp_path / "dsn"
+    registry.write_text("{}", encoding="utf-8")
+    dsn.write_text("postgresql://invalid", encoding="utf-8")
+    monkeypatch.setenv("WKG_REGISTRY", str(registry))
+    monkeypatch.setenv("WKG_DATABASE_URL_FILE", str(dsn))
+    monkeypatch.setattr("wkg.core.os.name", "posix")
+    monkeypatch.setattr(
+        "wkg.core.file_mode",
+        lambda path: 0o100644 if str(path).endswith("dsn") else 0o100600,
+    )
+    with pytest.raises(Error) as caught:
+        with TestClient(app):
+            pass
+    assert caught.value.code == "PRIVATE_FILE"
 
 
 def test_http(peer):

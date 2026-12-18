@@ -9,12 +9,14 @@ from urllib.parse import urlsplit
 import httpx
 import jwt
 
-from .core import Error, check, clean_json, ident, mac
+from .core import Error, assert_private, check, clean_json, ident, mac
 from .dispatch import DispatchRequests
 
 
 def registry(ref):
-    manifest = clean_json(Path(os.environ["WKG_REGISTRY"]).read_bytes())
+    path = os.environ["WKG_REGISTRY"]
+    assert_private(path)
+    manifest = clean_json(Path(path).read_bytes())
     item = manifest.get(ident(ref))
     check(isinstance(item, dict), "PROOF_MISSING")
     u = urlsplit(item["base_url"])

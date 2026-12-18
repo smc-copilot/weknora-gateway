@@ -127,6 +127,8 @@ def verify(folder, dsn):
             }
         )
     )
+    if os.name == "posix":
+        os.chmod(config, 0o600)
     env = {k: v for k, v in os.environ.items() if not k.startswith("WKG_") and k != "PYTHONPATH"}
     env.update(
         WKG_DATABASE_URL=dsn,
