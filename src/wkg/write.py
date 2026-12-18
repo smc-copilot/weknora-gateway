@@ -40,11 +40,17 @@ def write(api, p, name, args, op):
         check(re.fullmatch(r"[a-zA-Z0-9._-]{1,128}", op))
     domain = p["domain"]
     explicit = args.get("knowledge_base_id")
-    bases, _ = catalog(p, api, "all")
-    if explicit is not None:
-        check(bases.get(explicit, {}).get("writable"), "TARGET_INVALID")
-    # Select only on the first dispatch. A changed default never redirects a retry.
     ref = args.get("attachment_ref")
+    bases, _ = catalog(p, api, "all")
+    if explicit is not None and not bases.get(explicit, {}).get("writable"):
+        if ref:
+            with db() as c:
+                c.execute(
+                    "UPDATE attachments SET payload=NULL WHERE ref=%s AND domain=%s",
+                    (ref, domain),
+                )
+        raise Error("TARGET_INVALID")
+    # Select only on the first dispatch. A changed default never redirects a retry.
     file = None
     payload = dict(args)
     if name == "import_url":

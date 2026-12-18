@@ -244,6 +244,36 @@ def test_grant_scope(peer):
     assert peer.post("tools/list", {}).status_code == 401
 
 
+def test_rejected_upload_clears_payload(peer, client, upstream):
+    from pypdf import PdfWriter
+
+    from wkg.server import maintain
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    data = io.BytesIO()
+    writer.write(data)
+    pdf = data.getvalue()
+    ref = stage(peer.account["k"], "blank.pdf", pdf, "qa")["attachment_ref"]
+    kept = stage(peer.account["k"], "keep.pdf", pdf, "qa")["attachment_ref"]
+    other = stage(Peer(client, seed(ref="B")).account["k"], "blank.pdf", pdf, "qa")["attachment_ref"]
+    with db() as c:
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", ref)["payload"] is not None
+    assert (
+        peer.call("upload_document", attachment_ref=ref, knowledge_base_id="s")["code"]
+        == "TARGET_INVALID"
+    )
+    assert upstream.posts == 0
+    with db() as c:
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", ref)["payload"] is None
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", kept)["payload"] is not None
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", other)["payload"] is not None
+    maintain()
+    with db() as c:
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", ref)["payload"] is None
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", kept)["payload"] is not None
+
+
 def test_files(peer, upstream):
     from pypdf import PdfWriter
 
