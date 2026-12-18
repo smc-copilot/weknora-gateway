@@ -1,11 +1,13 @@
 import asyncio
 import io
 import json
+import re
 import socket
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from pathlib import Path
 
 import httpx
 import pytest
@@ -34,6 +36,40 @@ def test_schema(database):
     finally:
         with db() as c:
             c.execute("drop table drift")
+
+
+def gateway_ports(text):
+    lines = text.splitlines()
+    start = next(i for i, line in enumerate(lines) if line == "  gateway:")
+    block = []
+    for line in lines[start + 1 :]:
+        if line and not line.startswith(" "):
+            break
+        if line.startswith("  ") and not line.startswith("    "):
+            break
+        block.append(line)
+    body = "\n".join(block)
+    assert "network_mode:" not in body
+    assert "0.0.0.0:" not in body and "[::]" not in body
+    ports = re.findall(r'ports:\s*\[([^\]]*)\]', body)
+    assert len(ports) == 1
+    values = re.findall(r'"([^"]+)"', ports[0])
+    assert values and all(item.startswith("127.0.0.1:") for item in values)
+    return values
+
+
+def test_compose_binds_loopback():
+    text = Path("compose.yaml").read_text(encoding="utf-8")
+    assert gateway_ports(text) == ["127.0.0.1:${WKG_PORT:-8765}:8080"]
+    assert gateway_ports('  gateway:\n    ports: ["127.0.0.1:9000:8080"]\n') == [
+        "127.0.0.1:9000:8080"
+    ]
+    with pytest.raises(AssertionError):
+        gateway_ports('  gateway:\n    ports: ["0.0.0.0:8765:8080"]\n')
+    with pytest.raises(AssertionError):
+        gateway_ports('  gateway:\n    ports: ["8080:8080"]\n')
+    with pytest.raises(AssertionError):
+        gateway_ports("  gateway:\n    network_mode: host\n    ports: []\n")
 
 
 def test_http(peer):
