@@ -6,6 +6,8 @@
 
 | 问题 | 文件 | 不要用它做的事 |
 |---|---|---|
+| 开发规范 ENG-001～016 | [BP-WKG-v2.1.md](BP-WKG-v2.1.md) 第 15.2 节 | 不要复制第二份规范 |
+| 版本、分支和提交 | [weknora-gateway-repository-rules.md](weknora-gateway-repository-rules.md) | 评审稿不是已签署的发布批准 |
 | 产品做什么、谁不能做 | [BP-WKG-v2.1.md](BP-WKG-v2.1.md) | 不要在这里记实现进度 |
 | 已经选定的技术 | [BP-WKG-v2.1.1.md](BP-WKG-v2.1.1.md) | 不要再写 2.1.2 来补一句决策 |
 | 两期怎么分、出口编号 | [SB-WKG-v2.1.md](SB-WKG-v2.1.md) 第 3、6、7 章 | 不要用它判断代码做到哪 |
@@ -14,7 +16,8 @@
 | 代码在哪个模块 | [CODE-BASELINE-v0.1.0.md](CODE-BASELINE-v0.1.0.md) | 模块搬家时改这一份 |
 | 需求还差什么 | [GAP-WKG-v0.1.0.md](GAP-WKG-v0.1.0.md) | 差额变化时改这一份 |
 | 已知缺陷 | [DEFECT-WKG-v0.1.0.md](DEFECT-WKG-v0.1.0.md) | 修复后改状态，不另开缺陷册 |
-| 这一轮写什么代码 | [DEV-PLAN-D1.md](DEV-PLAN-D1.md) | 做完后移入 `archive/`，再写下一轮 |
+| 当前软件版本 | `src/pyproject.toml` | 不要把 0.1.0 快照当成当前主线 |
+| D1 收尾 | [DEV-PLAN-D1.md](DEV-PLAN-D1.md) | 正式验收和 D2 仍未准入。不要另写未经批准的 D2 计划 |
 
 需求正文在 `prd/PRD-WKG-01`～`04`。`src/docs/baseline/` 是打进源码包的冻结副本，不随这里的进度改。
 

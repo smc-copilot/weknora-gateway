@@ -239,4 +239,14 @@ git commit -m "test: keep the compose gateway bound to loopback"
 
 - DEF-001 由 Task 1 覆盖。DEF-002 明确不在本计划修改。DEF-003 只做文件权限，不做密钥管理系统。
 - 顺序迁移由 Task 2 覆盖。Compose 监听范围由 Task 4 覆盖。
-- 正式 78 项证据、真实 WeKnora 和三端联调留给 D2 以后。
+- 正式 78 项证据、真实 WeKnora 和三端联调留给后续已准入的工作。D2 仍是 REVIEW / BLOCKED_FOR_PLAN，本文件不生成 D2 计划。
+
+## D1 差额复核
+
+| ENG / ITEM / REQ / A 或 EXIT | 触发条件 | 预期返回与禁止副作用 | 涉及函数 | 测试 ID | 执行结果或缺口 |
+|---|---|---|---|---|---|
+| ENG-009、ENG-012 / ITEM-01-010 / REQ-WRITE-001、REQ-WRITE-003 / A-WRITE-002、A-WRITE-008 / T08、T14 | 显式共享库 | TARGET_INVALID，不读正文，不写上游，本次密文立即为空 | `discard_upload` | `test_rejected_file_is_cleared[explicit_shared]` | 2026-12-19 通过。上游 posts 为 0 |
+| 同上 | 默认库消失且不传库 ID | TARGET_INVALID，不改投其他库，本次密文为空，同域其他暂存不变 | `choose`、`discard_upload` | `test_rejected_file_is_cleared[default_disappears]` | 2026-12-19 通过 |
+| ENG-012 / REQ-WRITE-003 / DEF-002 | 共享目录超时且指定自有库 | SCOPE_INCOMPLETE，不降级为 own，不写上游，仍清除本次副本 | `catalog`、`discard_upload` | `test_rejected_file_is_cleared[shared_timeout]` | 2026-12-19 通过。未改变 DEF-002 的拒绝码 |
+| ENG-008、ENG-012 / A-WRITE-009 | 一次清除 SQL 失败 | 引用不可再消费，一条 CLEANUP_FAILED，维护任务再清空 | `_clear_rejected`、`maintain`、`housekeeping` | `test_rejected_cleanup_retry`、`test_housekeeping_retries_within_sixty_seconds` | 通过。调度用取消 30 秒睡眠验证，不是 60 秒实跑。数据库整体不可用未测 |
+| ENG-007、ENG-010、ENG-016 / Task 2～4 | 迁移、权限、Compose | 沿用已有测试，不重做 | `schema`、`assert_private`、`gateway_ports` | `test_schema_upgrades_from_version_1`、`test_registry_must_be_private`、`test_compose_binds_loopback` | 随全量回归复跑。POSIX 用例在 Windows 跳过。无 Docker，不写容器部署通过 |

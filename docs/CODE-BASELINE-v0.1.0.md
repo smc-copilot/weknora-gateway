@@ -15,7 +15,7 @@
 | `wkg/native.py` | 唯一持有空间 Key 的适配器。目录合并与空间归属核对 | 不把空间 Key 回给工具结果 |
 | `wkg/dispatch.py` | 从 Dispatch 固定提交移植的请求构造 | 不写授权策略 |
 | `wkg/read.py` | 检索、列表、正文、状态 | 缺省范围失败时不要悄悄改成只查自有库 |
-| `wkg/write.py` | 目标选择、一次提交、回执 | 共享目标不得 POST |
+| `wkg/write.py` | 目标选择、一次提交、回执。`discard_upload` 在失败事务结束后清除本次上传引用 | 共享目标不得 POST。目录超时时保持 SCOPE_INCOMPLETE |
 | `wkg/files.py` | PDF/DOCX 核验、短时加密暂存、URL 主机核验 | 不接受服务器路径 |
 | `wkg/core.py` | 连接、迁移锁定、审计链 | D1 显式迁移 001→002，启动不自动升级 |
 | `wkg/ops.py` | 检查点、指标、事件外送确认 | 不提供管理查询 API |
