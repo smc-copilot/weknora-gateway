@@ -1,0 +1,12 @@
+*
+!wkg
+!wkg/*.py
+!wkg/*.sql
+!third_party
+!third_party/*
+!requirements.lock
+!pyproject.toml
+**/__pycache__
+**/*.pyc
+!scripts/
+!scripts/smoke.py

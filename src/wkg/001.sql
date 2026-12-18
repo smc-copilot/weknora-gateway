@@ -1,0 +1,16 @@
+CREATE TABLE wkg_schema(version int PRIMARY KEY, digest text NOT NULL, structure text NOT NULL, ready boolean NOT NULL DEFAULT false, master_check text NOT NULL);
+CREATE TABLE subjects(id text PRIMARY KEY, source text NOT NULL, kind text NOT NULL CHECK(kind IN ('person','application')), external_id text NOT NULL, display_name text NOT NULL DEFAULT '', enabled boolean NOT NULL DEFAULT false, version bigint NOT NULL, UNIQUE(source,kind,external_id));
+CREATE TABLE connections(id text PRIMARY KEY, instance_id text NOT NULL, space_ref text NOT NULL, proof_ref text NOT NULL, binding text NOT NULL, enabled boolean NOT NULL, version bigint NOT NULL);
+CREATE TABLE grants(id text PRIMARY KEY, subject_id text NOT NULL REFERENCES subjects, connection_id text NOT NULL REFERENCES connections, allow_write boolean NOT NULL, allow_shared_read boolean NOT NULL, allowed text[] CHECK(cardinality(allowed)>0), default_kb text, expires timestamptz, enabled boolean NOT NULL, version bigint NOT NULL);
+CREATE TABLE business_keys(id text PRIMARY KEY, digest text UNIQUE NOT NULL, grant_id text NOT NULL REFERENCES grants, app text NOT NULL, recipient text NOT NULL, limits text[] CHECK(cardinality(limits)>0), read_only boolean NOT NULL, expires timestamptz NOT NULL, state text NOT NULL CHECK(state IN ('pending','active','revoked')), previous text REFERENCES business_keys, version bigint NOT NULL);
+CREATE UNIQUE INDEX pending_rotation ON business_keys(previous) WHERE state='pending';
+CREATE TABLE commands(op text PRIMARY KEY, fingerprint text NOT NULL, result jsonb NOT NULL);
+CREATE TABLE sessions(id text PRIMARY KEY, key_id text NOT NULL REFERENCES business_keys, stamp text NOT NULL, protocol text NOT NULL, initialized boolean NOT NULL DEFAULT false, last_seen timestamptz NOT NULL DEFAULT now());
+CREATE TABLE receipts(domain text NOT NULL, op text NOT NULL, intent text NOT NULL, implicit boolean NOT NULL, target text NOT NULL, tool text NOT NULL, state text NOT NULL CHECK(state IN ('SENDING','UNKNOWN','REJECTED','ACCEPTED')), created timestamptz NOT NULL DEFAULT now(), updated timestamptz NOT NULL DEFAULT now(), doc text, version integer NOT NULL DEFAULT 1, verified boolean NOT NULL DEFAULT false, PRIMARY KEY(domain,op));
+CREATE INDEX receipt_intent ON receipts(domain,intent,created DESC);
+CREATE TABLE attachments(ref text PRIMARY KEY, domain text NOT NULL, name text NOT NULL, sha text NOT NULL, size int NOT NULL, expires timestamptz NOT NULL, payload bytea);
+CREATE TABLE events(seq bigint PRIMARY KEY, stamp timestamptz NOT NULL DEFAULT clock_timestamp(), data jsonb NOT NULL, checksum text NOT NULL);
+CREATE INDEX event_request ON events((data->>'request_id'));
+CREATE INDEX event_stamp ON events(stamp);
+CREATE TABLE outbox_state(id boolean PRIMARY KEY CHECK(id), ack bigint NOT NULL DEFAULT 0);
+INSERT INTO outbox_state(id) VALUES(true);

@@ -1,0 +1,574 @@
+import asyncio
+import io
+import json
+import socket
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+
+import httpx
+import pytest
+import uvicorn
+from conftest import Peer, cmd, seed
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
+
+from wkg.admin import apply
+from wkg.auth import resolve
+from wkg.context import backend, bind, principal
+from wkg.core import Error, db, now, one, schema, uid
+from wkg.files import stage
+from wkg.ops import ack, events, gate, metrics
+from wkg.server import app
+from wkg.write import inspect_receipt
+
+
+def test_schema(database):
+    assert schema(True) == schema()
+    with db() as c:
+        c.execute("create table drift(id int)")
+    try:
+        with pytest.raises(Error, match="SCHEMA_DRIFT"):
+            schema()
+    finally:
+        with db() as c:
+            c.execute("drop table drift")
+
+
+def test_http(peer):
+    assert peer.client.get("/mcp", headers=peer.h).status_code == 405
+    assert peer.client.get("/mcp").status_code == 401
+    assert peer.post("tools/list", {}, origin="https://wrong.test").status_code == 403
+    assert peer.post("tools/list", {}, **{"mcp-protocol-version": "1"}).status_code == 400
+    assert peer.post("tools/list", {}, **{"x-tenant-id": "9"}).status_code == 401
+    assert len(peer.post("tools/list", {}).json()["result"]["tools"]) == 8
+    assert peer.post("xyz", {}).json()["error"]["code"] == -32601
+    assert peer.client.delete("/mcp", headers=peer.h).status_code == 204
+    assert peer.post("tools/list", {}).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"scope": None},
+        {"tenant_id": "22"},
+        {"knowledge_base_ids": []},
+        {"match_count": 0},
+        {"query": " "},
+        {"query": "foo", "api_key": "fake"},
+    ],
+)
+def test_unknown_params(peer, bad):
+    assert (
+        peer.post(
+            "tools/call", dict(name="search_knowledge", arguments={"query": "text", **bad})
+        ).json()["error"]["code"]
+        == -32602
+    )
+
+
+def test_selected(peer, upstream):
+    assert [x["id"] for x in peer.call("list_knowledge_bases")["bases"]] == ["a", "s"]
+    assert (
+        peer.call("search_knowledge", query="text", knowledge_base_ids=["a", "b"])["code"]
+        == "ACCESS_DENIED"
+    )
+    assert not any(p == "/knowledge-search" for _, p, _, _ in upstream.calls)
+    assert peer.call("search_knowledge", query="missing")["code"] == "NO_MATCH"
+    assert len(peer.call("search_knowledge", query="text")["hits"]) == 2
+    assert peer.call("read_document", knowledge_id="secret")["code"] == "ACCESS_DENIED"
+    assert not any(p == "/chunks/secret" for _, p, _, _ in upstream.calls)
+    upstream.bad_search = True
+    value = peer.call("search_knowledge", query="text")
+    assert value["code"] == "ACCESS_DENIED" and "do-not-release" not in str(value)
+
+
+def test_source_failure(peer, upstream):
+    upstream.fail_shared = True
+    assert peer.call("list_knowledge_bases")["complete"] is False
+    assert peer.call("search_knowledge", query="text")["code"] == "SCOPE_INCOMPLETE"
+    assert peer.call("search_knowledge", query="text", scope="own")["code"] == "OK"
+
+
+def test_shared_revoke(peer, upstream):
+    assert peer.call("read_document", knowledge_id="shared-doc")["source"] == "shared"
+    upstream.remove = True
+    assert peer.call("get_document_status", knowledge_id="shared-doc")["code"] == "ACCESS_DENIED"
+
+
+def test_paging(peer, upstream):
+    upstream.docs["next"] = "a"
+    page = peer.call("list_documents", page_size=1)
+    assert len(page["pages"]) == 2
+    assert [
+        x["knowledge_base_id"]
+        for x in peer.call("list_documents", page_size=1, cursor=page["next_cursor"])["pages"]
+    ] == ["a"]
+    cursor = peer.call("read_document", knowledge_id="doc", page_size=1)["next_cursor"]
+    assert (
+        peer.call("read_document", knowledge_id="doc", page_size=1, cursor=cursor)["chunks"][0][
+            "chunk_index"
+        ]
+        == 1
+    )
+    upstream.offset = 4
+    assert (
+        peer.call("read_document", knowledge_id="doc", page_size=1, cursor=cursor)["code"]
+        == "CURSOR_INVALID"
+    )
+
+
+def test_large_text(peer, upstream):
+    upstream.content["doc"] = "中" * 90000
+    r = peer.call("read_document", knowledge_id="doc", page_size=1)
+    assert r["truncated"] and len(r["chunks"][0]["text"].encode()) <= 262144
+    s = peer.call("read_document", knowledge_id="doc", page_size=1, cursor=r["next_cursor"])
+    assert r["chunks"][0]["text"] + s["chunks"][0]["text"] == "中" * 90000 + "0"
+
+
+def test_shared_no_post(peer, upstream):
+    for name, args in [
+        ("write_knowledge", dict(title="x", content="y")),
+        ("upload_document", dict(attachment_ref="missing")),
+        ("import_url", dict(url="https://example.com")),
+    ]:
+        assert peer.call(name, knowledge_base_id="s", **args)["code"] == "TARGET_INVALID"
+    assert upstream.posts == 0
+
+
+def test_read_only(client, upstream):
+    peer = Peer(client, seed(write=False, shared=False))
+    assert len(peer.post("tools/list", {}).json()["result"]["tools"]) == 5
+    assert peer.call("write_knowledge", title="x", content="y")["code"] == "ACCESS_DENIED"
+    assert peer.call("list_knowledge_bases", scope="shared")["code"] == "ACCESS_DENIED"
+    assert upstream.posts == 0
+
+
+def test_write_readback(peer, upstream):
+    args = dict(title="t", content="unique_marker")
+    r = peer.call("write_knowledge", "op1", **args)
+    d = r["knowledge_id"]
+    assert r["code"] == "ACCEPTED" and r["knowledge_base_id"] == "a"
+    assert peer.call("write_knowledge", "op1", **args)["knowledge_id"] == d
+    assert (
+        peer.call("write_knowledge", "op1", title="t", content="new")["code"]
+        == "IDEMPOTENCY_CONFLICT"
+    )
+    assert upstream.posts == 1
+    assert not peer.call("get_document_status", knowledge_id=d)["retrieval_verified"]
+    assert inspect_receipt(peer.account["k"], "op1", "qa", "verify", marker="unique_marker")[
+        "verified"
+    ]
+    assert peer.call("get_document_status", knowledge_id=d)["retrieval_verified"]
+
+
+@pytest.mark.parametrize("mode", ["invalid", "wrong", "timeout"])
+def test_unknown(peer, upstream, mode):
+    upstream.fail = mode
+    r = [peer.call("write_knowledge", title="n", content="new") for _ in range(2)]
+    assert [x["code"] for x in r] == ["SUBMISSION_UNKNOWN"] * 2
+    assert r[0]["operation_id"] == r[1]["operation_id"]
+    assert upstream.posts == 1
+    with pytest.raises(Error, match="PROOF_REQUIRED"):
+        inspect_receipt(peer.account["k"], r[0]["operation_id"], "qa", "not-sent")
+
+
+def test_parallel(client, upstream):
+    peers = [Peer(client, seed(k)) for k in "AB"]
+    assert (
+        peers[0].post("tools/list", {}, authorization=peers[1].h["authorization"]).status_code == 404
+    )
+    with ThreadPoolExecutor(8) as pool:
+        results = list(
+            pool.map(
+                lambda i: peers[i % 2].call("write_knowledge", "once", title="t", content="parallel"),
+                range(12),
+            )
+        )
+    assert all(r["code"] in ("ACCEPTED", "SUBMISSION_UNKNOWN") for r in results)
+    assert upstream.posts == 2
+    assert {header["x-api-key"] for method, _, header, _ in upstream.calls if method == "POST"} == {
+        "native-A",
+        "native-B",
+    }
+
+
+def test_context_reset(peer):
+    with db() as c:
+        p = resolve(c, kid=peer.account["k"])
+    with bind(p):
+        client = backend()
+        assert backend() is client
+    assert client.client.is_closed
+    with pytest.raises(PermissionError):
+        principal()
+
+
+def test_disable_during_search(peer, upstream):
+    upstream.before = lambda: cmd("subject.disable", peer.account["s"], 2)
+    v = peer.call("search_knowledge", query="text")
+    assert "hits" not in v
+    assert peer.post("tools/list", {}).status_code == 401
+
+
+def test_rotation(peer):
+    a = peer.account
+    k = uid()
+    d = dict(
+        id=k,
+        op_id=uid(),
+        action="key.rotate",
+        expected_version=0,
+        previous=a["k"],
+        expires_at=a["args"]["expires_at"],
+    )
+    token = apply(d, "admin")["business_key"]
+    assert "business_key" not in apply(d, "admin")
+    assert peer.post("tools/list", {}, authorization="Bearer " + token).status_code == 401
+    assert peer.post("tools/list", {}).status_code == 200
+    cmd("key.acknowledge", k, 1, recipient_ref="client")
+    assert peer.post("tools/list", {}).status_code == 401
+    assert Peer(peer.client, dict(token=token)).post("tools/list", {}).status_code == 200
+
+
+def test_grant_scope(peer):
+    a = peer.account
+    with pytest.raises(Error, match="VERSION_CONFLICT"):
+        cmd("grant.revoke", a["g"], 0)
+    policy = {**a["policy"], "allowed_kb_ids": ["a"]}
+    cmd("grant.publish", a["g"], 1, **policy)
+    assert peer.post("tools/list", {}).status_code == 404
+    assert Peer(peer.client, a).call("list_knowledge_bases", scope="shared")["bases"] == []
+    cmd("grant.revoke", a["g"], 2)
+    assert peer.post("tools/list", {}).status_code == 401
+
+
+def test_files(peer, upstream):
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    data = io.BytesIO()
+    writer.write(data)
+    with pytest.raises(Error):
+        stage(peer.account["k"], "not.pdf", b"random", "qa")
+    ref = stage(peer.account["k"], "blank.pdf", data.getvalue(), "qa")["attachment_ref"]
+    assert peer.call("upload_document", "file", attachment_ref=ref)["code"] == "ACCEPTED"
+    assert peer.call("upload_document", "file", attachment_ref=ref)["code"] == "ACCEPTED"
+    assert upstream.posts == 1
+    with db() as c:
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", ref)["payload"] is None
+
+
+def test_url(peer, upstream, monkeypatch):
+    for url in (
+        "http://example.com",
+        "https://example.com/?token=secret",
+        "https://localhost",
+        "https://example.com@localhost",
+    ):
+        assert peer.call("import_url", url=url)["code"] == "URL_DENIED"
+    for host, want in (("127.0.0.1", "URL_DENIED"), ("93.184.216.34", "ACCEPTED")):
+        monkeypatch.setattr(
+            socket, "getaddrinfo", lambda *a, host=host, **kw: [(2, 1, 6, "", (host, 443))]
+        )
+        assert peer.call("import_url", url="https://example.com/a")["code"] == want
+    assert upstream.posts == 1
+
+
+def test_audit(peer):
+    peer.call("write_knowledge", title="not-in-events", content="super-private-text")
+    mark = gate("checkpoint", "qa")
+    log = json.dumps(events(0, 1000))
+    assert all(
+        x not in log
+        for x in ("super-private-text", "not-in-events", "native-A", peer.account["token"])
+    )
+    assert ack(**mark["head"])["ack"] > 0
+    assert metrics((now() - timedelta(days=1)).isoformat(), now().isoformat())["requests"] > 0
+    gate("close", "qa")
+    assert peer.client.get("/readyz").status_code == 503
+    with pytest.raises(Error):
+        gate("open", "qa", {"head": mark["head"], "proof": "invalid"})
+    gate("open", "qa", mark)
+    assert peer.post("tools/list", {}).status_code == 404
+
+
+def test_real_sdk(upstream):
+    """A real MCP SDK client and HTTP socket. Only the WeKnora side is simulated."""
+    a = seed()
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        srv = uvicorn.Server(uvicorn.Config(app, log_level="error", ws="none", loop="asyncio"))
+        worker = threading.Thread(target=srv.run, kwargs={"sockets": [sock]}, daemon=True)
+        worker.start()
+        try:
+            for _ in range(150):
+                if srv.started:
+                    break
+                time.sleep(0.02)
+            assert srv.started
+
+            async def run():
+                async with (
+                    httpx.AsyncClient(
+                        headers={"Authorization": "Bearer " + a["token"]}, trust_env=False
+                    ) as client,
+                    streamable_http_client(f"http://127.0.0.1:{port}/mcp", http_client=client) as (
+                        r,
+                        w,
+                        _,
+                    ),
+                    ClientSession(r, w) as session,
+                ):
+                    await session.initialize()
+                    assert len((await session.list_tools()).tools) == 8
+                    data = await session.call_tool("list_knowledge_bases", {})
+                    assert not data.isError and len(data.structuredContent["bases"]) == 2
+
+            asyncio.run(run())
+        finally:
+            srv.should_exit = True
+            worker.join(4)
+
+
+@pytest.mark.parametrize("mode", ["tenant", "direct", "signed"])
+def test_identity_mode(upstream, mode):
+    import os
+    from pathlib import Path
+
+    import jwt
+
+    from wkg.core import mac
+    from wkg.native import Native, registry
+
+    path = Path(os.environ["WKG_REGISTRY"])
+    item = json.loads(path.read_text())["A"]
+    item.update(identity_mode=mode, external_user_id="user01", subject_id="s1", signing_key="t" * 48)
+    path.write_text(json.dumps({"A": item}))
+    p = dict(
+        proof_ref="A",
+        instance_id="dev",
+        space_ref="1",
+        subject_id="s1",
+        binding=mac("resource", registry("A")),
+    )
+    api = Native(p)
+    try:
+        api.list_knowledge_bases()
+    finally:
+        api.close()
+    h = upstream.calls[-1][2]
+    if mode == "tenant":
+        assert not any(k.startswith("x-external") for k in h)
+    if mode == "direct":
+        assert h["x-external-user-id"] == "user01"
+    if mode == "signed":
+        claims = jwt.decode(
+            h["x-external-user-token"], "t" * 48, algorithms=["HS256"], audience="weknora"
+        )
+        assert claims["tenant_id"] == "1" and claims["sub"] == "user01"
+    if mode != "tenant":
+        with pytest.raises(Error):
+            Native({**p, "subject_id": "s2"})
+
+
+def test_missing_connection(peer, upstream):
+    import os
+    from pathlib import Path
+
+    Path(os.environ["WKG_REGISTRY"]).write_text("{}")
+    previous = len(upstream.calls)
+    assert peer.post("tools/list", {}).status_code == 503
+    assert previous == len(upstream.calls)
+
+
+def test_mismatched_tenant(upstream):
+    upstream.owner = "9"
+    with pytest.raises(Error, match="SPACE_MISMATCH"):
+        cmd("connection.bind", uid(), proof_ref="A")
+
+
+def test_freeze_resume(peer):
+    a = peer.account
+    cmd("connection.freeze", a["c"], 1)
+    assert peer.post("tools/list", {}).status_code == 401
+    cmd("connection.resume", a["c"], 2, proof_ref="B")
+    assert peer.post("tools/list", {}).status_code == 404
+    assert Peer(peer.client, a).call("list_knowledge_bases")["code"] == "OK"
+
+
+def test_key_scope(peer):
+    a = peer.account
+    kid = uid()
+    t = cmd("key.issue", kid, **a["args"], limit_ids=["s"], read_only=True)
+    cmd("key.acknowledge", kid, 1, recipient_ref="client")
+    scoped = Peer(peer.client, dict(token=t["business_key"]))
+    assert scoped.call("list_knowledge_bases", scope="own")["bases"] == []
+    assert (
+        scoped.call("search_knowledge", knowledge_base_ids=["s", "a"], query="text")["code"]
+        == "ACCESS_DENIED"
+    )
+    cmd("key.revoke", kid, 2)
+    assert scoped.post("tools/list", {}).status_code == 401
+    assert peer.post("tools/list", {}).status_code == 200
+
+
+def test_cursor_across_peers(peer):
+    c = peer.call("read_document", knowledge_id="doc", page_size=1)["next_cursor"]
+    other = Peer(peer.client, seed("B"))
+    assert (
+        other.call("read_document", knowledge_id="doc", page_size=1, cursor=c)["code"]
+        == "CURSOR_INVALID"
+    )
+
+
+def test_dedup_after_default_change(peer, upstream):
+    a = peer.account
+    r = peer.call("write_knowledge", title="t", content="body")
+    cmd(
+        "grant.publish",
+        a["g"],
+        1,
+        **{**a["policy"], "allowed_kb_ids": ["a", "b"], "default_write_kb_id": "b"},
+    )
+    other = Peer(peer.client, a)
+    assert (
+        other.call("write_knowledge", title="t", content="body")["knowledge_id"] == r["knowledge_id"]
+    )
+    assert other.call("write_knowledge", title="t", content="new")["knowledge_base_id"] == "b"
+    assert upstream.posts == 2
+
+
+def test_oracles():
+    from scripts.gate import evaluate, read_specs
+
+    assert len(read_specs()) == 78
+    evaluate(
+        {
+            "all": [
+                ["a", "eq", {"ref": "T0"}],
+                ["b", "set_eq", ["x", "y"]],
+                ["c", "subset_or_member", ["y"]],
+            ]
+        },
+        {"a": 1, "b": ["y", "x"], "c": ["y"]},
+        {"T0": 1},
+    )
+    with pytest.raises(ValueError):
+        evaluate({"all": [["a", "eq", True]]}, {"a": 1}, {})
+
+
+def test_checkpoint_gap(database):
+    from wkg.core import mac
+
+    h = gate("checkpoint", "qa")["head"]
+    bad = dict(seq=h["seq"] + 10, checksum=h["checksum"])
+    with pytest.raises(Error, match="STALE_BACKUP"):
+        gate("open", "qa", dict(head=bad, proof=mac("checkpoint", bad)))
+
+
+def test_interrupted_delivery(peer, upstream):
+    from wkg.server import maintain
+
+    upstream.fail = "timeout"
+    result = peer.call("write_knowledge", title="t", content="x")
+    with db() as c:
+        c.execute(
+            "UPDATE receipts SET state='SENDING',created=now()-interval '1 hour' WHERE op=%s",
+            (result["operation_id"],),
+        )
+    maintain()
+    assert peer.call("write_knowledge", title="t", content="x")["code"] == "SUBMISSION_UNKNOWN"
+    assert upstream.posts == 1
+
+
+def test_inspect_and_reconcile(peer, upstream):
+    upstream.fail = "timeout"
+    r = peer.call("write_knowledge", title="t", content="x")
+    doc = list(upstream.docs)[-1]
+    receipt = inspect_receipt(
+        peer.account["k"], r["operation_id"], "qa", "accept", evidence="a" * 64, doc=doc
+    )
+    assert receipt["state"] == "ACCEPTED"
+    assert peer.call("write_knowledge", title="t", content="x")["knowledge_id"] == doc
+    assert upstream.posts == 1
+
+
+def test_private_inventory(peer):
+    from wkg.ops import inventory
+
+    data = inventory("ops")
+    assert any(row["id"] == peer.account["k"] and row["state"] == "active" for row in data["keys"])
+    assert not any(
+        s in json.dumps(data) for s in (peer.account["token"], "native-A", "digest", "binding")
+    )
+
+
+def test_collision_stops_write(peer, upstream, monkeypatch):
+    from wkg.native import Native
+
+    monkeypatch.setattr(
+        Native,
+        "list_shared_knowledge_bases",
+        lambda self: {"data": [{"knowledge_base": {"id": "a", "name": "collision"}}]},
+    )
+    assert (
+        peer.call("write_knowledge", title="t", content="body", knowledge_base_id="a")["code"]
+        == "SCOPE_INCOMPLETE"
+    )
+    assert not upstream.posts
+
+
+def test_unverified_egress_hides_url(client, upstream):
+    import os
+    from pathlib import Path
+
+    path = Path(os.environ["WKG_REGISTRY"])
+    reg = json.loads(path.read_text())
+    reg["A"].update(fetch_policy_verified=False)
+    path.write_text(json.dumps(reg))
+    peer = Peer(client, seed())
+    assert len(peer.post("tools/list", {}).json()["result"]["tools"]) == 7
+    assert peer.call("import_url", url="https://example.com/page")["code"] == "URL_DISABLED"
+    assert not upstream.posts
+
+
+def test_application_no_spoof(client, upstream):
+    from datetime import timedelta
+
+    sid, cid, gid, kid = (uid() for i in range(4))
+    cmd("subject.sync", sid, source="service", external_id=uid(), kind="application")
+    cmd("subject.enable", sid, 1)
+    cmd("connection.bind", cid, proof_ref="A")
+    cmd(
+        "grant.publish",
+        gid,
+        subject_id=sid,
+        connection_id=cid,
+        allow_read=True,
+        allow_shared_read=True,
+        kb_scope_mode="selected",
+        allowed_kb_ids=["s"],
+    )
+    token = cmd(
+        "key.issue",
+        kid,
+        grant_id=gid,
+        app_instance="dify",
+        recipient_ref="dify",
+        expires_at=(now() + timedelta(days=1)).isoformat(),
+    )["business_key"]
+    cmd("key.acknowledge", kid, 1, recipient_ref="dify")
+    peer = Peer(client, dict(token=token))
+    assert [b["id"] for b in peer.call("list_knowledge_bases")["bases"]] == ["s"]
+    assert peer.post("tools/list", {}, **{"X-External-User-ID": "evil"}).status_code == 401
+    assert (
+        peer.post(
+            "tools/call", {"name": "list_knowledge_bases", "arguments": {"user_id": "evil"}}
+        ).json()["error"]["code"]
+        == -32602
+    )
+    assert peer.call("read_document", knowledge_id="doc")["code"] == "ACCESS_DENIED"

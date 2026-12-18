@@ -1,0 +1,13 @@
+{
+  "proof1": {
+    "instance_id": "primary",
+    "space_ref": "10001",
+    "identity_mode": "tenant",
+    "base_url": "https://weknora.example.invalid/api/v1",
+    "api_key": "REPLACE_WITH_SPACE_KEY",
+    "secret_version": 1,
+    "verified_write_ids": [],
+    "url_hosts": [],
+    "fetch_policy_verified": false
+  }
+}

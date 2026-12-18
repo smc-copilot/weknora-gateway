@@ -1,0 +1,34 @@
+2026-12-18 | WKG 0.1.0 | Python 3.12.16 | PostgreSQL 16.2 | simulated upstream only
+
+Isolated venv | python -m pytest -q --tb=short
+.............................................                            [100%]
+=============================== warnings summary ===============================
+../tmp/wkg-test-env/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
+  [workspace]/tmp/wkg-test-env/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+../tmp/wkg-test-env/lib/python3.12/site-packages/fastapi/testclient.py:1
+  [workspace]/tmp/wkg-test-env/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+45 passed, 2 warnings in 12.63s
+
+Installed wheel | python scripts/verify_install.py
+{"digest":"6d8f880283ea35ef83b93f176e154d9aa389130d5be07efc4062ff0b55fea754","ready":false,"version":1}
+{"ready":true}
+交付对象 test.sdk 授权 g-a73f16237650a751 凭证 ID k-a73f16237650a751-01
+仅一次密钥交付 private/delivery/k-a73f16237650a751-01.json
+确认接收后，将下列文件通过标准输入交给 wkg apply private/delivery/k-a73f16237650a751-01.ack.json
+{"id":"k-a73f16237650a751-01","op_id":"ack.k-a73f16237650a751-01","version":2}
+{"version": "2025-11-25", "tools": ["list_knowledge_bases", "search_knowledge", "list_documents", "read_document", "get_document_status", "write_knowledge", "upload_document"], "code": "OK", "complete": true, "visible_bases": 2}
+PASS installed wheel, restricted SQL role, TLS upstream fixture, MCP read/write and status
+
+
+PRD evidence replay | 78 cases collected, 78 missing, exit code 1
+{"required": 78, "missing": ["A-IAM-001", "A-IAM-002", "A-IAM-003", "A-IAM-004", "A-IAM-005", "A-IAM-006", "A-IAM-007", "A-IAM-008", "A-IAM-009", "A-IAM-010", "A-IAM-011", "A-IAM-012", "A-IAM-013", "A-IAM-014", "A-IAM-015", "A-IAM-016", "A-IAM-017", "A-IAM-018", "A-IAM-019", "A-IAM-020", "A-IAM-021", "A-READ-001", "A-READ-002", "A-READ-003", "A-READ-004", "A-READ-005", "A-READ-006", "A-READ-007", "A-READ-008", "A-READ-009", "A-READ-010", "A-READ-011", "A-READ-012", "A-READ-013", "A-READ-014", "A-READ-015", "A-READ-016", "A-READ-017", "A-READ-018", "A-WRITE-001", "A-WRITE-002", "A-WRITE-003", "A-WRITE-004", "A-WRITE-005", "A-WRITE-006", "A-WRITE-007", "A-WRITE-008", "A-WRITE-009", "A-WRITE-010", "A-WRITE-011", "A-WRITE-012", "A-WRITE-013", "A-WRITE-014", "A-WRITE-015", "A-WRITE-016", "A-WRITE-017", "A-WRITE-018", "A-WRITE-019", "A-WRITE-020", "A-WRITE-021", "A-OPS-001", "A-OPS-002", "A-OPS-003", "A-OPS-004", "A-OPS-005", "A-OPS-006", "A-OPS-007", "A-OPS-008", "A-OPS-009", "A-OPS-010", "A-OPS-011", "A-OPS-012", "A-OPS-013", "A-OPS-014", "A-OPS-015", "A-OPS-016", "A-OPS-017", "A-OPS-018"], "invalid": [], "candidates": 0, "gate": "FAIL"}
+
+Wheel sha256 32df3e7cce539f0e824852974a6090b5f7bba23743c956131f2c9f348a236180
