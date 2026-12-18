@@ -25,7 +25,7 @@
 | REQ-READ-006 父库与正文 | 部分实现 | `read.read_doc` | 无真实 PDF、DOCX、FAQ |
 | REQ-WRITE-001 唯一自有目标 | 部分实现 | `write.choose` | 共享目录失败时，明确的自有目标也会被拒绝。见 DEF-002 |
 | REQ-WRITE-002 新增 Markdown | 核心路径已有 | `dispatch.create_knowledge_from_text` | 无真实文档 ID 与读回 |
-| REQ-WRITE-003 附件与清理 | 部分实现 | `files.py`、`server.maintain` | 已验证显式目标拒绝立即清除及单次 SQL 故障补偿。见 DEF-001。三端附件通道未做 |
+| REQ-WRITE-003 附件与清理 | 部分实现 | `write.discard_upload`、`files.py`、`server.maintain` | 显式共享目标、失效默认库、共享目录超时都会立即清除本次密文。单次 SQL 故障记一条 CLEANUP_FAILED，并由维护循环复查。三端附件通道和正式 A 未做 |
 | REQ-WRITE-004 网页导入 | 部分实现 | `files.checked_url` | 默认关闭。无实际抓取端复核 |
 | REQ-WRITE-005 一次提交 | 核心路径已有 | receipts | 无真实超时对账 |
 | REQ-WRITE-006 状态与未知提交 | 部分实现 | `write.inspect_receipt` | 无上游解析失败样本 |

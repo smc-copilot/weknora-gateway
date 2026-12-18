@@ -6,14 +6,15 @@
 
 | 项 | 内容 |
 |---|---|
-| 状态 | 本地已修复，正式证据未采集。D1 在同一事务先标记过期，再以保存点清除。注入一次 SQL 错误后引用不可再用，后台约 30.2 秒后清除。数据库整体不可用未验证 |
+| 状态 | 本地回归覆盖三条拒绝路径。正式 A 未采集。数据库整体不可用未验证 |
 | 优先级 | P0 |
 | 需求 | `PRD-WKG-03@1.0#REQ-WRITE-003` |
 | 现象 | 向共享库上传附件时请求被拒绝，原生写 POST 为 0。随后执行清理，`attachments.payload` 仍有加密内容 |
 | D0 代码 | `wkg/write.py` 在显式目标不可写时于取用附件之前返回 `TARGET_INVALID`。`files.consume` 只有走到取用才把 payload 置空。`server.maintain` 只清理 `expires<=now()` 的行。暂存期限是 10 分钟 |
 | 要求 | 完成、拒绝或超时都要关闭并删除本次临时副本。释放失败要隔离，并在 60 秒内再次清理。未知提交也不保留正文副本 |
 | 不影响 | 共享目标的零写请求。修复清理时不得改成向上游 POST |
-| 验收 | 沿用 A-WRITE-008、A-WRITE-009。新增本地回归：拒绝后立刻检查 payload 为空；清理任务对未到期的已拒绝副本同样置空 |
+| 遗漏与修复 | 显式共享目标原先已清。默认库消失和共享目录超时发生在清理之前，密文会留下。`discard_upload` 在失败事务退出后按 domain 与 attachment_ref 清除。SQL 失败只记一条 `CLEANUP_FAILED`，过期标记不回滚，`maintain` 再清空。`housekeeping` 的等待为 30 秒，用取消睡眠验证，不是 60 秒实跑 |
+| 验收 | 沿用 A-WRITE-008、A-WRITE-009。本地用例 `test_rejected_file_is_cleared`、`test_rejected_cleanup_retry`、`test_housekeeping_retries_within_sixty_seconds`。正式证据仍缺 |
 
 ## DEF-002　共享目录失败时，部分自有操作被一并拒绝
 
