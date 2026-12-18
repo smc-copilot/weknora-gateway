@@ -23,7 +23,7 @@ owner: "网关交付负责人"
 | 项 | 值 |
 |---|---|
 | 源码 | `src/`，`wkg` 0.1.0，工作树即候选 |
-| 远端提交 | 无。正式交接前补仓库、完整 SHA 和构建摘要 |
+| 远端提交 | 仓库 `smc-copilot/weknora-gateway`，分支 `master`，D0 SHA `546f770eedb3521044b7101b3ab12187c8248669`。证据来源是该提交的 Git 记录。构建摘要未绑定 |
 | 上游复用 | Dispatch `a898bcbd553c03f1db96652c59b531090c7180c7`，见 `src/third_party/Dispatch-source.sha256` |
 | 记录中的自动化 | `src/docs/validation.txt`：45 通过，安装探测通过。本工作区未复跑 |
 | 正式验收 | 78 条定义均无 `result.json`。`scripts/gate.py` 应为 FAIL、退出码 1 |
