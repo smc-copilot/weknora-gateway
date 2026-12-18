@@ -35,7 +35,7 @@
 | 优先级 | P0 |
 | 需求 | `PRD-WKG-01@1.0#REQ-IAM-004`、DEC-007 |
 | 现象 | `registry.json` 保存空间 API Key。附件正文已加密，空间 Key 本身依赖文件权限和部署隔离 |
-| D1 范围 | 启动时拒绝组或其他用户可读的 registry 与 DSN 文件。日志继续禁止出现 Key |
+| D1 范围 | POSIX 上启动和读取都会拒绝 mode 含 group/other 权限的 registry 与 DSN 文件。本机为 Windows，权限判断用 file_mode 注入验证，不是 POSIX 实测。日志继续禁止出现 Key |
 | 不在 D1 | 更换为企业密钥管理系统。那是部署替换，不改变“网关托管、下游不可见” |
 
 未列入缺陷、只列为缺口的事项：真实 WeKnora 归属、三端 MCP、网页抓取端、跨版本恢复。它们没有错误行为样本，见 [GAP-WKG-v0.1.0](GAP-WKG-v0.1.0.md)。

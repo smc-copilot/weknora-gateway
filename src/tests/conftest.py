@@ -188,6 +188,8 @@ def upstream(monkeypatch, tmp_path, database):
             }
         )
     )
+    if os.name == "posix":
+        os.chmod(path, 0o600)
     monkeypatch.setenv("WKG_REGISTRY", str(path))
     return fake
 

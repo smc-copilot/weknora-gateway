@@ -61,8 +61,19 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def file_mode(path):
+    return os.stat(path).st_mode
+
+
+def assert_private(path):
+    if os.name != "posix":
+        return
+    check(file_mode(path) & 0o077 == 0, "PRIVATE_FILE")
+
+
 def setting(key, default=None):
     if path := os.environ.get(key + "_FILE"):
+        assert_private(path)
         return Path(path).read_text().strip()
     return os.getenv(key, default)
 
