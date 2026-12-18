@@ -126,8 +126,15 @@ def shape(c):
     return sha(compact([rows, indexes, constraints]).encode())
 
 
+def script_paths():
+    paths = sorted(Path(__file__).parent.glob("[0-9][0-9][0-9].sql"))
+    nums = [int(path.stem) for path in paths]
+    check(nums == list(range(1, len(nums) + 1)), "SCHEMA_DRIFT")
+    return paths
+
+
 def schema(migrate=False):
-    src = Path(__file__).with_name("001.sql").read_bytes()
+    paths = script_paths()
     with db() as c:
         lock(c, "migration")
         if not one(c, "select to_regclass('public.wkg_schema') AS t")["t"]:
@@ -135,21 +142,39 @@ def schema(migrate=False):
                 migrate and not one(c, "select 1 from pg_tables where schemaname='public'"),
                 "SCHEMA_DRIFT",
             )
-            c.execute(src.decode())
+            for path in paths:
+                c.execute(path.read_bytes().decode())
             c.execute(
-                "INSERT INTO wkg_schema VALUES(1,%s,%s,false,%s)",
-                (sha(src), shape(c), mac("schema", 1)),
+                "INSERT INTO wkg_schema VALUES(%s,%s,%s,false,%s)",
+                (len(paths), sha(paths[-1].read_bytes()), shape(c), mac("schema", 1)),
             )
-        r = c.execute("select * from wkg_schema").fetchall()
+        elif migrate:
+            current = one(c, "SELECT * FROM wkg_schema")
+            version = current["version"]
+            check(1 <= version <= len(paths), "SCHEMA_DRIFT")
+            check(current["digest"] == sha(paths[version - 1].read_bytes()), "SCHEMA_DRIFT")
+            check(current["structure"] == shape(c), "SCHEMA_DRIFT")
+            check(current["master_check"] == mac("schema", 1), "SCHEMA_DRIFT")
+            if version < len(paths):
+                for path in paths[version:]:
+                    c.execute(path.read_bytes().decode())
+                c.execute(
+                    "UPDATE wkg_schema SET version=%s, digest=%s, structure=%s",
+                    (len(paths), sha(paths[-1].read_bytes()), shape(c)),
+                )
+        rows = c.execute("select * from wkg_schema").fetchall()
+        check(len(rows) == 1, "SCHEMA_DRIFT")
+        row = rows[0]
+        version = row["version"]
+        check(1 <= version <= len(paths), "SCHEMA_DRIFT")
+        src = paths[version - 1].read_bytes()
         check(
-            len(r) == 1
-            and r[0]["version"] == 1
-            and r[0]["digest"] == sha(src)
-            and r[0]["structure"] == shape(c)
-            and r[0]["master_check"] == mac("schema", 1),
+            row["digest"] == sha(src)
+            and row["structure"] == shape(c)
+            and row["master_check"] == mac("schema", 1),
             "SCHEMA_DRIFT",
         )
-        return {"version": 1, "digest": sha(src), "ready": r[0]["ready"]}
+        return {"version": version, "digest": sha(src), "ready": row["ready"]}
 
 
 def head(c):

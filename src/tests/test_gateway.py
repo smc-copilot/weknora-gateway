@@ -1,6 +1,7 @@
 import asyncio
 import io
 import json
+import os
 import socket
 import threading
 import time
@@ -34,6 +35,85 @@ def test_schema(database):
     finally:
         with db() as c:
             c.execute("drop table drift")
+
+
+def _v1_database(monkeypatch):
+    from pathlib import Path
+
+    import psycopg
+    from psycopg.conninfo import make_conninfo
+
+    from wkg.core import mac, sha, shape
+
+    name = "wkg_v1_" + uid().replace("-", "")
+    admin = os.environ["WKG_TEST_DATABASE_URL"]
+    with psycopg.connect(admin, autocommit=True) as c:
+        c.execute("CREATE DATABASE " + name)
+    dsn = make_conninfo(admin, dbname=name)
+    sql = Path("wkg/001.sql").read_bytes()
+    monkeypatch.setenv("WKG_DATABASE_URL", dsn)
+    with db() as c:
+        c.execute(sql.decode())
+        c.execute(
+            "INSERT INTO wkg_schema VALUES(1,%s,%s,false,%s)",
+            (sha(sql), shape(c), mac("schema", 1)),
+        )
+        c.execute(
+            """INSERT INTO subjects VALUES(%s,'iam','person',%s,'',true,1)""",
+            ("person-1", "ext-1"),
+        )
+        c.execute(
+            """INSERT INTO connections VALUES(%s,'dev','1','A','bind',true,1)""",
+            ("conn-1",),
+        )
+        c.execute(
+            """INSERT INTO grants VALUES(%s,'person-1','conn-1',false,true,ARRAY['a'],NULL,NULL,false,1)""",
+            ("grant-1",),
+        )
+        c.execute(
+            """INSERT INTO business_keys VALUES(%s,'digest-1','grant-1','hermes','client',ARRAY['a'],false,now()+interval '1 day','revoked',NULL,1)""",
+            ("key-1",),
+        )
+    return name, dsn, admin
+
+
+def test_schema_upgrades_from_version_1(database, monkeypatch):
+    from pathlib import Path
+
+    import psycopg
+
+    name, dsn, admin = _v1_database(monkeypatch)
+    fresh = None
+    try:
+        assert schema()["version"] == 1
+        with db() as c:
+            assert one(c, "select to_regclass('public.schema_upgrades') AS t")["t"] is None
+            assert one(c, "select state from business_keys where id='key-1'")["state"] == "revoked"
+            assert one(c, "select ready from wkg_schema")["ready"] is False
+        upgraded = schema(True)
+        assert upgraded["version"] == 2
+        assert schema(True) == upgraded
+        with db() as c:
+            assert one(c, "select count(*) AS n from schema_upgrades")["n"] == 1
+            assert one(c, "select state from business_keys where id='key-1'")["state"] == "revoked"
+            assert one(c, "select ready from wkg_schema")["ready"] is False
+        original = Path.read_bytes
+
+        def broken(self):
+            if self.name == "002.sql":
+                return b"SELECT 1/0;\n"
+            return original(self)
+
+        monkeypatch.setattr(Path, "read_bytes", broken)
+        fresh, _, _ = _v1_database(monkeypatch)
+        with pytest.raises(psycopg.Error):
+            schema(True)
+        assert schema()["version"] == 1
+    finally:
+        with psycopg.connect(admin, autocommit=True) as c:
+            c.execute("DROP DATABASE IF EXISTS " + name + " WITH (FORCE)")
+            if fresh:
+                c.execute("DROP DATABASE IF EXISTS " + fresh + " WITH (FORCE)")
 
 
 def test_http(peer):
