@@ -57,6 +57,14 @@ def test_rejected_cleanup_retry(peer, upstream, monkeypatch):
     with db() as c:
         row = one(c, "SELECT expires<=now() AS expired, payload FROM attachments WHERE ref=%s", ref)
         assert row["expired"] and row["payload"] is not None
+        failed = one(
+            c, "SELECT count(*) AS n FROM events WHERE data->>'code'='CLEANUP_FAILED'"
+        )["n"]
+        assert failed == 1
+        blob = one(c, "SELECT data::text AS text FROM events WHERE data->>'code'='CLEANUP_FAILED'")[
+            "text"
+        ]
+        assert "native-" not in blob and "%PDF" not in blob
     assert (
         peer.call("upload_document", attachment_ref=ref, knowledge_base_id="a")["code"]
         == "ATTACHMENT_INVALID"
