@@ -17,7 +17,7 @@
 | `wkg/read.py` | 检索、列表、正文、状态 | 缺省范围失败时不要悄悄改成只查自有库 |
 | `wkg/write.py` | 目标选择、一次提交、回执 | 共享目标不得 POST |
 | `wkg/files.py` | PDF/DOCX 核验、短时加密暂存、URL 主机核验 | 不接受服务器路径 |
-| `wkg/core.py` | 连接、迁移锁定、审计链 | 当前只认 `001.sql` |
+| `wkg/core.py` | 连接、迁移锁定、审计链 | D1 显式迁移 001→002，启动不自动升级 |
 | `wkg/ops.py` | 检查点、指标、事件外送确认 | 不提供管理查询 API |
 | `wkg/context.py` | 请求级客户端绑定与释放 | 不保存上一请求的结果 |
 | `wkg/cli.py` | `migrate`、`open`、`apply` 等受控命令 | 密钥不进命令历史 |
@@ -33,7 +33,7 @@
 
 ## 3. 数据
 
-`wkg/001.sql` 建立 subjects、connections、grants、business_keys、commands、sessions、receipts、attachments、events。空间 API Key 不在这些表里，而在部署侧 `registry.json`。附件正文以主密钥加密放在 `attachments.payload`，成功消费后置空。到期清理在 `server.maintain()`。
+`wkg/001.sql` 建立 subjects、connections、grants、business_keys、commands、sessions、receipts、attachments、events。空间 API Key 不在这些表里，而在部署侧 `registry.json`。附件正文以主密钥加密放在 `attachments.payload`，成功消费后置空。D1 显式目标拒绝时按授权域和引用置空，单次清除 SQL 失败时保留过期标记。到期清理在 `server.maintain()`。
 
 ## 4. 后续增量的约束
 

@@ -70,7 +70,8 @@ async def manual(url, token):
     ) as client:
         async with streamable_http_client(url, http_client=client) as (r, w, _):
             async with ClientSession(r, w) as s:
-                await s.initialize()
+                info = await s.initialize()
+                assert info.serverInfo.version == "0.2.0"
                 data = await s.call_tool("write_knowledge", {"title": "t", "content": "marker"})
                 assert data.structuredContent["code"] == "ACCEPTED"
                 status = await s.call_tool("get_document_status", {"knowledge_id": "d"})
@@ -127,6 +128,8 @@ def verify(folder, dsn):
             }
         )
     )
+    if os.name == "posix":
+        os.chmod(config, 0o600)
     env = {k: v for k, v in os.environ.items() if not k.startswith("WKG_") and k != "PYTHONPATH"}
     env.update(
         WKG_DATABASE_URL=dsn,

@@ -15,7 +15,20 @@ from starlette.responses import JSONResponse, Response
 from . import __version__
 from .auth import recheck, resolve
 from .context import backend, bind
-from .core import Error, audit, check, clean_json, compact, db, live, mac, one, schema, uid
+from .core import (
+    Error,
+    assert_private,
+    audit,
+    check,
+    clean_json,
+    compact,
+    db,
+    live,
+    mac,
+    one,
+    schema,
+    uid,
+)
 from .read import read
 from .tools import WRITES, validate, visible
 from .write import write
@@ -287,6 +300,10 @@ async def housekeeping():
 
 @asynccontextmanager
 async def lifespan(app):
+    if os.getenv("WKG_REGISTRY"):
+        await run_in_threadpool(assert_private, os.environ["WKG_REGISTRY"])
+    if os.getenv("WKG_DATABASE_URL_FILE"):
+        await run_in_threadpool(assert_private, os.environ["WKG_DATABASE_URL_FILE"])
     await run_in_threadpool(schema)
     task = asyncio.create_task(housekeeping())
     try:

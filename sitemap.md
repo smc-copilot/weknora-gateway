@@ -10,6 +10,6 @@
 | [docs/SB-WKG-v2.2.md](docs/SB-WKG-v2.2.md) | 源码现状和 D0～D6 |
 | [docs/DI-WKG-v2.2.md](docs/DI-WKG-v2.2.md) | 唯一进度册 |
 | [prd/](prd) | PRD-WKG-01～04 |
-| [src/](src) | `wkg` 0.1.0 |
+| [src/](src) | `wkg` 0.2.0 |
 
 `docs/archive/` 里的文件已经被替代，不能当作现在的实现状态。

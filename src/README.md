@@ -1,4 +1,8 @@
-# WeKnora Gateway 0.1.0
+# WeKnora Gateway 0.2.0
+
+本次 D1 修复显式目标拒绝后的附件清理，支持数据库 001 → 002 顺序升级，并检查 POSIX 上 registry 与 DSN 文件权限。共享库仍为只读。正式验收和真实上游联调待完成。
+
+**已有 0.1.0 实例升级**。先停止业务流量，确认无在途写入。使用旧版本执行 `wkg close` 和 `wkg checkpoint > checkpoint.json`，安全保存检查点、原主密钥、配置及一致数据库备份。使用同一应用用户，确保 registry 和 DSN 文件仅所有者可读写。安装 0.2.0 后执行 `wkg migrate`，以 `wkg schema` 核对版本 2，再执行 `wkg open --checkpoint checkpoint.json`。验证就绪、授权和撤权，再恢复流量。若开放流量前需回退，用旧程序和隔离恢复的旧库复核检查点与撤权。不要对版本 2 数据库直接运行旧版。已发生新写入或授权变化时先对账。
 
 面向 Octop、Hermes Agent 和 Dify 的独立 MCP 服务。应用只保存网关地址和网关业务 Key。网关根据主体、应用、授权、连接和上游实时可见范围决定是否可以执行操作。调用方无需空间 ID。共享空间只开放直接共享库的查询与阅读。
 
@@ -89,7 +93,7 @@ docker compose exec gateway python /app/smoke.py --endpoint http://127.0.0.1:808
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r requirements.lock
-python -m pip install --no-deps dist/weknora_gateway-0.1.0-py3-none-any.whl
+python -m pip install --no-deps dist/weknora_gateway-0.2.0-py3-none-any.whl
 python -m pip check
 umask 077
 mkdir -p private/app

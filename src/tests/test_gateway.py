@@ -1,16 +1,20 @@
 import asyncio
 import io
 import json
+import os
+import re
 import socket
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from pathlib import Path
 
 import httpx
 import pytest
 import uvicorn
 from conftest import Peer, cmd, seed
+from fastapi.testclient import TestClient
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
@@ -34,6 +38,152 @@ def test_schema(database):
     finally:
         with db() as c:
             c.execute("drop table drift")
+
+
+def _v1_database(monkeypatch):
+    from pathlib import Path
+
+    import psycopg
+    from psycopg.conninfo import make_conninfo
+
+    from wkg.core import mac, sha, shape
+
+    name = "wkg_v1_" + uid().replace("-", "")
+    admin = os.environ["WKG_TEST_DATABASE_URL"]
+    with psycopg.connect(admin, autocommit=True) as c:
+        c.execute("CREATE DATABASE " + name)
+    dsn = make_conninfo(admin, dbname=name)
+    sql = Path("wkg/001.sql").read_bytes()
+    monkeypatch.setenv("WKG_DATABASE_URL", dsn)
+    with db() as c:
+        c.execute(sql.decode())
+        c.execute(
+            "INSERT INTO wkg_schema VALUES(1,%s,%s,false,%s)",
+            (sha(sql), shape(c), mac("schema", 1)),
+        )
+        c.execute(
+            """INSERT INTO subjects VALUES(%s,'iam','person',%s,'',true,1)""",
+            ("person-1", "ext-1"),
+        )
+        c.execute(
+            """INSERT INTO connections VALUES(%s,'dev','1','A','bind',true,1)""",
+            ("conn-1",),
+        )
+        c.execute(
+            """INSERT INTO grants VALUES(%s,'person-1','conn-1',false,true,ARRAY['a'],NULL,NULL,false,1)""",
+            ("grant-1",),
+        )
+        c.execute(
+            """INSERT INTO business_keys VALUES(%s,'digest-1','grant-1','hermes','client',ARRAY['a'],false,now()+interval '1 day','revoked',NULL,1)""",
+            ("key-1",),
+        )
+    return name, dsn, admin
+
+
+def test_schema_upgrades_from_version_1(database, monkeypatch):
+    from pathlib import Path
+
+    import psycopg
+
+    name, dsn, admin = _v1_database(monkeypatch)
+    fresh = None
+    try:
+        assert schema()["version"] == 1
+        with db() as c:
+            assert one(c, "select to_regclass('public.schema_upgrades') AS t")["t"] is None
+            assert one(c, "select state from business_keys where id='key-1'")["state"] == "revoked"
+            assert one(c, "select ready from wkg_schema")["ready"] is False
+        upgraded = schema(True)
+        assert upgraded["version"] == 2
+        assert schema(True) == upgraded
+        with db() as c:
+            assert one(c, "select count(*) AS n from schema_upgrades")["n"] == 1
+            assert one(c, "select state from business_keys where id='key-1'")["state"] == "revoked"
+            assert one(c, "select ready from wkg_schema")["ready"] is False
+        original = Path.read_bytes
+
+        def broken(self):
+            if self.name == "002.sql":
+                return b"SELECT 1/0;\n"
+            return original(self)
+
+        monkeypatch.setattr(Path, "read_bytes", broken)
+        fresh, _, _ = _v1_database(monkeypatch)
+        with pytest.raises(psycopg.Error):
+            schema(True)
+        assert schema()["version"] == 1
+    finally:
+        with psycopg.connect(admin, autocommit=True) as c:
+            c.execute("DROP DATABASE IF EXISTS " + name + " WITH (FORCE)")
+            if fresh:
+                c.execute("DROP DATABASE IF EXISTS " + fresh + " WITH (FORCE)")
+
+
+def gateway_ports(text):
+    lines = text.splitlines()
+    start = next(i for i, line in enumerate(lines) if line == "  gateway:")
+    block = []
+    for line in lines[start + 1 :]:
+        if line and not line.startswith(" "):
+            break
+        if line.startswith("  ") and not line.startswith("    "):
+            break
+        block.append(line)
+    body = "\n".join(block)
+    assert "network_mode:" not in body
+    assert "0.0.0.0:" not in body and "[::]" not in body
+    ports = re.findall(r'ports:\s*\[([^\]]*)\]', body)
+    assert len(ports) == 1
+    values = re.findall(r'"([^"]+)"', ports[0])
+    assert values and all(item.startswith("127.0.0.1:") for item in values)
+    return values
+
+
+def test_compose_binds_loopback():
+    text = Path("compose.yaml").read_text(encoding="utf-8")
+    assert gateway_ports(text) == ["127.0.0.1:${WKG_PORT:-8765}:8080"]
+    assert gateway_ports('  gateway:\n    ports: ["127.0.0.1:9000:8080"]\n') == [
+        "127.0.0.1:9000:8080"
+    ]
+    with pytest.raises(AssertionError):
+        gateway_ports('  gateway:\n    ports: ["0.0.0.0:8765:8080"]\n')
+    with pytest.raises(AssertionError):
+        gateway_ports('  gateway:\n    ports: ["8080:8080"]\n')
+    with pytest.raises(AssertionError):
+        gateway_ports("  gateway:\n    network_mode: host\n    ports: []\n")
+
+
+def test_registry_must_be_private(tmp_path, monkeypatch):
+    from wkg.core import assert_private
+
+    path = tmp_path / "registry.json"
+    path.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr("wkg.core.os.name", "posix")
+    modes = iter([0o100644, 0o100600, 0o100400])
+    monkeypatch.setattr("wkg.core.file_mode", lambda p: next(modes))
+    with pytest.raises(Error) as caught:
+        assert_private(path)
+    assert caught.value.code == "PRIVATE_FILE"
+    assert_private(path)
+    assert_private(path)
+
+
+def test_startup_rejects_wide_config(tmp_path, monkeypatch):
+    registry = tmp_path / "registry.json"
+    dsn = tmp_path / "dsn"
+    registry.write_text("{}", encoding="utf-8")
+    dsn.write_text("postgresql://invalid", encoding="utf-8")
+    monkeypatch.setenv("WKG_REGISTRY", str(registry))
+    monkeypatch.setenv("WKG_DATABASE_URL_FILE", str(dsn))
+    monkeypatch.setattr("wkg.core.os.name", "posix")
+    monkeypatch.setattr(
+        "wkg.core.file_mode",
+        lambda path: 0o100644 if str(path).endswith("dsn") else 0o100600,
+    )
+    with pytest.raises(Error) as caught:
+        with TestClient(app):
+            pass
+    assert caught.value.code == "PRIVATE_FILE"
 
 
 def test_http(peer):
@@ -244,6 +394,36 @@ def test_grant_scope(peer):
     assert peer.post("tools/list", {}).status_code == 401
 
 
+def test_rejected_upload_clears_payload(peer, client, upstream):
+    from pypdf import PdfWriter
+
+    from wkg.server import maintain
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=100, height=100)
+    data = io.BytesIO()
+    writer.write(data)
+    pdf = data.getvalue()
+    ref = stage(peer.account["k"], "blank.pdf", pdf, "qa")["attachment_ref"]
+    kept = stage(peer.account["k"], "keep.pdf", pdf, "qa")["attachment_ref"]
+    other = stage(Peer(client, seed(ref="B")).account["k"], "blank.pdf", pdf, "qa")["attachment_ref"]
+    with db() as c:
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", ref)["payload"] is not None
+    assert (
+        peer.call("upload_document", attachment_ref=ref, knowledge_base_id="s")["code"]
+        == "TARGET_INVALID"
+    )
+    assert upstream.posts == 0
+    with db() as c:
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", ref)["payload"] is None
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", kept)["payload"] is not None
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", other)["payload"] is not None
+    maintain()
+    with db() as c:
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", ref)["payload"] is None
+        assert one(c, "SELECT payload FROM attachments WHERE ref=%s", kept)["payload"] is not None
+
+
 def test_files(peer, upstream):
     from pypdf import PdfWriter
 
@@ -323,7 +503,8 @@ def test_real_sdk(upstream):
                     ),
                     ClientSession(r, w) as session,
                 ):
-                    await session.initialize()
+                    info = await session.initialize()
+                    assert info.serverInfo.version == "0.2.0"
                     assert len((await session.list_tools()).tools) == 8
                     data = await session.call_tool("list_knowledge_bases", {})
                     assert not data.isError and len(data.structuredContent["bases"]) == 2

@@ -1,5 +1,7 @@
 import re
 
+import psycopg
+
 from .auth import recheck, resolve
 from .core import Error, audit, check, db, ident, lock, mac, one, uid
 from .files import checked_url, consume
@@ -34,17 +36,36 @@ def result(r):
     raise Error("SUBMISSION_UNKNOWN", **data)
 
 
+def _clear_rejected(c, ref, domain):
+    c.execute("UPDATE attachments SET payload=NULL WHERE ref=%s AND domain=%s", (ref, domain))
+
+
 def write(api, p, name, args, op):
     check(p["allow_write"], "ACCESS_DENIED")
     if op is not None:
         check(re.fullmatch(r"[a-zA-Z0-9._-]{1,128}", op))
     domain = p["domain"]
     explicit = args.get("knowledge_base_id")
-    bases, _ = catalog(p, api, "all")
-    if explicit is not None:
-        check(bases.get(explicit, {}).get("writable"), "TARGET_INVALID")
-    # Select only on the first dispatch. A changed default never redirects a retry.
     ref = args.get("attachment_ref")
+    bases, _ = catalog(p, api, "all")
+    if explicit is not None and not bases.get(explicit, {}).get("writable"):
+        if ref:
+            with db() as c:
+                # Quarantine first. A failed clear rolls back only the savepoint.
+                c.execute(
+                    "UPDATE attachments SET expires=LEAST(expires,now()) "
+                    "WHERE ref=%s AND domain=%s AND payload IS NOT NULL",
+                    (ref, domain),
+                )
+                try:
+                    with c.transaction():
+                        _clear_rejected(c, ref, domain)
+                except psycopg.Error:
+                    # The existing maintenance loop retries expired payloads every 30 s.
+                    if c.closed:
+                        raise
+        raise Error("TARGET_INVALID")
+    # Select only on the first dispatch. A changed default never redirects a retry.
     file = None
     payload = dict(args)
     if name == "import_url":
