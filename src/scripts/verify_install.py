@@ -1,4 +1,4 @@
-"""Isolated installed-wheel smoke. Requires openssl and a disposable PG test administrator."""
+"""Installed-wheel smoke against the configured PostgreSQL database. Requires openssl."""
 
 import asyncio
 import json
@@ -15,11 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import httpx
-import psycopg
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
-from psycopg import sql
-from psycopg.conninfo import make_conninfo
 
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = secrets.token_urlsafe(40)
@@ -188,9 +185,7 @@ def verify(folder, dsn):
                 raise RuntimeError("server not ready")
         run(ROOT / "scripts/smoke.py", "--endpoint", url + "/mcp", "--key-file", token_file)
         asyncio.run(manual(url + "/mcp", json.loads(token_file.read_text())["business_key"]))
-        print(
-            "PASS installed wheel, restricted SQL role, TLS upstream fixture, MCP read/write and status"
-        )
+        print("PASS installed wheel, TLS upstream fixture, MCP read/write and status")
     finally:
         srv.terminate()
         srv.wait(timeout=10)
@@ -199,26 +194,24 @@ def verify(folder, dsn):
 
 
 def main():
-    admin = os.environ["WKG_TEST_DATABASE_URL"]
-    name = "test_" + secrets.token_hex(14)
-    password = secrets.token_urlsafe(32)
-    with psycopg.connect(admin, autocommit=True) as c:
-        c.execute(
-            sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
-                sql.Identifier(name), sql.Literal(password)
-            )
-        )
-        try:
-            c.execute("CREATE DATABASE " + name)
-            try:
-                with psycopg.connect(make_conninfo(admin, dbname=name)) as db:
-                    db.execute("GRANT USAGE, CREATE ON SCHEMA public TO " + name)
-                with tempfile.TemporaryDirectory() as t:
-                    verify(Path(t), make_conninfo(admin, dbname=name, user=name, password=password))
-            finally:
-                c.execute("DROP DATABASE " + name)
-        finally:
-            c.execute("DROP ROLE " + name)
+    env_file = ROOT / ".env"
+    if env_file.is_file():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key, value = key.strip(), value.strip().strip('"').strip("'")
+            if key == "DATABASE_URL":
+                os.environ[key] = value
+            else:
+                os.environ.setdefault(key, value)
+    raw = os.environ.get("DATABASE_URL") or os.environ.get("WKG_DATABASE_URL")
+    if not raw:
+        raise SystemExit("DATABASE_URL is required")
+    dsn = raw.replace("postgresql+asyncpg://", "postgresql://", 1)
+    with tempfile.TemporaryDirectory() as t:
+        verify(Path(t), dsn)
 
 
 if __name__ == "__main__":

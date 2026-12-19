@@ -71,11 +71,20 @@ def assert_private(path):
     check(file_mode(path) & 0o077 == 0, "PRIVATE_FILE")
 
 
+def database_url(value):
+    if not value:
+        return value
+    return value.replace("postgresql+asyncpg://", "postgresql://", 1)
+
+
 def setting(key, default=None):
     if path := os.environ.get(key + "_FILE"):
         if key == "WKG_DATABASE_URL":
             assert_private(path)
-        return Path(path).read_text().strip()
+        value = Path(path).read_text().strip()
+        return database_url(value) if key == "WKG_DATABASE_URL" else value
+    if key == "WKG_DATABASE_URL":
+        return database_url(os.getenv("WKG_DATABASE_URL") or os.getenv("DATABASE_URL") or default)
     return os.getenv(key, default)
 
 

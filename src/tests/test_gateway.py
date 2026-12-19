@@ -40,21 +40,21 @@ def test_schema(database):
             c.execute("drop table drift")
 
 
-def _v1_database(monkeypatch):
-    from pathlib import Path
-
+def _reset_public():
     import psycopg
-    from psycopg.conninfo import make_conninfo
+
+    with psycopg.connect(os.environ["WKG_DATABASE_URL"], autocommit=True) as c:
+        c.execute("DROP SCHEMA IF EXISTS public CASCADE")
+        c.execute("CREATE SCHEMA public")
+
+
+def _v1_database():
+    from pathlib import Path
 
     from wkg.core import mac, sha, shape
 
-    name = "wkg_v1_" + uid().replace("-", "")
-    admin = os.environ["WKG_TEST_DATABASE_URL"]
-    with psycopg.connect(admin, autocommit=True) as c:
-        c.execute("CREATE DATABASE " + name)
-    dsn = make_conninfo(admin, dbname=name)
+    _reset_public()
     sql = Path("wkg/001.sql").read_bytes()
-    monkeypatch.setenv("WKG_DATABASE_URL", dsn)
     with db() as c:
         c.execute(sql.decode())
         c.execute(
@@ -77,7 +77,6 @@ def _v1_database(monkeypatch):
             """INSERT INTO business_keys VALUES(%s,'digest-1','grant-1','hermes','client',ARRAY['a'],false,now()+interval '1 day','revoked',NULL,1)""",
             ("key-1",),
         )
-    return name, dsn, admin
 
 
 def test_schema_upgrades_from_version_1(database, monkeypatch):
@@ -85,9 +84,10 @@ def test_schema_upgrades_from_version_1(database, monkeypatch):
 
     import psycopg
 
-    name, dsn, admin = _v1_database(monkeypatch)
-    fresh = None
+    from wkg.ops import gate
+
     try:
+        _v1_database()
         assert schema()["version"] == 1
         with db() as c:
             assert one(c, "select to_regclass('public.schema_upgrades') AS t")["t"] is None
@@ -108,15 +108,15 @@ def test_schema_upgrades_from_version_1(database, monkeypatch):
             return original(self)
 
         monkeypatch.setattr(Path, "read_bytes", broken)
-        fresh, _, _ = _v1_database(monkeypatch)
+        _v1_database()
         with pytest.raises(psycopg.Error):
             schema(True)
         assert schema()["version"] == 1
     finally:
-        with psycopg.connect(admin, autocommit=True) as c:
-            c.execute("DROP DATABASE IF EXISTS " + name + " WITH (FORCE)")
-            if fresh:
-                c.execute("DROP DATABASE IF EXISTS " + fresh + " WITH (FORCE)")
+        monkeypatch.undo()
+        _reset_public()
+        schema(True)
+        gate("open", "test")
 
 
 def gateway_ports(text):

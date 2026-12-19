@@ -29,7 +29,7 @@
 
 ## 3. 可复现测试
 
-安装 wheel 和依赖后在工程根目录运行。`WKG_TEST_DATABASE_URL` 必须指向可丢弃的测试 PostgreSQL。常规测试创建随机测试库，结束后只删除所创建的库。安装验证额外创建随机登录角色并在完成后删除。只在隔离测试服务器提供该权限，运行机器要有 OpenSSL。所有自动化使用合成身份，真实 API Key 不应写入测试环境。
+安装 wheel 和依赖后在工程根目录运行。`DATABASE_URL` 指向已提供的 PostgreSQL 测试库。测试在该库上按正式表名初始化结构。安装验证使用同一连接。运行机器要有 OpenSSL。所有自动化使用合成身份，真实 API Key 不应写入测试环境。
 
 ```bash
 python -m pip install pytest==9.2.0 ruff==0.17.8

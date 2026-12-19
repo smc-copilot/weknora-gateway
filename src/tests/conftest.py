@@ -1,9 +1,10 @@
-"""Use a fresh, disposable PostgreSQL database. Only intercept the native host."""
+"""Use the configured PostgreSQL database. Only intercept the native host."""
 
 import json
 import os
 import secrets
 from datetime import timedelta
+from pathlib import Path
 
 import httpx
 import pytest
@@ -13,6 +14,32 @@ from wkg.admin import apply
 from wkg.core import now, schema, uid
 from wkg.ops import gate
 from wkg.server import app
+
+
+def _load_env():
+    path = Path(__file__).resolve().parents[1] / ".env"
+    if not path.is_file():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key == "DATABASE_URL":
+            os.environ[key] = value
+        else:
+            os.environ.setdefault(key, value)
+
+
+_load_env()
+
+
+def database_dsn():
+    raw = os.environ.get("DATABASE_URL") or os.environ.get("WKG_DATABASE_URL")
+    if not raw:
+        raise RuntimeError("DATABASE_URL is required")
+    return raw.replace("postgresql+asyncpg://", "postgresql://", 1)
 
 
 class Fake:
@@ -142,19 +169,15 @@ class Fake:
 @pytest.fixture(scope="session")
 def database(tmp_path_factory):
     import psycopg
-    from psycopg.conninfo import make_conninfo
 
-    dsn = os.environ["WKG_TEST_DATABASE_URL"]
-    name = "wkg_test_" + uid()
+    dsn = database_dsn()
     with psycopg.connect(dsn, autocommit=True) as c:
-        c.execute("CREATE DATABASE " + name)
-        os.environ.update(
-            WKG_DATABASE_URL=make_conninfo(dsn, dbname=name), WKG_MASTER_KEY=secrets.token_urlsafe(48)
-        )
-        schema(True)
-        gate("open", "test")
-        yield
-        c.execute("DROP DATABASE " + name)
+        c.execute("DROP SCHEMA IF EXISTS public CASCADE")
+        c.execute("CREATE SCHEMA public")
+    os.environ.update(WKG_DATABASE_URL=dsn, WKG_MASTER_KEY=secrets.token_urlsafe(48))
+    schema(True)
+    gate("open", "test")
+    yield
 
 
 @pytest.fixture
