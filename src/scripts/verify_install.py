@@ -194,22 +194,15 @@ def verify(folder, dsn):
         stub.server_close()
 
 
-def main():
-    env_file = ROOT / ".env"
-    if env_file.is_file():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, value = line.split("=", 1)
-            key, value = key.strip(), value.strip().strip('"').strip("'")
-            if key == "DATABASE_URL":
-                os.environ[key] = value
-            else:
-                os.environ.setdefault(key, value)
+def load_test_dsn():
     raw = os.environ.get("DATABASE_URL") or os.environ.get("WKG_DATABASE_URL")
     if not raw:
         raise SystemExit("DATABASE_URL is required")
+    return raw
+
+
+def main():
+    raw = load_test_dsn()
     dsn = raw.replace("postgresql+asyncpg://", "postgresql://", 1)
     with psycopg.connect(dsn, autocommit=True) as c:
         name = c.execute("select current_database()").fetchone()[0]

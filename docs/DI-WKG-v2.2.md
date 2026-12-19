@@ -5,7 +5,7 @@ product: WKG
 delivery_index_id: DI-WKG
 blueprint_ref: "BP-WKG@2.1.1"
 stage_baseline_ref: "SB-WKG@2.2"
-review_refs: ["BP-WKG@2.2", "SB-WKG@2.3", "WKG-PH01-Cursor-Correction-v1.2"]
+review_refs: ["BP-WKG@2.2", "SB-WKG@2.3", "WKG-PH01-Cursor-Correction-v1.2", "PRD-WKG-PH01-REL@2.0"]
 version: "2.2"
 status: "OPEN"
 updated_at: "2026-12-19"
@@ -15,7 +15,7 @@ owner: "网关交付负责人"
 
 # WeKnora 网关｜交付索引 · V2.2
 
-**D0 v0.1.0 → D1 v0.2.0 本地集成验证**　｜　[蓝图修订](BP-WKG-v2.1.1.md) · [阶段基线](SB-WKG-v2.2.md) · 资源管理评审 [BP-WKG@2.2](BP-WKG-v2.2.md) / [SB-WKG@2.3](SB-WKG-v2.3.md)
+**D0 v0.1.0 → D1 v0.2.0 本地集成验证**　｜　[蓝图修订](BP-WKG-v2.1.1.md) · [阶段基线](SB-WKG-v2.2.md) · 资源管理 [BP-WKG@2.2](BP-WKG-v2.2.md) / [SB-WKG@2.3](SB-WKG-v2.3.md)，计划准入已批准
 
 本册替代 `docs/` 中的 `DI-WKG@2.1-r01`，也替代源码包内冻结的 `DI-WKG@2.1-r02`。r02 已把四份 PRD 的验收编号列全，但实现、联调和发布仍是未登记。本册补上源码判断，不把任何出口改成通过。
 
@@ -30,7 +30,7 @@ owner: "网关交付负责人"
 | 正式验收 | 78 条定义均无 `result.json`。`scripts/gate.py` 应为 FAIL、退出码 1 |
 | 发布 | 未签收。Release Gate 失败 |
 
-PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。资源管理修订 [BP-WKG@2.2](BP-WKG-v2.2.md)、[SB-WKG@2.3](SB-WKG-v2.3.md)、[一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md) 为 `REVIEW`，`approval_ref: null`。当前计划是 `docs/DEV-PLAN-PH01.md`。真实 WeKnora 仍停在 H1。
+PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。资源管理 [BP-WKG@2.2](BP-WKG-v2.2.md)、[SB-WKG@2.3](SB-WKG-v2.3.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。[一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。当前计划是 `docs/DEV-PLAN-PH01.md`。上线依据为 `PRD-WKG-PH01-REL@2.0` 与验收清单 v2.0，计划准入已批准，`approval_ref: loudon`。D4 改为标准 MCP 客户端验收。计划准入不授权实调或发布。真实 WeKnora 仍停在 H1。
 
 ## 2. 第一阶段功能状态
 
@@ -41,8 +41,8 @@ PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已�
 | ITEM-01-003 | 部分实现 | 未登记 | 未登记 | 未登记 | 签发、确认后生效、轮换、撤销有本地用例 |
 | ITEM-01-004 | 部分实现 | 未登记 | 未登记 | 未登记 | registry 与 DSN 权限已实测。合成路径可按邮箱签发或复用专用 Key。真实签发与生产托管仍开放 |
 | ITEM-01-005 | 部分实现 | 未登记 | 未登记 | 未登记 | 交集与越界拒绝有本地用例。DEF-002 待裁决 |
-| ITEM-01-006 | 部分实现 | 未登记 | 未登记 | 未登记 | 本地 JSON-RPC。无三端 |
-| ITEM-01-007 | 部分实现 | 未登记 | 未登记 | 未登记 | 模拟自有与共享。无真实共享样本 |
+| ITEM-01-006 | 部分实现 | 未登记 | 未登记 | 未登记 | 本地 JSON-RPC。标准 MCP 客户端验收未形成正式证据 |
+| ITEM-01-007 | 部分实现 | 未登记 | 未登记 | 未登记 | 模拟自有与共享。lab-1 已列出直接共享库「FAE测试」，只读，写入拒绝。正式验收未登记 |
 | ITEM-01-008 | 部分实现 | 未登记 | 未登记 | 未登记 | 模拟多库检索。无真实召回 |
 | ITEM-01-009 | 部分实现 | 未登记 | 未登记 | 未登记 | 模拟分页、截断、旧游标。无真实文档 |
 | ITEM-01-010 | 部分实现 | 未登记 | 未登记 | 未登记 | 显式目标拒绝即清除，语句失败时标记过期并由维护任务重试。共享写 POST 为 0 |
@@ -68,8 +68,23 @@ PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已�
 | PH-01 H1 只读 | lab-1 / ph01-c1 已放行 | 2026-12-19。配置 CONFIG_VALID。管理员身份通过。受控邮箱解析得到已核实空间 |
 | PH-01 空间 Key 签发 | KEY_STORED | 2026-12-19。超级管理员 Admin JWT 签发。key_id=19，proof_ref=proof-10005。后按写入许可把能力更新为 retrieve/ingest/manage_kbs，未轮换密钥 |
 | PH-01 建库与 DOCX 上传 | 解析完成，读回命中同一文档 | 2026-12-19。空间 10005 库「技术指南」已绑定 Embedding `qwen3-vl-embedding`。文档 `f0edcfdd-c2c1-44bd-a4c7-a6b93918eff5` 重解析后 completed。列表含该文档，检索命中同一 ID。清理责任人：王冬辉。不是正式验收 |
-| 资源管理修订入库 | 文档已登记，评审未批准 | 2026-12-19。BP-WKG@2.2、SB-WKG@2.3、一期修订 v1.2、17 条路由子集。未改冻结基线 |
+| 资源管理修订入库 | 文档已登记 | 2026-12-19。BP-WKG@2.2、SB-WKG@2.3、一期修订 v1.2、17 条路由子集。未改冻结基线 |
+| 蓝图与阶段基线计划准入 | 已批准，`approval_ref: loudon` | 2026-12-19。BP-WKG@2.2、SB-WKG@2.3 登记为 `APPROVED_FOR_PLAN`。计划准入不授权实调或发布 |
+| 一期修订 v1.2 计划准入 | 已批准，`approval_ref: loudon` | 2026-12-19。WKG-PH01-Cursor-Correction-v1.2 登记为 `APPROVED_FOR_PLAN`。计划准入不授权实调、签发或知识写入 |
 | PH-01 邮箱开通离线 | 合成用例通过 | 2026-12-19。`workspace-resolve` / `workspace-ensure-key`、分页、冲突、只读停点、复用与未知提交。18 项相关 pytest 通过。未连接真实 WeKnora。数据库 `connection.bind` 未测 |
-| PH-01 网关 MCP | 接口、MCP、附件上传通过 | 2026-12-19。运行库 `wkg_runtime`。`/healthz` `/readyz` 通过。MCP initialize / tools/list 通过，可见 7 工具。`upload_document` 受理文档 `ec8d9129-0b3a-40c1-8e28-972b33ca8d01`，解析 completed，检索命中同一 ID。未测三端客户端 |
+| PH-01 网关 MCP | 接口、MCP、附件上传通过 | 2026-12-19。运行库 `wkg_runtime`。`/healthz` `/readyz` 通过。MCP initialize / tools/list 通过，可见 7 工具。`upload_document` 受理文档 `ec8d9129-0b3a-40c1-8e28-972b33ca8d01`，解析 completed，检索命中同一 ID。指定下游产品联调已取消 |
+| PH-01 v2.0 计划准入 | 已批准，`approval_ref: loudon` | 2026-12-19。PRD 与验收清单登记为 `APPROVED_FOR_PLAN`。计划准入不授权实调、验收或发布 |
+| PH-01 v2.0 离线修订 | 缺陷部分修复 | 2026-12-19。HEAD `3e43bb1`。模拟缺传输拒绝、复用核远端并重探测、签发占位。release_gate 读取 v2.0 清单后仍因 78+18 证据缺失失败。未新开真实 WeKnora，未切换生产 |
+| PH-01 v2.0 实施计划 | 已按批准需求重写 | 2026-12-19。`docs/DEV-PLAN-PH01.md` 覆盖 REQ-REL-001～010。当前首项是探测后 `connection.bind`。计划不授权实调或发布 |
+| PH-01 离线缺口与标准客户端 | 离线用例通过 | 2026-12-19。`workspace-ensure-key` 在 bind 许可下回读 `connections`。`verify_install` 只读显式 DSN。门禁校验冻结快照。`tests/test_mcp_protocol.py` 独立进程覆盖两协议版本和 5/7/8 工具集。37 项相关 pytest 通过。release_gate 仍因 78+18 证据缺失失败。已打通的真实 WeKnora 连通路径未复测。现场未跑场景等待新的 H1 |
+| PH-01 H1 未跑场景 | lab-1 / ph01-c1 已放行并执行 | 2026-12-19。文本新增文档 `54bf0dc7-03b3-4eba-9f23-fcbbd191116e` 解析完成，检索和正文命中同一 ID。PDF 附件此前已同文档读回，本轮未重传。一次性只读 Key 撤销后旧会话 401，原运行 Key 仍可用。两名已注册用户解析到不同 user_id 与 tenant `10005`/`10000`。空间 `10000` 因远端已有未托管 Key 返回 `KEY_RECONCILIATION_REQUIRED`，未接管。空间 `10005` 原生与网关共享目录均为 0，无共享样本。`import_url` 不可见且返回 `URL_DISABLED`。未知目标写入 `TARGET_INVALID`。清理责任人：王冬辉。不是正式验收 |
+| PH-01 共享只读 | 现场通过 | 2026-12-19。用户补共享样本后复测。空间 `10005` 原生共享目录 1 条：`FAE测试` / `e53a4b60-0704-4938-bf56-b787fea62827`，来源空间 `10006`，权限 viewer。网关 `scope=shared` 列出同一库，`writable=false`。列表 8 篇，检索命中共享来源，正文和状态可读。向该库 `write_knowledge` 与 `upload_document` 均 `TARGET_INVALID`。不是正式验收 |
+| PH-01 双身份隔离 | 现场通过 | 2026-12-19。身份 A 可见 7 工具及自有+共享库。身份 B 只读、不可共享，可见 5 工具且 `scope=shared` 返回 `ACCESS_DENIED`。B 使用 A 的会话返回 404。不是正式验收 |
+| PH-01 本机候选 wheel | 已构建，非正式候选 | 2026-12-19。`weknora_gateway-0.2.0-py3-none-any.whl` SHA-256 `e6b174a767967dd9cff669b62fc45340c90b41acffd67c3b4a5d7077c6568b1c`。工作树未提交，不能当作发布候选。Docker 不可用，镜像未测 |
+| PH-01 离线回归 | 86 通过，2 跳过 | 2026-12-19。`test_workspace` `test_ph01` `test_mcp_protocol` `test_d1` `test_gateway`。release_gate 仍因 78+18 证据缺失失败 |
+| PH-01 生产切换 | 未执行 | 候选 96 项未通过，且无生产发布批准。未切换生产服务 |
+| PH-01 验收口径调整 | 已去掉镜像与双部署 | 2026-12-19。用户确认本机无 Docker，A-REL-009 改为只验 wheel 安装。镜像与 Compose 双部署不再作为本轮门禁 |
+| PH-01 第二员工 | 未完成绑定 | 2026-12-19。`smc-copilot@smart-core.com` 解析到空间 `10000`。已签发 gateway key_id=20。该空间 API 身份模式为 `signed_token`，租户 Key 探测 401。HMAC 密钥未进入受控 registry，未绑定。未改空间身份模式 |
+| PH-01 网页导入 | 保持关闭 | 2026-12-19。原生 URL 导入拒绝 loopback 与 link-local，但接受跳转 URL。抓取策略未完整证明，网关仍 `URL_DISABLED` |
 
 完成率不按源码文件数或 45/45 计算。分母仍是 12 个一期交付项各自的必需出口。

@@ -14,7 +14,9 @@ product: WKG
 
 **WeKnora Gateway　/　PH-01　/　V1.0 计划准入已批准**　　6 条需求 · 18 条必需验收定义
 
-> 让 Octop、Hermes Agent 与 Dify 在已获网关业务 Key 的条件下，通过同一 MCP 入口发现自有与直接共享知识库，取得可追溯的检索和分页原文，同时确保每次读取都服从当前权限。
+消费端冲突条款由 [PRD-WKG-PH01-REL@2.0](PRD-WKG-PH01-Production-Release-v2.0.md) 附录 A 覆盖：验收使用标准 MCP 客户端，不强制指定下游产品。原验收编号保留。
+
+> 让标准 MCP 客户端在已获网关业务 Key 的条件下，通过同一 MCP 入口发现自有与直接共享知识库，取得可追溯的检索和分页原文，同时确保每次读取都服从当前权限。
 
 [产品蓝图](../docs/BP-WKG-v2.1.md)　·　[阶段基线](../docs/SB-WKG-v2.2.md)　·　[交付索引](../docs/DI-WKG-v2.2.md)
 

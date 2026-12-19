@@ -5,15 +5,15 @@ stage_baseline_id: SB-WKG
 product: WKG
 version: "2.3"
 blueprint_ref: "BP-WKG@2.2"
-status: REVIEW
+status: APPROVED_FOR_PLAN
 updated_at: "2026-12-19"
 supersedes: "SB-WKG@2.2"
-approval_ref: null
+approval_ref: loudon
 ---
 
 # WeKnora 网关阶段基线 V2.3
 
-本稿为评审稿，`status: REVIEW`，`approval_ref: null`。未批准前保留已批准的 [SB-WKG@2.2](SB-WKG-v2.2.md) 作历史与工程事实。P1-02、P1-04、D1～D2 的开通口径以本稿为准。出口编号仍查 [SB-WKG@2.1](SB-WKG-v2.1.md)。
+本稿计划准入已批准，`status: APPROVED_FOR_PLAN`，`approval_ref: loudon`。已批准的 [SB-WKG@2.2](SB-WKG-v2.2.md) 保留为历史与工程事实。P1-02、P1-04、D1～D2 的开通口径以本稿为准。出口编号仍查 [SB-WKG@2.1](SB-WKG-v2.1.md)。
 
 **一期交付必须包含能实际调用 WeKnora 的资源管理模块。** 提供映射接收接口、手工准备 registry、模拟外部已建好连接，均不能单独满足首次开通验收。无 Portal、无预建映射、无空间凭证时，外部只提供已注册员工邮箱。
 
@@ -40,7 +40,7 @@ approval_ref: null
 | D2 查询 | Admin JWT 分页找员工，回读个人空间和成员，平台 Key 独立核验。按原授权读取 Key 元数据 | 允许查询时，无映射必须触发查询。缺权限只报相应步骤。无写许可时新增 Key、写绑定、知识新增均为 0 |
 | D2 资源初始化 | 目标明确、原生权限及项目签发条件满足、资源操作获准后，复用或创建并托管 Key。绑定变更也须在许可内 | 签发资格不足和操作未获准分别记录。上游结果未知先对账 |
 | D2 知识只读 | 用已绑定空间 Key 验证自有库和直接共享库，三种上游身份无混用 | 不清空白名单来获得共享结果。原生不允许时登记真实差异 |
-| D3～D6 | 另行获准后验收三种新增及读回，三端实调、审计、恢复和正式交接 | 保留原有依赖。签发许可不批准知识写入，单个邮箱成功不代表上线 |
+| D3～D6 | 另行获准后验收三种新增及读回，标准 MCP 客户端、审计、恢复和正式交接 | 保留原有依赖。签发许可不批准知识写入。指定下游产品联调不是门禁 |
 
 ## 3. 上游调用表
 

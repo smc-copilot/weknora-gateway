@@ -1,14 +1,14 @@
 # WeKnora Gateway 一期修订 v1.2｜按注册邮箱解析个人空间并签发空间 Key
 
-**需求评审稿 · 2026-12-19 · PH-01 · 需求增量，非现场写入授权**
+**计划准入已批准 · 2026-12-19 · PH-01 · 需求增量，非现场写入授权**
 
-本稿 `status: REVIEW`，`approval_ref: null`。冲突条款覆盖 [PRD-WKG-01](PRD-WKG-01-v1.0.md) 与 [PRD-WKG-PH01-Release-Handover](PRD-WKG-PH01-Release-Handover-v1.0.md) 的对应原文。原验收编号保留。本页不授权真实 WeKnora 访问、签发或知识写入。
+本稿 `status: APPROVED_FOR_PLAN`，`approval_ref: loudon`。冲突条款覆盖 [PRD-WKG-01](PRD-WKG-01-v1.0.md) 与 [PRD-WKG-PH01-Release-Handover](PRD-WKG-PH01-Release-Handover-v1.0.md) 的对应原文。原验收编号保留。计划准入不授权真实 WeKnora 访问、签发或知识写入。
 
 本版替代 v1.1 的用户空间映射输入、凭证签发主体及等待逻辑。保留已通过的配置解析、管理员登录、H1、业务 Key 隔离与交接要求。原 PRD 未受影响的条款继续有效。执行前以目标工作树为准，核对实际 HEAD、未提交改动及 DEC-011 原文，保留已有实现。
 
 ## 0. 需求替换清单
 
-按 [产品蓝图 V2.2](../docs/BP-WKG-v2.2.md) 和 [阶段基线 V2.3](../docs/SB-WKG-v2.3.md) 评审。以下文字覆盖原文冲突项。保留无冲突的现场限制和全部原验收编号。
+按已批准的 [产品蓝图 V2.2](../docs/BP-WKG-v2.2.md) 和 [阶段基线 V2.3](../docs/SB-WKG-v2.3.md) 执行。以下文字覆盖原文冲突项。保留无冲突的现场限制和全部原验收编号。
 
 | 原文 | 替换条款 |
 |---|---|

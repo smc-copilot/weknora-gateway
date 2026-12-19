@@ -396,3 +396,15 @@ def test_a_rel_007_dbname_guard(monkeypatch):
     monkeypatch.setenv("WKG_TEST_DBNAME", "not_the_test_db")
     with pytest.raises(RuntimeError, match="TEST_DB_UNSAFE"):
         database_dsn()
+
+
+def test_verify_install_reads_only_explicit_dsn():
+    text = Path("scripts/verify_install.py").read_text(encoding="utf-8")
+    assert 'ROOT / ".env"' not in text
+    assert "WEKNORA_ADMIN" not in text
+
+
+def test_gate_checks_frozen_snapshots():
+    from scripts.gate import check_snapshots
+
+    check_snapshots()

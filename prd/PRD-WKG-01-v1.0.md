@@ -12,9 +12,11 @@ product: WKG
 
 # PRD-WKG-01　业务主体、凭证与资源授权
 
+消费端冲突条款由 [PRD-WKG-PH01-REL@2.0](PRD-WKG-PH01-Production-Release-v2.0.md) 附录 A 覆盖。验收使用标准 MCP 客户端与独立授权身份，不强制指定下游产品。原验收编号保留。
+
 **WeKnora Gateway　/　PH-01　/　V1.0 计划准入已批准**　　7 条需求 · 21 条必需验收定义
 
-资源管理冲突条款由评审稿 [WKG-PH01-Cursor-Correction-v1.2](WKG-PH01-Cursor-Correction-v1.2.md) 覆盖，`REVIEW`，未批准。原验收编号保留。
+资源管理冲突条款由 [WKG-PH01-Cursor-Correction-v1.2](WKG-PH01-Cursor-Correction-v1.2.md) 覆盖，计划准入已批准。原验收编号保留。
 
 > 让受控运维人员在企业主体和既有 WeKnora 空间可核验的条件下，登记资源、分配独立的网关业务 Key，并能单独撤销某端访问，其他获准连接保持可用。
 

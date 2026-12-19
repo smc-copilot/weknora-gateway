@@ -11,7 +11,7 @@
 | 数据库、配置、审计、恢复 | A5 | core、ops、cli |
 | 新需求、进度、交付 | A6 | 只查对应条目 |
 
-改字段、错误码或上游请求，按工具名查 [接口](docs/API_CONTRACTS.md)。需求有疑义时，按 A6 找到对应 PRD，从目标 REQ 读到下一个二级标题。资源管理冲突条款先看 `prd/WKG-PH01-Cursor-Correction-v1.2.md`。
+改字段、错误码或上游请求，按工具名查 [接口](docs/API_CONTRACTS.md)。需求有疑义时，按 A6 找到对应 PRD，从目标 REQ 读到下一个二级标题。资源管理冲突条款先看 `prd/WKG-PH01-Cursor-Correction-v1.2.md`。一期上线与验收冲突条款先看 `prd/PRD-WKG-PH01-Production-Release-v2.0.md` 附录 A。
 
 ## 改动边界
 

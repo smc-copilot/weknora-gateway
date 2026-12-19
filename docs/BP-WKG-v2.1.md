@@ -19,7 +19,7 @@ approval_ref: loudon
 
 **产品定位 · 产品蓝图 · 产品设计 · 开发规范**　｜　`BP-WKG@2.1`　｜　计划准入已批准
 
-资源管理与 EXCL-001 的评审修订见 [BP-WKG@2.2](BP-WKG-v2.2.md)，`REVIEW`，未批准。本文保留为已批准历史正文。开发开通职责时不要再用本文把 WeKnora 建空间和专用 Key 初始化排除在网关之外。
+资源管理与 EXCL-001 的修订见 [BP-WKG@2.2](BP-WKG-v2.2.md)，计划准入已批准。本文保留为已批准历史正文。开发开通职责时不要再用本文把 WeKnora 建空间和专用 Key 初始化排除在网关之外。
 
 当前读法见 [docs/README.md](README.md)。能力与规则以本文为准。技术决定见 [BP-WKG-v2.1.1.md](BP-WKG-v2.1.1.md)。进度只看 [DI-WKG-v2.2.md](DI-WKG-v2.2.md)。
 

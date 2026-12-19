@@ -14,6 +14,8 @@ product: WKG
 
 **WeKnora Gateway　/　PH-01　/　V1.0 计划准入已批准**　　6 条需求 · 18 条必需验收定义
 
+消费端冲突条款由 [PRD-WKG-PH01-REL@2.0](PRD-WKG-PH01-Production-Release-v2.0.md) 附录 A 覆盖。预交接使用标准 MCP 客户端和独立授权身份，不强制指定下游产品签字。原验收编号保留。
+
 > 让验收人员和运维在同一候选版本上，从实际三端的请求追溯到主体、授权和结果，验证恢复不会复活权限并形成可复查的发布与运营交接依据。
 
 [产品蓝图](../docs/BP-WKG-v2.1.md)　·　[阶段基线](../docs/SB-WKG-v2.2.md)　·　[交付索引](../docs/DI-WKG-v2.2.md)

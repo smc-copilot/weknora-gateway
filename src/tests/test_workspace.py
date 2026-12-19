@@ -89,24 +89,20 @@ class Directory(httpx.BaseTransport):
         if "/members" in path and request.method == "GET":
             return self._members(query)
         if path.endswith("/api-keys") and request.method == "GET":
-            keys = self.opts.get("keys") or []
+            keys = list(self.opts.get("keys") or []) + list(getattr(self, "issued", []))
             return httpx.Response(200, json={"success": True, "data": keys})
         if path.endswith("/api-keys") and request.method == "POST":
             self.key_posts += 1
             if self.opts.get("lost_response"):
                 raise httpx.ReadTimeout("lost")
-            return httpx.Response(
-                201,
-                json={
-                    "success": True,
-                    "data": {
-                        "id": "k-new",
-                        "scope_type": "tenant",
-                        "token": "space-secret",
-                        "full_access": False,
-                    },
-                },
-            )
+            issued = {
+                "id": "k-new",
+                "scope_type": "tenant",
+                "token": "space-secret",
+                "full_access": False,
+            }
+            self.issued = [issued]
+            return httpx.Response(201, json={"success": True, "data": issued})
         if path.endswith("/knowledge-bases"):
             return httpx.Response(200, json={"success": True, "data": []})
         return httpx.Response(404, json={"success": False})
@@ -378,6 +374,50 @@ def test_provision_reuse_and_concurrency(tmp_path):
     assert transport.key_posts == 1
 
 
+def test_simulate_requires_transport(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json")
+    body, code = resolve_workspace(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=None,
+        simulate=True,
+    )
+    assert code == 3 and body["code"] == "SIMULATION_TRANSPORT_REQUIRED"
+
+
+def test_reuse_requires_remote_key_and_probe(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    registry = tmp_path / "registry.json"
+    registry.write_text(
+        json.dumps(
+            {
+                "proof-701": {
+                    "space_ref": "701",
+                    "user_id": "u1",
+                    "purpose": "gateway",
+                    "api_key": "space-secret",
+                    "key_id": "k-missing",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=Directory(),
+        simulate=True,
+        registry_file=registry,
+    )
+    assert code == 3 and body["code"] == "KEY_RECONCILIATION_REQUIRED"
+
+
 def test_unknown_key_requires_reconciliation(tmp_path):
     env = _write_env(tmp_path / "ops.env")
     approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
@@ -472,3 +512,102 @@ def test_two_employees_isolated(tmp_path):
     )
     assert code1 == 0 and first["tenant_id"] == "701"
     assert code2 == 0 and second["tenant_id"] == "802"
+
+
+def _bind_env(monkeypatch, registry, transport):
+    original = httpx.HTTPTransport.handle_request
+
+    def send(self, request):
+        if request.url.host == "kb.example":
+            return transport.handle_request(request)
+        return original(self, request)
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", send)
+    monkeypatch.setenv("WKG_REGISTRY", str(registry))
+
+
+def test_unrelated_remote_keys_do_not_block_provision(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    transport = Directory(
+        keys=[{"id": "k-other", "name": "octop-new-a-query", "scope_type": "tenant"}]
+    )
+    registry = tmp_path / "registry.json"
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=registry,
+    )
+    assert code == 0 and body["code"] == "KEY_STORED"
+    assert transport.key_posts == 1
+
+
+def test_ensure_without_bind_does_not_write_connection(tmp_path, database, monkeypatch):
+    from wkg.core import db
+
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    transport = Directory()
+    registry = tmp_path / "registry.json"
+    _bind_env(monkeypatch, registry, transport)
+    with db() as c:
+        before = {row["id"] for row in c.execute("SELECT id FROM connections").fetchall()}
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=registry,
+    )
+    assert code == 0 and body["code"] == "KEY_STORED"
+    assert body.get("connection_ref") in (None, "")
+    with db() as c:
+        after = {row["id"] for row in c.execute("SELECT id FROM connections").fetchall()}
+    assert after == before
+
+
+def test_ensure_with_bind_reads_back_connection(tmp_path, database, monkeypatch):
+    from wkg.core import db
+
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision", "bind"])
+    transport = Directory()
+    registry = tmp_path / "registry.json"
+    _bind_env(monkeypatch, registry, transport)
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=registry,
+    )
+    assert code == 0 and body["code"] == "CONNECTION_BOUND"
+    assert body["connection_ref"] and body["connection_ref"] != "proof-701"
+    with db() as c:
+        row = c.execute(
+            "SELECT id, instance_id, space_ref, proof_ref, enabled FROM connections WHERE id=%s",
+            (body["connection_ref"],),
+        ).fetchone()
+    assert row["enabled"] is True
+    assert row["space_ref"] == "701"
+    assert row["proof_ref"] == "proof-701"
+    again, again_code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=registry,
+    )
+    assert again_code == 0 and again["code"] == "CONNECTION_BOUND"
+    assert again["connection_ref"] == body["connection_ref"]
+    assert transport.key_posts == 1

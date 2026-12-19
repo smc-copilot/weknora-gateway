@@ -1,248 +1,221 @@
-# PH-01 一期上线与交接实施计划
+# PH-01 一期生产上线实施计划
 
-> 执行前按任务拆开。批准文档不授权实调，实调许可不授权发布。评审稿未批准前，资源管理冲突条款按评审口径执行离线实现，不写成验收或发布通过。
+> 依据已批准的 `prd/PRD-WKG-PH01-Production-Release-v2.0.md`、`prd/WKG-PH01-Acceptance-v2.0.json`、`prd/WKG-PH01-Cursor-Correction-v1.2.md`、`docs/BP-WKG-v2.2.md`、`docs/SB-WKG-v2.3.md`。`approval_ref: loudon`。计划准入不授权真实 WeKnora，也不授权生产切换。
 
-**Goal:** 在现有 `wkg` 0.2.0 上完成实例配置、从注册邮箱开通连接的离线实现、H1 停点，并在人工放行后完成真实联调、三端、候选门禁、生产切换和 HO-001。
+**Goal:** 交付可独立部署、独立验收、可恢复、可运维的一期生产版本。验收使用标准 MCP 客户端。
 
-**Architecture:** 继续增量修改 `src/wkg/`。实例地址与运维秘密只由独立加载器读取。首次查询用户使用管理员客户端，不走需要已绑定空间 Key 的 `Native`。业务 MCP 仍只使用空间 Key。测试只使用人工指定的 `DATABASE_URL` 专用库。原 `gate.py` 保持 78 条，本卷增量由独立 `release_gate.py` 聚合。
+**已完成、不再当作待验证项:** 网关与真实 WeKnora 的连通路径。上一期已完成邮箱解析、空间 Key 签发、DOCX 上传解析、同文档检索，以及本机 MCP 握手、列库和附件上传。指定下游产品联调取消。现场只补未跑过的场景，并且要新的 H1 放行。
 
-**Tech Stack:** Python 3.12、pytest、psycopg 3、PostgreSQL 16、现有 FastAPI / HTTPX / MCP 入口。
+**Architecture:** 在 `src/wkg/` 增量修补。复用邮箱解析、签发、托管、`connection.bind` 和 MCP 入口。`KEY_STORED` 与 `CONNECTION_BOUND` 分开登记。D4 只验协议一致性与权限隔离。
+
+**Tech Stack:** Python 3.12、PostgreSQL 16、现有 wheel / Compose、标准 MCP HTTP 客户端。
 
 ## Global Constraints
 
-- 需求正文：`prd/PRD-WKG-PH01-Release-Handover-v1.0.md`，`APPROVED_FOR_PLAN`，`approval_ref: loudon`。
-- 资源管理冲突条款以评审稿 `prd/WKG-PH01-Cursor-Correction-v1.2.md`、`docs/BP-WKG-v2.2.md`、`docs/SB-WKG-v2.3.md` 为准，当前 `REVIEW`，未批准。外部只传注册邮箱，不再等待外部映射。
-- 原四卷继续管工具行为和 78 条验收。本卷新增 REQ-REL-001～010、A-REL-001～020。
-- 业务链禁止管理员 JWT、平台 Key、空间选择参数。`DEC-011` 只允许独立运维进程做只读核验。
-- 共享库新增请求数为 0。`DEF-002` 保持 `SCOPE_INCOMPLETE`。
-- 测试库是人工指定的 `DATABASE_URL`。当前机器上该库为 `wk_gateway`。运行库另配，不得使用测试库。
-- 测试进程不得加载 `WEKNORA_*` 秘密。日志、样例、证据不含凭证或用户正文。
-- 迁移只追加编号 SQL。保留 `src/docs/baseline/`。
-- 真实 WeKnora 的 DNS、TCP、TLS、HTTP、登录、探测一律先停在 H1。
-- 进度只更新 `docs/DI-WKG-v2.2.md` 对应项。实现、联调、验收、发布分开记。
-- 不整支合并冲突中的 `fix/def-001-d1-closure`。
-- 三种许可分开：只读、资源初始化、知识写入。签发许可不批准知识写入。
-- 配置的超级管理员可用 Admin JWT 签发指定用户的空间 Key。非超级管理员且非 Owner 时记 `WAIT_OWNER`，POST 为 0。
-- 查无用户不隐式开户。一期首次开通不靠 `POST /tenants` 补个人空间。`resource-handoff` 不再作为首次开通路径。
+- 生效规则：v2.0 本卷及同版清单 → 一期修订 v1.2 → 原四卷非冲突要求 → 旧计划和记录。
+- 保留 `src/docs/baseline/` 与原 78 条验收编号。禁止伪造 `result.json`。
+- 指定下游应用强制联调取消。标准客户端必须从独立进程打真实 HTTP，不得调用网关内部函数充当黑盒结果。
+- 真实 WeKnora 请求前执行 H1。过往放行不自动沿用。
+- 未经生产发布批准不得切换生产服务。
+- 测试库与运行库隔离。禁止用生产 DSN 做破坏性测试。
+- 下游只用业务 Key。直接共享只读。向共享库发出的新增请求数必须为零。DEF-002 未裁决前保持拒绝。
+- 超级管理员可用 Admin JWT 为指定用户签发空间 Key。员工仍须是个人空间 active Owner。
+- 进度只更新 `docs/DI-WKG-v2.2.md`。
+- 状态只用 `planned`、`implemented`、`verified`、`blocked`。只有正式证据通过才标 `verified`。
 
-D1 不依赖真实 WeKnora。D2 起每进入真实目标前重新执行 H1。D3 另需写入许可。D6 另需生产批准。
+## 28.1 语义缺口
 
----
+本轮无 `SPEC_SEMANTIC_GAP`。PRD v2.0、验收清单 v2.0、蓝图 2.2、阶段基线 2.3、一期修订 v1.2 均已 `APPROVED_FOR_PLAN`。DEF-002 保持现拒绝行为，不阻塞本计划。
 
-### Task 1: REL-001 单一实例配置与分离加载
+## 差距摘要
 
-- id: PH01-T1
-- requirement_refs: REQ-REL-001
-- acceptance_refs: A-REL-001, A-REL-002
-- files_or_symbols: `src/.env.example`, `src/wkg/opsenv.py`, `src/wkg/cli.py`, `src/scripts/configure.py`, `src/wkg/native.py`, `src/compose.yaml`
-- implementation_goal: 人工只维护一份实例配置。加载器只读。地址归一后比对获准实例。
-- preconditions: 离线使用合成配置。人工确认后才读取真实值。
-- state_transition: 未配置 → 本地解析 → 可用或拒绝
-- side_effect_scope: 生成无密示例、非敏感地址投影及脱敏检查记录。零出站。
-- failure_cases: CONFIG_INVALID / CONFIG_DRIFT
-- verification: `pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_001 tests/acceptance/ph01/test_release.py::test_a_rel_002`
-- status: planned
-- evidence: EVID-A-REL-001, EVID-A-REL-002
-- H1: 本任务不读取现场真实 `.env`
+核对基准：Git HEAD `3e43bb10112c5b73e8a5bd669fa854195fcbc064`，另有未提交工作树。工作树已含模拟缺传输拒绝、复用核远端并重探测、签发占位、`release_gate.py` 读取 v2.0 清单。这些改动尚未形成正式证据，不得标 `verified`。
 
-### Task 2: REL-004 测试库保护与附件清理
+| 需求 | 已有 | 缺口 | 状态 |
+|---|---|---|---|
+| REQ-REL-001 | 四字段解析、无 registry 的 `config-check`、`test_a_rel_001/002` | `tests/acceptance/ph01/test_release.py` 未导出这两条；正式证据未采集 | implemented |
+| REQ-REL-002 | H1 停点；工作树模拟缺传输返回 `SIMULATION_TRANSPORT_REQUIRED` | 缺 `test_a_rel_003/004` 与正式证据 | implemented |
+| REQ-REL-003 | 探测后可 `connection.bind` 并回读 DB | 正式 A-REL-005/006 未采集 | implemented |
+| REQ-REL-004 | 测试库名保护、显式 DSN、拒绝附件清理 | 正式 A-REL-007/008 未采集 | implemented |
+| REQ-REL-005 | 本机 wheel 已构建 | 本轮验收改为只验 wheel，不再要求镜像和双部署 | planned |
+| REQ-REL-006 | 共享只读、撤权、双身份隔离已有现场记录 | 正式 A-REL-011/012 未采集 | implemented |
+| REQ-REL-007 | 文本/PDF/DOCX 同文档读回已有现场记录 | 网页导入仍缺抓取策略。正式证据未采集 | implemented |
+| REQ-REL-008 | 标准客户端套件覆盖两协议版本和 5/7/8 工具集 | 正式 A-REL-015/016 未采集 | implemented |
+| REQ-REL-009 | 门禁校验快照、缺证失败 | 78+18 正式证据缺失 | implemented |
+| REQ-REL-010 | 无 | 无生产批准，不切换 | blocked |
 
-- id: PH01-T2
-- requirement_refs: REQ-REL-004
-- acceptance_refs: A-REL-007, A-REL-008
-- files_or_symbols: `src/tests/conftest.py`, `src/scripts/verify_install.py`, `src/wkg/write.py`, `src/wkg/files.py`, `src/wkg/server.py`
-- implementation_goal: 测试只使用指定专用库。五条拒绝路径立即清除本次密文。
-- preconditions: 运行库与测试库分离。验证前核对连接实际库名、主机及角色。
-- state_transition: 预检 → 隔离测试 → 断言清理或拒绝执行
-- side_effect_scope: 仅批准的测试库可重置。仅本次同域附件可以过期及清除。
-- failure_cases: TEST_DB_UNSAFE / CLEANUP_PENDING
-- verification: 受影响清理与测试库用例，数据库用 `wk_gateway`
-- status: planned
-- evidence: EVID-A-REL-007, EVID-A-REL-008
-- H1: 本任务不访问真实 WeKnora
+## 文件落点
 
-### Task 3: REL-002 / REL-003 的 D1 模拟覆盖
+| 路径 | 本轮职责 |
+|---|---|
+| `src/wkg/workspace.py` | 探测成功后申请绑定；只在 DB 回读成功后返回 `CONNECTION_BOUND` |
+| `src/wkg/admin.py` | 继续作为唯一 `connection.bind` / `connection.resume` 写库入口 |
+| `src/wkg/cli.py` | 绑定所需的 connection id、subject 由受控参数传入，不从邮箱推断业务授权 |
+| `src/scripts/verify_install.py` | 只接受显式测试 DSN，不加载管理秘密 |
+| `src/scripts/gate.py`、`src/scripts/release_gate.py` | 校验冻结快照摘要、清单 oracle、附件摘要和失败结果 |
+| `src/tests/acceptance/ph01/test_release.py` | 20 条 A-REL 重放入口 |
+| `src/tests/test_workspace.py`、`src/tests/test_ph01.py` | 离线正反例 |
+| `docs/API_CONTRACTS.md`、`src/docs/tools.json` | 标准客户端合同，不写指定下游产品名 |
 
-- id: PH01-T3
-- requirement_refs: REQ-REL-002, REQ-REL-003
-- acceptance_refs: A-REL-003, A-REL-004, A-REL-006
-- files_or_symbols: `src/wkg/cli.py`, `src/wkg/opsenv.py`, `src/wkg/instance.py`
-- implementation_goal: 未放行时退出 3 且零出站。合成上游覆盖管理员身份及失败组。管理员身份通过后，缺邮箱记 `WAIT_USER_EMAIL`，不得再把 `WAIT_TARGET_SPACE` 当作终态。
-- preconditions: 离线任务已完成或下一步依赖现场。
-- state_transition: OFFLINE → WAIT_MANUAL_CONFIG → LOCAL_CHECK → VERIFY_IDENTITY
-- side_effect_scope: 保存当前进度与不含秘密的恢复入口。
-- failure_cases: WAIT_MANUAL_CONFIG / SCOPE_NOT_APPROVED / ADMIN_AUTH_FAILED / WAIT_USER_EMAIL / PLATFORM_CHECK_FAILED
-- verification: A-REL-003、A-REL-004、A-REL-006 的离线用例
-- status: planned
-- evidence: EVID-A-REL-003, EVID-A-REL-004, EVID-A-REL-006
-- H1: 本任务只用合成上游
+## Tasks
 
-### Task 4: REL-005 构建、迁移与启动核对
+### Task 1: REQ-REL-003 探测后绑定
 
-- id: PH01-T4
-- requirement_refs: REQ-REL-005
-- acceptance_refs: A-REL-009, A-REL-010
-- files_or_symbols: `src/pyproject.toml`, `src/wkg/core.py`, `src/scripts/verify_install.py`, `src/README.md`, `src/docs/OPERATIONS.md`
-- implementation_goal: 同一提交能在测试库上独立安装、迁移并启动。
-- preconditions: 代码与依赖来源固定。
-- state_transition: 构建 → 安装 → 迁移 → 校验 → 受控开放
-- side_effect_scope: 创建候选制品，按批准范围迁移专用测试库、验证并启动。
-- failure_cases: BUILD_UNBOUND / SCHEMA_DRIFT / ROLLBACK_FAILED
-- verification: 受影响安装与迁移用例。Compose 实跑、运行库部署、Docker 上机在条件不具备时记未测。
-- status: planned
-- evidence: EVID-A-REL-009, EVID-A-REL-010
-- H1: `/readyz` 不得被写成上游已通
-
-### Task 5: 离线资源管理，从注册邮箱到绑定
-
-- id: PH01-T5
-- requirement_refs: REQ-IAM-002, REQ-IAM-004, REQ-REL-003
-- acceptance_refs: A-REL-003, A-REL-004, A-REL-005, A-REL-006 的邮箱解析增补
-- files_or_symbols: `src/wkg/workspace.py`, `src/wkg/instance.py`, `src/wkg/provision.py`, `src/wkg/cli.py`, `src/tests/test_workspace.py`, `src/tests/test_ph01.py`
-- implementation_goal: 无映射、无 registry 时，受控入口只收注册邮箱，Admin JWT 分页查用户并核验个人空间。获准后创建或复用专用 Key，托管并探测。`space_ref`、`proof_ref` 由网关生成。
-- preconditions: 合成上游。不读取真实 `.env`，不访问真实 WeKnora。
-- state_transition: WAIT_USER_EMAIL → RESOLVING_USER → 空间已核验 → WAIT_PROVISION_APPROVAL / WAIT_OWNER / KEY_STORED
-- side_effect_scope: 只读查询用户、成员、Key 元数据。资源写许可下才 POST Key 并写 registry。知识新增为 0。
-- failure_cases: WAIT_USER_EMAIL / USER_NOT_FOUND / USER_AMBIGUOUS / EMAIL_CASE_MISMATCH / USER_DISABLED / USER_HOME_SPACE_MISSING / PERSONAL_SPACE_CONFLICT / ADMIN_TARGET_DENIED / WAIT_OWNER / WAIT_PROVISION_APPROVAL / KEY_RECONCILIATION_REQUIRED / PROVISION_UNKNOWN
-- verification: `pytest -q tests/test_workspace.py tests/test_ph01.py::test_simulated_identity_and_failures tests/test_ph01.py::test_space_ensure_reuse_and_wait`
-- status: offline-done
-- evidence: 离线合成记录。不得登记为现场成功。
-- H1: 本任务只用合成上游。不得调用 `Native` 做首次用户查询。
-- 入口: `wkg workspace-resolve` 只读；`wkg workspace-ensure-key` 需资源初始化许可。标准输入只收 `{"email":"..."}`。已有映射只做一致性核对。
-
-### Task 6: H1 停点
-
-- id: PH01-T6
-- requirement_refs: REQ-REL-002
-- acceptance_refs: A-REL-003, A-REL-004
-- files_or_symbols: 执行记录、§8.2 通知
-- implementation_goal: D1 离线工作与 Task 5 完成后，首次真实 WeKnora 访问前停止。
-- preconditions: D1 离线项已完成或下一步依赖现场。
-- state_transition: OFFLINE → WAIT_MANUAL_CONFIG
-- side_effect_scope: 输出通知并保存非敏感进度。零真实目标请求。
-- failure_cases: WAIT_MANUAL_CONFIG
-- verification: 退出 3，真实目标请求数为 0
-- status: done
-- evidence: 用户确认“已配置，允许 lab-1 ph01-c1 只读联调”。运行号 `ph01-lab1-ro-20261219`。
-- H1: 必须停止，直到人工回复匹配当前环境与候选的只读放行。通知只要求四字段、实例和动作范围。不要求空间 ID、签发记录、独立空间 Key 或映射表。员工邮箱经受控入口传入，不进对话，不进 `.env`。
-
-### Task 7: D2 查询
-
-- id: PH01-T7
-- requirement_refs: REQ-REL-003, REQ-IAM-002
+- id: T-REL-003
+- requirement_refs: REQ-REL-003, INV-REL-003, REQ-IAM-004
 - acceptance_refs: A-REL-005, A-REL-006
-- files_or_symbols: `src/wkg/workspace.py`, `src/wkg/instance.py`
-- implementation_goal: 只读放行后，按注册邮箱解析用户并核验个人空间，再独立做平台目标核验。
-- preconditions: H1 只读放行。四字段由人工写在目标机。邮箱经受控入口传入。
-- state_transition: LOCAL_CHECK → VERIFY_IDENTITY → RESOLVING_USER → 空间已核验
-- side_effect_scope: 登录与只读查询。新增 Key、写绑定、知识新增均为 0。
-- failure_cases: ADMIN_AUTH_FAILED / WAIT_USER_EMAIL / USER_NOT_FOUND / PERSONAL_SPACE_CONFLICT / PLATFORM_CHECK_FAILED
-- verification: 真实只读证据。失败即停，不换身份，不回退到等待外部映射。
-- status: blocked
-- evidence: EVID-A-REL-005, EVID-A-REL-006
-- H1: 未获只读放行不得开始
-- 真实连接标识: lab-1 / ph01-c1。邮箱解析与个人空间核验通过。超级管理员签发资格待只读复核。签发仍需资源写许可。
+- files_or_symbols: `workspace.ensure_workspace_key`, `workspace._ensure_locked`, `admin.apply` 的 `connection.bind`, `cli.py` 的 `workspace-ensure-key`
+- implementation_goal: 只读返回已核实 ID 且资源写为零。获准签发或复用后先探测，再调用已有 `connection.bind` 或满足条件的 `resume`，回读 `connections`。未绑定不得声称开通。不自动签发业务 Key。
+- preconditions: 配置有效。只读只需 `read`。新签发另需 `provision`。激活另需 `bind` 与测试库。离线用合成传输和 `DATABASE_URL` 指向 `wk_gateway`。
+- state_transition: `WORKSPACE_RESOLVED → KEY_STORED|KEY_REUSED → PROBED → CONNECTION_BOUND`
+- side_effect_scope: 目标 registry 条目、受管 issuing/pending 文件、目标 connection 行。其他主体不变。
+- failure_cases: 无 `provision` → `WAIT_PROVISION_APPROVAL`。远端不一致 → `KEY_RECONCILIATION_REQUIRED`。未知提交 → `PROVISION_UNKNOWN`，重发为零。探测失败 → `WAIT_SECRET_BINDING`，保留旧生效版本。无 `bind` 许可时写库为零。
+- verification: `pytest -q tests/test_workspace.py tests/test_ph01.py::test_space_ensure_reuse_and_wait`；新增断言：成功路径 DB 有对应 connection，失败路径 `connections` 无新行。
+- status: implemented
+- evidence: 离线 `tests/test_workspace.py` 已覆盖无 bind 不写库、有 bind 回读连接。正式 `EVID-A-REL-005/006` 未采集。
 
-### Task 8: D2 资源初始化
+### Task 2: REQ-REL-001 / 002 验收重放入口
 
-- id: PH01-T8
-- requirement_refs: REQ-IAM-004, REQ-REL-003
-- acceptance_refs: A-REL-005
-- files_or_symbols: `src/wkg/provision.py`, `src/wkg/workspace.py`
-- implementation_goal: 目标明确、签发资格满足且另有资源写许可后，复用或创建专用 Key，托管并探测绑定。
-- preconditions: Task 7 已核实用户与空间。资源初始化许可独立于只读许可。
-- state_transition: 空间已核验 → WAIT_OWNER / WAIT_PROVISION_APPROVAL → KEY_STORED → CONNECTION_BOUND
-- side_effect_scope: 仅目标空间专用 Key 与对应 registry 条目。知识新增为 0。
-- failure_cases: WAIT_OWNER / WAIT_PROVISION_APPROVAL / ADMIN_KEY_DENIED / KEY_RECONCILIATION_REQUIRED / PROVISION_UNKNOWN
-- verification: 只读许可下 POST 为 0。获准后同目的只创建 1 把。未知提交不重发。
-- status: done
-- evidence: lab-1 / ph01-c1。key_id=19，proof_ref=proof-10005。知识新增为 0。
-- H1: 只读许可不得签发
+- id: T-REL-001-002
+- requirement_refs: REQ-REL-001, REQ-REL-002
+- acceptance_refs: A-REL-001, A-REL-002, A-REL-003, A-REL-004
+- files_or_symbols: `opsenv.py`, `cli.py` `config-check`, `instance.py`, `workspace.py`, `tests/acceptance/ph01/test_release.py`
+- implementation_goal: 把已有配置与 H1/模拟用例接到清单规定的 pytest 入口。重放只读已采集证据，不自己造 `result.json`。
+- preconditions: 仅离线夹具。不读现场真实秘密。
+- state_transition: `UNCHECKED → CONFIG_VALID`；`WAIT_MANUAL_CONFIG → AUTHORIZED`
+- side_effect_scope: 用户配置只读。模拟零出站。
+- failure_cases: 非法配置 `CONFIG_INVALID` 退出 3。缺模拟传输 `SIMULATION_TRANSPORT_REQUIRED`。缺批准 `WAIT_MANUAL_CONFIG`。越范围 `SCOPE_NOT_APPROVED`。
+- verification: `python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_001 tests/acceptance/ph01/test_release.py::test_a_rel_002 tests/test_workspace.py::test_simulate_requires_transport tests/test_ph01.py::test_h1_blocks_without_approval`
+- status: implemented
+- evidence: 本地用例可跑。正式证据缺失，门禁必须失败。
 
-### Task 9: D2 知识只读验收
+### Task 3: REQ-REL-004 测试库与安装探测隔离
 
-- id: PH01-T9
-- requirement_refs: REQ-REL-006
-- acceptance_refs: A-REL-011, A-REL-012
-- files_or_symbols: `src/wkg/native.py`, `src/wkg/read.py`
-- implementation_goal: 用已绑定空间 Key 验证真实自有与共享读取及撤权。三种上游身份无混用。
-- preconditions: Task 8 连接已绑定。只读放行仍有效。
-- state_transition: READ_TEST → READ_VERIFIED
-- side_effect_scope: 只读知识请求。
-- failure_cases: CREDENTIAL_SCOPE_INVALID / SCOPE_INCOMPLETE
-- verification: 真实只读证据。不清空白名单来获得共享结果。
-- status: blocked
-- evidence: EVID-A-REL-011, EVID-A-REL-012
-- H1: 未获只读放行不得开始
+- id: T-REL-004
+- requirement_refs: REQ-REL-004, INV-REL-004
+- acceptance_refs: A-REL-007, A-REL-008
+- files_or_symbols: `tests/conftest.py`, `scripts/verify_install.py`, `files.py`, `write.py`, `server.py`
+- implementation_goal: 破坏性测试只接受显式专用 DSN。安装探测不从真实 `.env` 加载管理秘密。拒绝、取消、超时后的附件密文清除保持现行为。
+- preconditions: 测试负责人指定可销毁库。运行库 `wkg_runtime` 不在测试授权内。
+- state_transition: `UNVERIFIED → TEST_DB_VERIFIED`；`STAGED → CLEARED|QUARANTINED`
+- side_effect_scope: 仅获准临时库及同域精确附件。
+- failure_cases: 目标不符 `TEST_DB_UNSAFE`，DDL 为零。清理失败 `CLEANUP_FAILED`，60 秒内复查。
+- verification: `pytest -q tests/test_ph01.py::test_a_rel_007_dbname_guard tests/test_ph01.py::test_verify_install_reads_only_explicit_dsn tests/test_ph01.py::test_rejected_file_is_cleared tests/test_d1.py::test_rejected_cleanup_retry`
+- status: implemented
+- evidence: 正式 A-REL-007/008 未采集。
 
-### Task 10: D3 三类新增与同文档读回
+### Task 4: REQ-REL-008 标准 MCP 客户端套件
 
-- id: PH01-T10
-- requirement_refs: REQ-REL-007
-- acceptance_refs: A-REL-013, A-REL-014
-- files_or_symbols: `src/wkg/write.py`, `src/wkg/files.py`
-- implementation_goal: 区分受理、解析、可检索和同文档读回。
-- preconditions: Task 9 只读通过，且另有限定写许可。
-- state_transition: 预留 → SENDING → ACCEPTED / REJECTED / UNKNOWN
-- side_effect_scope: 仅批准目标的单次新增、回执、审计及清理。
-- failure_cases: SUBMISSION_UNKNOWN / TARGET_INVALID / READBACK_UNVERIFIED
-- verification: 三条成功读回与拒绝 / 断连反例
-- status: blocked
-- evidence: EVID-A-REL-013, EVID-A-REL-014
-- H1: 写入许可独立于只读许可和资源初始化许可
-
-### Task 11: D4 三端实调
-
-- id: PH01-T11
-- requirement_refs: REQ-REL-008
+- id: T-REL-008
+- requirement_refs: REQ-REL-008, INV-REL-008
 - acceptance_refs: A-REL-015, A-REL-016
-- files_or_symbols: `src/examples/clients.md`, 三端实际客户端
-- implementation_goal: 证明真实应用可用并隔离。
-- preconditions: Task 9、Task 10 已验证。Octop、Hermes Agent、Dify 实际版本可用。
-- state_transition: 待联调 → 逐格验证 → 三端完成或阻断
-- side_effect_scope: 写测试配置、独立测试凭证与获批测试资料。
-- failure_cases: CONSUMER_BLOCKED / CLIENT_ISOLATION_FAILED
-- verification: 三端九格、受限反例、并发隔离
-- status: blocked
-- evidence: EVID-A-REL-015, EVID-A-REL-016
-- H1: 缺一端则本阶段不结算
+- files_or_symbols: `docs/API_CONTRACTS.md`, `src/docs/tools.json`, `server.py`, `tools.py`, 新建标准测试套件，`gate.py`
+- implementation_goal: 独立进程访问运行中的候选，覆盖 initialize、tools/list、5/7/8 工具集、错误、并发、取消、重放与撤权。客户端身份用通用 `protocol_consumer`。
+- preconditions: 可用模拟上游启动候选。不要求 Octop、Hermes、Dify。
+- state_transition: `CONTRACT_LOADED → EXERCISED → PROTOCOL_VERIFIED`
+- side_effect_scope: 仅测试会话与受管合同。
+- failure_cases: 不合约 `CONTRACT_DRIFT`。漏场景 `EVIDENCE_INVALID`。
+- verification: `pytest -q tests/test_mcp_protocol.py`。独立进程访问本机候选，覆盖两协议版本和 5/7/8 工具集。
+- status: implemented
+- evidence: 离线套件已通过。正式 A-REL-015/016 证据未采集。已打通的握手连通不再复测。
 
-### Task 12: D5 恢复、审计与候选门禁
+### Task 5: REQ-REL-009 门禁校验清单与快照
 
-- id: PH01-T12
-- requirement_refs: REQ-REL-009
+- id: T-REL-009
+- requirement_refs: REQ-REL-009, INV-REL-009
 - acceptance_refs: A-REL-017, A-REL-018
-- files_or_symbols: `src/scripts/gate.py`, `src/scripts/release_gate.py`, `src/tests/acceptance/ph01/test_release.py`
-- implementation_goal: 验证故障后权限和提交状态，并阻断缺证候选。
-- preconditions: 隔离恢复目标且接收方可独立复验。原 78 份证据与本卷前 18 项绑定同一候选。Task 7～11 的真实证据按阶段具备。
-- state_transition: 恢复关闭 → 对账 → 验证 → 候选裁定
-- side_effect_scope: 隔离还原、对账、追加脱敏证据。
-- failure_cases: EVIDENCE_INVALID / RECOVERY_BLOCKED
-- verification: 缺证时门禁退出非 0。不把本地 pytest 通过数写成验收通过。单个邮箱成功不代表上线。
+- files_or_symbols: `scripts/gate.py`, `scripts/release_gate.py`, `prd/WKG-PH01-Acceptance-v2.0.json`, `src/docs/baseline/`
+- implementation_goal: 加载后校验四份冻结 PRD 的 SHA-256。78 条按附录 A 映射后的有效 oracle 判定。增量 18 条拒绝缺证、空文件、失败结果和自报预期。不执行证据内命令。
+- preconditions: 候选、规则和证据根明确。
+- state_transition: `COLLECTED → CANDIDATE_PASS|FAIL`
+- side_effect_scope: 只读证据与报告。
+- failure_cases: 无效证据 `EVIDENCE_INVALID`。当前无证据时必须 FAIL、退出 1。
+- verification: `python scripts/release_gate.py --stage candidate` 期望退出 1，且输出 missing 含 78+18。`check_snapshots` 校验四份冻结 PRD 摘要。
+- status: implemented
+- evidence: 门禁失败是当前正确结果，不得填空结果让它通过。
+
+### Task 6: REQ-REL-005 候选构建
+
+- id: T-REL-005
+- requirement_refs: REQ-REL-005, INV-REL-005
+- acceptance_refs: A-REL-009, A-REL-010
+- files_or_symbols: `pyproject.toml`, `requirements.lock`, `Dockerfile`, `compose.yaml`, `core.py`, `scripts/verify_install.py`
+- implementation_goal: 同一提交产出 wheel；环境允许时再验证镜像。隔离库安装、健康检查、协议冒烟。保留 001/002 迁移。
+- preconditions: 净工作树或明确记录未提交差异。隔离测试库。
+- state_transition: `BUILT → INSTALL_VERIFIED → CANDIDATE_IDENTIFIED`
+- side_effect_scope: 制品和获准测试库。
+- failure_cases: 摘要不一致 `BUILD_UNBOUND`。结构冲突 `SCHEMA_DRIFT`。Docker 不可用时记未测，不假装通过。
+- verification: 现有 wheel 构建与 `verify_install.py`。Compose 实跑不具备则保持未测。
 - status: planned
-- evidence: EVID-A-REL-017, EVID-A-REL-018
-- H1: 没有现场许可时不为通过门禁触发真实请求
+- evidence: 本机 wheel SHA-256 `e6b174a767967dd9cff669b62fc45340c90b41acffd67c3b4a5d7077c6568b1c`。工作树未提交，Docker 不可用。历史 D1 摘要不能替代本候选。
 
-### Task 13: D6 生产切换与 HO-001
+### Task 7: H1 停点
 
-- id: PH01-T13
-- requirement_refs: REQ-REL-010
+- id: T-REL-H1
+- requirement_refs: REQ-REL-002, REQ-REL-003, REQ-REL-006, REQ-REL-007
+- acceptance_refs: A-REL-003, A-REL-004
+- files_or_symbols: 无代码。执行停点。
+- implementation_goal: 离线任务完成后，首次真实 DNS/TCP/TLS/HTTP 前停止。等待现场人员确认环境代号、候选代号和动作范围。
+- preconditions: Task 1～5 的离线验证已记录。
+- state_transition: `WAIT_MANUAL_CONFIG → AUTHORIZED` 仅在新的书面放行后。
+- side_effect_scope: 零真实请求。
+- failure_cases: 未放行即出站，本任务失败。
+- verification: 会话中出现停点记录。不向对话索要秘密。
+- status: implemented
+- evidence: 2026-12-19 用户确认允许 lab-1 / ph01-c1 执行未跑现场场景。
+
+### Task 8: REQ-REL-006 / 007 现场读写
+
+- id: T-REL-006-007
+- requirement_refs: REQ-REL-006, REQ-REL-007
+- acceptance_refs: A-REL-011, A-REL-012, A-REL-013, A-REL-014
+- files_or_symbols: `auth.py`, `read.py`, `write.py`, `files.py`, `native.py`
+- implementation_goal: 新 H1 放行后，只补未跑过的现场场景：双身份读取、直接共享只读、撤权、文本与 PDF 同文档读回。网页新增另需抓取策略证明。已打通的邮箱开通、DOCX 上传和 MCP 握手不再复测。
+- preconditions: Task 7 放行。知识写入另需独立许可。DEF-002 保持拒绝。
+- state_transition: 读 `AUTHORIZED → RESOLVED → RETURNED|DENIED`；写 `SENDING → ACCEPTED → verified`
+- side_effect_scope: 仅审批范围内的测试文档。共享库 POST 为零。
+- failure_cases: 越界 `ACCESS_DENIED`。来源不完整 `SCOPE_INCOMPLETE`。未知提交不重发。
+- verification: 按清单命令采集原始轨迹。现场样本不得直接改名为正式通过。
+- status: implemented
+- evidence: 文本同文档读回、共享只读、撤权、双身份隔离已完成。PDF/DOCX 沿用当日已有读回。第二空间因未托管 Key 停止对账。网页导入保持关闭。正式 A-REL 证据未采集。
+
+### Task 9: 正式证据采集与候选门禁
+
+- id: T-REL-EVID
+- requirement_refs: REQ-REL-001～009
+- acceptance_refs: 原 78 条 + A-REL-001～018
+- files_or_symbols: `evidence/`, `scripts/gate.py`, `scripts/release_gate.py`, `tests/acceptance/`
+- implementation_goal: 由获准采集器写入 96 条候选证据。重放器只判定，不造证。
+- preconditions: 对应实现已在同一候选。真实项已过 H1。
+- state_transition: `COLLECTED → CANDIDATE_PASS|FAIL`
+- side_effect_scope: 证据目录。不改冻结快照。
+- failure_cases: 任一缺失或非 PASS，候选失败。
+- verification: `python scripts/release_gate.py --stage candidate`
+- status: planned
+- evidence: 当前 96 项均无有效 `result.json`。
+
+### Task 10: REQ-REL-010 生产切换与 HO-001
+
+- id: T-REL-010
+- requirement_refs: REQ-REL-010, INV-REL-010
 - acceptance_refs: A-REL-019, A-REL-020
-- files_or_symbols: `docs/DI-WKG-v2.2.md`, 发布记录、交接单
-- implementation_goal: 使运营和后续团队能独立使用、复验及回退。
-- preconditions: Task 12 候选门禁通过。生产 H1。生产发布批准。恢复点齐全。
-- state_transition: 待发布 → 已切换待验 → LIVE → HANDED_OVER
-- side_effect_scope: 仅在批准窗口变更生产网关、路由及登记。
-- failure_cases: RELEASE_NOT_APPROVED / SMOKE_FAILED / HANDOFF_PENDING
-- verification: 生产只读冒烟与双方签收
+- files_or_symbols: 附录 B 接收单，运维交接材料
+- implementation_goal: 仅在候选 96 项通过且另获生产发布批准后，按窗口切换、只读冒烟、双接收。
+- preconditions: 生产环境单独确认。恢复演练通过。
+- state_transition: 未批准保持关闭。
+- side_effect_scope: 未批准时生产变更为零。
+- failure_cases: 未批准切换、摘要不符、冒烟失败均阻断并保留恢复点。
+- verification: 无生产批准则本任务保持 blocked。
 - status: blocked
-- evidence: EVID-A-REL-019, EVID-A-REL-020
-- H1: 生产切换不由测试许可授予
+- evidence: 无
 
-## 验证原则
+## 执行顺序
 
-- 代码改动只跑能证明该任务的最小用例
-- 数据库用例使用 `wk_gateway`
-- 正式 78 条与本卷 20 条分开计数
-- 每完成一个里程碑，只更新 DI 对应行，并写明未验证项
-- 旧用例若仍断言无映射即 `WAIT_TARGET_SPACE`，必须先改判据再继续测试
+1. Task 1、Task 3、Task 4、Task 5 可并行，都只做离线。
+2. Task 2 在 Task 1 的离线用例稳定后补重放入口。
+3. Task 6 在工作树可定位后做。
+4. Task 7 等待人工 H1。
+5. Task 8、Task 9 仅在放行后采集。
+6. Task 10 等待生产发布批准。
+
+先验证现有实现，再补差距。不重做已有邮箱解析、MCP 入口或八工具。

@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+REPO = ROOT.parent
+ACCEPTANCE = REPO / "prd" / "WKG-PH01-Acceptance-v2.0.json"
 
 
 def require(b):
@@ -17,21 +19,33 @@ def require(b):
         raise ValueError("invalid or missing evidence")
 
 
+def check_snapshots():
+    data = json.loads(ACCEPTANCE.read_text(encoding="utf-8"))
+    snapshots = data.get("source_snapshots") or {}
+    require(len(snapshots) == 4)
+    for relative, digest in snapshots.items():
+        path = REPO / relative
+        require(path.is_file())
+        require(hashlib.sha256(path.read_bytes()).hexdigest() == digest)
+
+
 def read_specs():
+    check_snapshots()
+    data = json.loads(ACCEPTANCE.read_text(encoding="utf-8"))
     specs = {}
-    for path in sorted((ROOT / "docs/baseline").glob("PRD-*.md")):
-        text = path.read_text()
-        for section in text.split("\n## A-")[1:]:
-            k = "A-" + section.split()[0]
-            require(k not in specs)
-            value = json.loads(section.split("### Oracle")[1].split("```json")[1].split("```")[0])
-            specs[k] = {
-                "oracle": value,
-                "req": re.search("REQ-[A-Z]+-[0-9]+", section)[0],
-                "prd": path.name[:10] + "@1.0",
-                "command": re.search(r"^command: (.*)", section, re.MULTILINE)[1],
-                "file": re.search(r"^artifact: (.*)", section, re.MULTILINE)[1],
-            }
+    for case in data["cases"]:
+        k = case["acceptance_id"]
+        if k.startswith("A-REL-"):
+            continue
+        require(k not in specs)
+        specs[k] = {
+            "oracle": case["oracle"],
+            "req": case["requirement_ids"][0],
+            "prd": case["prd_ref"],
+            "command": case["command"],
+            "file": case["artifact"],
+            "protocol_consumer_required": case.get("protocol_consumer_required") is True,
+        }
     require(len(specs) == 78)
     return specs
 
@@ -120,15 +134,18 @@ def check_one(k):
             and artifact["capture_time"]
         )
         require(hashlib.sha256(f.read_bytes()).hexdigest() == artifact["sha256"])
-    if k in ("A-READ-001", "A-OPS-016"):
-        require(
-            set(result["consumer_versions"]) == {"octop", "hermes", "dify"}
-            and all(result["consumer_versions"].values())
-        )
+    if spec.get("protocol_consumer_required"):
+        consumer = result.get("protocol_consumer")
+        if isinstance(consumer, dict):
+            name = consumer.get("runner_id") or consumer.get("name")
+        else:
+            name = consumer
+        require(isinstance(name, str) and name and name not in {"octop", "hermes", "dify"})
     return result["candidate_digest"], result["commit_sha"], result["repo"]
 
 
 def main():
+    check_snapshots()
     failed = []
     missing = []
     builds = set()

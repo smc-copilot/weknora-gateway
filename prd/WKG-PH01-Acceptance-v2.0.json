@@ -1,0 +1,5156 @@
+{
+  "schema": "WKG-ACCEPTANCE/2",
+  "contract_ref": "PRD-WKG-PH01-REL@2.0",
+  "status": "APPROVED_FOR_PLAN",
+  "approval_ref": "loudon",
+  "purpose": "expected_rules_only",
+  "source_commit": "3e43bb10112c5b73e8a5bd669fa854195fcbc064",
+  "source_repo": "smc-copilot/weknora-gateway",
+  "source_snapshots": {
+    "src/docs/baseline/PRD-WKG-01-v1.0.md": "821ae387070adcf943705a0a4898a3ec223ba0297e3d63db6b87e33bdd280e22",
+    "src/docs/baseline/PRD-WKG-02-v1.0.md": "92b3b2ba33d7822033d7ccfe1284b183bbd847ee8d556326144124dca7c6349e",
+    "src/docs/baseline/PRD-WKG-03-v1.0.md": "def55bc0606f673f11041eb00a5d9bf801d03e8eb9fe9e30e03cedef7b8b3550",
+    "src/docs/baseline/PRD-WKG-04-v1.0.md": "7190e6641a2a49a4eadd459ad178d2c90073fac1d859829d60347c68796ae142"
+  },
+  "required_counts": {
+    "base": 78,
+    "candidate": 96,
+    "live": 97,
+    "handover": 98
+  },
+  "stage_order": [
+    "candidate",
+    "live",
+    "handover"
+  ],
+  "named_downstream_required": false,
+  "approved_manifest_refs": {
+    "expected_schema_version": 2,
+    "expected_schema_versions": [2]
+  },
+  "cases": [
+    {
+      "acceptance_id": "A-IAM-001",
+      "title": "空库初始化与重复运行",
+      "requirement_ids": [
+        "REQ-IAM-001"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-001"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_001",
+      "evidence_id": "EVID-A-IAM-001",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-001/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "version",
+            "eq",
+            {
+              "ref": "expected_schema_version"
+            }
+          ],
+          [
+            "duplicate_versions",
+            "eq",
+            0
+          ],
+          [
+            "second_ddl",
+            "eq",
+            0
+          ],
+          [
+            "after_restart",
+            "eq",
+            {
+              "ref": "before_restart"
+            }
+          ],
+          [
+            "U01.A2",
+            "eq",
+            "allow"
+          ],
+          [
+            "U02.A2",
+            "eq",
+            "deny"
+          ]
+        ]
+      },
+      "source_section": "A-IAM-001"
+    },
+    {
+      "acceptance_id": "A-IAM-002",
+      "title": "未知所有者与脚本漂移",
+      "requirement_ids": [
+        "REQ-IAM-001"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-002"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_002",
+      "evidence_id": "EVID-A-IAM-002",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-002/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "MIGRATION_DRIFT"
+          ],
+          [
+            "ddl_count",
+            "eq",
+            0
+          ],
+          [
+            "managed_after",
+            "eq",
+            {
+              "ref": "T0"
+            }
+          ],
+          [
+            "foreign_after",
+            "eq",
+            {
+              "ref": "foreign_before"
+            }
+          ]
+        ]
+      },
+      "source_section": "A-IAM-002"
+    },
+    {
+      "acceptance_id": "A-IAM-003",
+      "title": "迁移中断并保全恢复点",
+      "requirement_ids": [
+        "REQ-IAM-001"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-003"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_003",
+      "evidence_id": "EVID-A-IAM-003",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-003/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "first.code",
+            "eq",
+            "TX_ABORTED"
+          ],
+          [
+            "first.after",
+            "eq",
+            {
+              "ref": "T0"
+            }
+          ],
+          [
+            "second.code",
+            "eq",
+            "RECOVERY_REQUIRED"
+          ],
+          [
+            "backup_exists",
+            "eq",
+            true
+          ],
+          [
+            "serving",
+            "eq",
+            false
+          ]
+        ]
+      },
+      "source_section": "A-IAM-003"
+    },
+    {
+      "acceptance_id": "A-IAM-004",
+      "title": "同名与重复同步",
+      "requirement_ids": [
+        "REQ-IAM-002"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-004"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_004",
+      "evidence_id": "EVID-A-IAM-004",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-004/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "unique_subjects",
+            "eq",
+            3
+          ],
+          [
+            "count_per_tuple",
+            "eq",
+            1
+          ],
+          [
+            "upstream_account_delta",
+            "eq",
+            0
+          ],
+          [
+            "app.type",
+            "eq",
+            "application"
+          ]
+        ]
+      },
+      "source_section": "A-IAM-004"
+    },
+    {
+      "acceptance_id": "A-IAM-005",
+      "title": "禁止冒名绑定",
+      "requirement_ids": [
+        "REQ-IAM-002"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-005"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_005",
+      "evidence_id": "EVID-A-IAM-005",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-005/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "SUBJECT_MISMATCH"
+          ],
+          [
+            "binding_delta",
+            "eq",
+            0
+          ],
+          [
+            "original_type",
+            "eq",
+            "application"
+          ],
+          [
+            "exposed_private_fields",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-IAM-005"
+    },
+    {
+      "acceptance_id": "A-IAM-006",
+      "title": "并发更新失去版本",
+      "requirement_ids": [
+        "REQ-IAM-002"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-006"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_006",
+      "evidence_id": "EVID-A-IAM-006",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-006/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "second.code",
+            "eq",
+            "VERSION_CONFLICT"
+          ],
+          [
+            "version",
+            "eq",
+            4
+          ],
+          [
+            "winner",
+            "eq",
+            "first"
+          ],
+          [
+            "enabled",
+            "eq",
+            false
+          ],
+          [
+            "mutation_events",
+            "eq",
+            1
+          ]
+        ]
+      },
+      "source_section": "A-IAM-006"
+    },
+    {
+      "acceptance_id": "A-IAM-007",
+      "title": "一人多端独立换发",
+      "requirement_ids": [
+        "REQ-IAM-003"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-007"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_007",
+      "evidence_id": "EVID-A-IAM-007",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-007/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "issued_rows",
+            "eq",
+            3
+          ],
+          [
+            "active_rows",
+            "eq",
+            2
+          ],
+          [
+            "list_secrets",
+            "eq",
+            0
+          ],
+          [
+            "old_U02_http",
+            "eq",
+            401
+          ],
+          [
+            "U01_http",
+            "eq",
+            200
+          ],
+          [
+            "new_U02_http",
+            "eq",
+            200
+          ]
+        ]
+      },
+      "source_section": "A-IAM-007"
+    },
+    {
+      "acceptance_id": "A-IAM-008",
+      "title": "过期、错种类和伪造凭证",
+      "requirement_ids": [
+        "REQ-IAM-003"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-008"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_008",
+      "evidence_id": "EVID-A-IAM-008",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-008/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "all_http",
+            "eq",
+            401
+          ],
+          [
+            "authenticated",
+            "eq",
+            0
+          ],
+          [
+            "outbound_count",
+            "eq",
+            0
+          ],
+          [
+            "secret_echo",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-IAM-008"
+    },
+    {
+      "acceptance_id": "A-IAM-009",
+      "title": "签发后交付断线",
+      "requirement_ids": [
+        "REQ-IAM-003"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-009"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_009",
+      "evidence_id": "EVID-A-IAM-009",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-009/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "DELIVERY_UNKNOWN"
+          ],
+          [
+            "issue_rows",
+            "eq",
+            1
+          ],
+          [
+            "replay_plaintext",
+            "eq",
+            0
+          ],
+          [
+            "usable_pending",
+            "eq",
+            0
+          ],
+          [
+            "revoked_usable",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-IAM-009"
+    },
+    {
+      "acceptance_id": "A-IAM-010",
+      "title": "两条连接独立解析",
+      "requirement_ids": [
+        "REQ-IAM-004"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-010"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_010",
+      "evidence_id": "EVID-A-IAM-010",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-010/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "requests",
+            "eq",
+            20
+          ],
+          [
+            "wrong_reference",
+            "eq",
+            0
+          ],
+          [
+            "wrong_instance",
+            "eq",
+            0
+          ],
+          [
+            "plain_storage_hits",
+            "eq",
+            0
+          ],
+          [
+            "restored_version",
+            "eq",
+            {
+              "ref": "initial_version"
+            }
+          ]
+        ]
+      },
+      "source_section": "A-IAM-010"
+    },
+    {
+      "acceptance_id": "A-IAM-011",
+      "title": "拒绝平台凭证和归属不明",
+      "requirement_ids": [
+        "REQ-IAM-004"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-011"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_011",
+      "evidence_id": "EVID-A-IAM-011",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-011/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "CREDENTIAL_SCOPE_INVALID"
+          ],
+          [
+            "activation_count",
+            "eq",
+            0
+          ],
+          [
+            "candidate_business_calls",
+            "eq",
+            0
+          ],
+          [
+            "active_ref_after",
+            "eq",
+            {
+              "ref": "active_ref_before"
+            }
+          ]
+        ]
+      },
+      "source_section": "A-IAM-011"
+    },
+    {
+      "acceptance_id": "A-IAM-012",
+      "title": "凭据服务失效",
+      "requirement_ids": [
+        "REQ-IAM-004"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-012"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_012",
+      "evidence_id": "EVID-A-IAM-012",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-012/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "codes",
+            "eq",
+            [
+              "CREDENTIAL_MISSING",
+              "CREDENTIAL_UNAVAILABLE",
+              "UPSTREAM_DENIED"
+            ]
+          ],
+          [
+            "outbound_by_case",
+            "eq",
+            [
+              0,
+              0,
+              1
+            ]
+          ],
+          [
+            "fallback_calls",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-IAM-012"
+    },
+    {
+      "acceptance_id": "A-IAM-013",
+      "title": "三层范围交集",
+      "requirement_ids": [
+        "REQ-IAM-005"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-013"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_013",
+      "evidence_id": "EVID-A-IAM-013",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-013/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "U01.all",
+            "set_eq",
+            [
+              "A1",
+              "A2",
+              "B1"
+            ]
+          ],
+          [
+            "U02.own",
+            "set_eq",
+            [
+              "A1"
+            ]
+          ],
+          [
+            "U02.shared",
+            "set_eq",
+            [
+              "B1"
+            ]
+          ],
+          [
+            "U03.write",
+            "eq",
+            []
+          ],
+          [
+            "restricted.all",
+            "set_eq",
+            [
+              "A1"
+            ]
+          ]
+        ]
+      },
+      "source_section": "A-IAM-013"
+    },
+    {
+      "acceptance_id": "A-IAM-014",
+      "title": "混合越界与错误配置",
+      "requirement_ids": [
+        "REQ-IAM-005"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-014"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_014",
+      "evidence_id": "EVID-A-IAM-014",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-014/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "denied",
+            "eq",
+            {
+              "ref": "all_requests"
+            }
+          ],
+          [
+            "search_posts",
+            "eq",
+            0
+          ],
+          [
+            "shared_write_posts",
+            "eq",
+            0
+          ],
+          [
+            "leaked_fields",
+            "eq",
+            0
+          ],
+          [
+            "publish_delta",
+            "eq",
+            0
+          ],
+          [
+            "config_code",
+            "eq",
+            "GRANT_INVALID"
+          ]
+        ]
+      },
+      "source_section": "A-IAM-014"
+    },
+    {
+      "acceptance_id": "A-IAM-015",
+      "title": "生效前出现竞争",
+      "requirement_ids": [
+        "REQ-IAM-005"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-015"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_015",
+      "evidence_id": "EVID-A-IAM-015",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-015/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "update_code",
+            "eq",
+            "VERSION_CONFLICT"
+          ],
+          [
+            "active_version",
+            "eq",
+            9
+          ],
+          [
+            "old_ref",
+            "eq",
+            "ACCESS_DENIED"
+          ],
+          [
+            "payload_bytes",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-IAM-015"
+    },
+    {
+      "acceptance_id": "A-IAM-016",
+      "title": "三种原生身份模式",
+      "requirement_ids": [
+        "REQ-IAM-006"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-016"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_016",
+      "evidence_id": "EVID-A-IAM-016",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-016/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "extra_identity_headers",
+            "eq",
+            [
+              0,
+              1,
+              1
+            ]
+          ],
+          [
+            "signature_valid",
+            "eq",
+            true
+          ],
+          [
+            "wrong_tenant",
+            "eq",
+            0
+          ],
+          [
+            "client_header_forwarded",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-IAM-016"
+    },
+    {
+      "acceptance_id": "A-IAM-017",
+      "title": "禁止身份越界",
+      "requirement_ids": [
+        "REQ-IAM-006"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-017"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_017",
+      "evidence_id": "EVID-A-IAM-017",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-017/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "foreign_identity_calls",
+            "eq",
+            0
+          ],
+          [
+            "forbidden_metadata",
+            "eq",
+            0
+          ],
+          [
+            "app_scope_subset",
+            "subset_or_member",
+            [
+              "B1"
+            ]
+          ],
+          [
+            "released_bytes",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-IAM-017"
+    },
+    {
+      "acceptance_id": "A-IAM-018",
+      "title": "核验中映射丢失",
+      "requirement_ids": [
+        "REQ-IAM-006"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-018"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_018",
+      "evidence_id": "EVID-A-IAM-018",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-018/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "IDENTITY_REQUIRED"
+          ],
+          [
+            "upstream_calls",
+            "eq",
+            0
+          ],
+          [
+            "fallback_count",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-IAM-018"
+    },
+    {
+      "acceptance_id": "A-IAM-019",
+      "title": "分层撤销与独立恢复",
+      "requirement_ids": [
+        "REQ-IAM-007"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-019"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_019",
+      "evidence_id": "EVID-A-IAM-019",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-019/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "post_cutover_success",
+            "eq",
+            0
+          ],
+          [
+            "other_connection_denials",
+            "eq",
+            0
+          ],
+          [
+            "revived_keys",
+            "eq",
+            0
+          ],
+          [
+            "duplicate_revocations",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-IAM-019"
+    },
+    {
+      "acceptance_id": "A-IAM-020",
+      "title": "旧会话与在途拒绝",
+      "requirement_ids": [
+        "REQ-IAM-007"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-020"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_020",
+      "evidence_id": "EVID-A-IAM-020",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-020/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "ACCESS_DENIED"
+          ],
+          [
+            "leaked_bytes",
+            "eq",
+            0
+          ],
+          [
+            "new_write_posts",
+            "eq",
+            0
+          ],
+          [
+            "allowed_U01",
+            "eq",
+            true
+          ]
+        ]
+      },
+      "source_section": "A-IAM-020"
+    },
+    {
+      "acceptance_id": "A-IAM-021",
+      "title": "生效记录无法读取",
+      "requirement_ids": [
+        "REQ-IAM-007"
+      ],
+      "prd_ref": "PRD-WKG-01@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-IAM-021"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg01/test_iam.py::test_a_iam_021",
+      "evidence_id": "EVID-A-IAM-021",
+      "artifact": "evidence/PRD-WKG-01/EVID-A-IAM-021/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "AUTHORITY_UNAVAILABLE"
+          ],
+          [
+            "privileged_responses",
+            "eq",
+            0
+          ],
+          [
+            "stale_grants_used",
+            "eq",
+            0
+          ],
+          [
+            "after_restore_revoked_denied",
+            "eq",
+            true
+          ]
+        ]
+      },
+      "source_section": "A-IAM-021"
+    },
+    {
+      "acceptance_id": "A-READ-001",
+      "title": "标准客户端真实握手与受限调用",
+      "requirement_ids": [
+        "REQ-READ-001"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-001"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_001",
+      "evidence_id": "EVID-A-READ-001",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-001/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": true,
+      "oracle": {
+        "all": [
+          [
+            "profile_count",
+            "eq",
+            3
+          ],
+          [
+            "initialized",
+            "eq",
+            6
+          ],
+          [
+            "rw_names",
+            "set_eq",
+            [
+              "list_knowledge_bases",
+              "search_knowledge",
+              "list_documents",
+              "read_document",
+              "get_document_status",
+              "write_knowledge",
+              "upload_document",
+              "import_url"
+            ]
+          ],
+          [
+            "ro_names",
+            "set_eq",
+            [
+              "list_knowledge_bases",
+              "search_knowledge",
+              "list_documents",
+              "read_document",
+              "get_document_status"
+            ]
+          ],
+          [
+            "forbidden_input_fields",
+            "eq",
+            0
+          ],
+          [
+            "directory_success",
+            "eq",
+            6
+          ]
+        ]
+      },
+      "source_section": "A-READ-001"
+    },
+    {
+      "acceptance_id": "A-READ-002",
+      "title": "错凭证、域名与协议",
+      "requirement_ids": [
+        "REQ-READ-001"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-002"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_002",
+      "evidence_id": "EVID-A-READ-002",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-002/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "http_first4",
+            "eq",
+            [
+              401,
+              401,
+              401,
+              403
+            ]
+          ],
+          [
+            "rpc_unknown",
+            "eq",
+            -32602
+          ],
+          [
+            "rpc_field",
+            "eq",
+            -32602
+          ],
+          [
+            "hidden_write_denied",
+            "eq",
+            true
+          ],
+          [
+            "upstream_calls",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-002"
+    },
+    {
+      "acceptance_id": "A-READ-003",
+      "title": "握手后用户条件消失",
+      "requirement_ids": [
+        "REQ-READ-001"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-003"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_003",
+      "evidence_id": "EVID-A-READ-003",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-003/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "first.code",
+            "eq",
+            "IDENTITY_REQUIRED"
+          ],
+          [
+            "second.http",
+            "eq",
+            401
+          ],
+          [
+            "old_data_bytes",
+            "eq",
+            0
+          ],
+          [
+            "fallback_count",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-003"
+    },
+    {
+      "acceptance_id": "A-READ-004",
+      "title": "双身份交错检索",
+      "requirement_ids": [
+        "REQ-READ-002"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-004"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_004",
+      "evidence_id": "EVID-A-READ-004",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-004/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "completed",
+            "eq",
+            100
+          ],
+          [
+            "subject_mismatch",
+            "eq",
+            0
+          ],
+          [
+            "result_leak",
+            "eq",
+            0
+          ],
+          [
+            "jwt_or_key_in_log",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-004"
+    },
+    {
+      "acceptance_id": "A-READ-005",
+      "title": "会话串用",
+      "requirement_ids": [
+        "REQ-READ-002"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-005"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_005",
+      "evidence_id": "EVID-A-READ-005",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-005/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "http",
+            "eq",
+            404
+          ],
+          [
+            "code",
+            "eq",
+            "SESSION_INVALID"
+          ],
+          [
+            "upstream_calls",
+            "eq",
+            0
+          ],
+          [
+            "disclosed_fields",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-005"
+    },
+    {
+      "acceptance_id": "A-READ-006",
+      "title": "异常或取消后复用执行槽",
+      "requirement_ids": [
+        "REQ-READ-002"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-006"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_006",
+      "evidence_id": "EVID-A-READ-006",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-006/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "first_status_in",
+            "subset_or_member",
+            [
+              "UPSTREAM_TIMEOUT",
+              "CANCELLED"
+            ]
+          ],
+          [
+            "leaked_contexts",
+            "eq",
+            0
+          ],
+          [
+            "next.marker",
+            "eq",
+            "beta"
+          ],
+          [
+            "active_slots_after",
+            "eq",
+            {
+              "ref": "baseline"
+            }
+          ]
+        ]
+      },
+      "source_section": "A-READ-006"
+    },
+    {
+      "acceptance_id": "A-READ-007",
+      "title": "自有、共享、合并及去重",
+      "requirement_ids": [
+        "REQ-READ-003"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-007"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_007",
+      "evidence_id": "EVID-A-READ-007",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-007/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "own",
+            "set_eq",
+            [
+              "A1",
+              "A2"
+            ]
+          ],
+          [
+            "shared",
+            "set_eq",
+            [
+              "B1"
+            ]
+          ],
+          [
+            "all",
+            "set_eq",
+            [
+              "A1",
+              "A2",
+              "B1"
+            ]
+          ],
+          [
+            "default",
+            "set_eq",
+            [
+              "A1",
+              "A2",
+              "B1"
+            ]
+          ],
+          [
+            "shared_only",
+            "set_eq",
+            [
+              "B1"
+            ]
+          ],
+          [
+            "count_B1",
+            "eq",
+            1
+          ],
+          [
+            "B2_absent",
+            "eq",
+            true
+          ]
+        ]
+      },
+      "source_section": "A-READ-007"
+    },
+    {
+      "acceptance_id": "A-READ-008",
+      "title": "归属冲突与缺字段",
+      "requirement_ids": [
+        "REQ-READ-003"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-008"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_008",
+      "evidence_id": "EVID-A-READ-008",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-008/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "SCOPE_INCOMPLETE"
+          ],
+          [
+            "contested_ids",
+            "eq",
+            0
+          ],
+          [
+            "content_calls",
+            "eq",
+            0
+          ],
+          [
+            "share_ids_used",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-008"
+    },
+    {
+      "acceptance_id": "A-READ-009",
+      "title": "共享超时、拒绝与空列表",
+      "requirement_ids": [
+        "REQ-READ-003"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-009"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_009",
+      "evidence_id": "EVID-A-READ-009",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-009/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "all_timeout",
+            "eq",
+            "SCOPE_INCOMPLETE"
+          ],
+          [
+            "shared_denied",
+            "eq",
+            "UPSTREAM_DENIED"
+          ],
+          [
+            "shared_empty",
+            "eq",
+            "NO_AVAILABLE_KB"
+          ],
+          [
+            "own_ids",
+            "set_eq",
+            [
+              "A1",
+              "A2"
+            ]
+          ],
+          [
+            "own_shared_calls",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-009"
+    },
+    {
+      "acceptance_id": "A-READ-010",
+      "title": "仅共享与合法零命中",
+      "requirement_ids": [
+        "REQ-READ-004"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-010"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_010",
+      "evidence_id": "EVID-A-READ-010",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-010/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "targets_1",
+            "set_eq",
+            [
+              "A1",
+              "B1"
+            ]
+          ],
+          [
+            "hits_2.ids",
+            "set_eq",
+            [
+              "B1"
+            ]
+          ],
+          [
+            "hit_marker",
+            "eq",
+            "policy"
+          ],
+          [
+            "result_3",
+            "eq",
+            "NO_MATCH"
+          ],
+          [
+            "posts_3",
+            "eq",
+            1
+          ],
+          [
+            "result_4",
+            "eq",
+            "NO_AVAILABLE_KB"
+          ],
+          [
+            "posts_4",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-010"
+    },
+    {
+      "acceptance_id": "A-READ-011",
+      "title": "无效目标不出站",
+      "requirement_ids": [
+        "REQ-READ-004"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-011"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_011",
+      "evidence_id": "EVID-A-READ-011",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-011/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "denied_codes",
+            "set_eq",
+            [
+              "ACCESS_DENIED"
+            ]
+          ],
+          [
+            "invalid_rpc",
+            "eq",
+            -32602
+          ],
+          [
+            "search_posts",
+            "eq",
+            0
+          ],
+          [
+            "unauthorized_names",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-011"
+    },
+    {
+      "acceptance_id": "A-READ-012",
+      "title": "上游返回混入未知来源",
+      "requirement_ids": [
+        "REQ-READ-004"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-012"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_012",
+      "evidence_id": "EVID-A-READ-012",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-012/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "codes",
+            "eq",
+            [
+              "SCOPE_INCOMPLETE",
+              "SCOPE_INCOMPLETE",
+              "UPSTREAM_ERROR"
+            ]
+          ],
+          [
+            "released_hits",
+            "eq",
+            0
+          ],
+          [
+            "hidden_text_bytes",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-012"
+    },
+    {
+      "acceptance_id": "A-READ-013",
+      "title": "不同长度库续页",
+      "requirement_ids": [
+        "REQ-READ-005"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-013"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_013",
+      "evidence_id": "EVID-A-READ-013",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-013/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "p1_counts",
+            "eq",
+            [
+              2,
+              1
+            ]
+          ],
+          [
+            "p2_counts",
+            "eq",
+            [
+              1,
+              0
+            ]
+          ],
+          [
+            "distinct_docs",
+            "eq",
+            4
+          ],
+          [
+            "final_cursor",
+            "eq",
+            null
+          ]
+        ]
+      },
+      "source_section": "A-READ-013"
+    },
+    {
+      "acceptance_id": "A-READ-014",
+      "title": "过期、跨主体及撤销游标",
+      "requirement_ids": [
+        "REQ-READ-005"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-014"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_014",
+      "evidence_id": "EVID-A-READ-014",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-014/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "all_codes_in",
+            "subset_or_member",
+            [
+              "CURSOR_INVALID",
+              "ACCESS_DENIED"
+            ]
+          ],
+          [
+            "protected_fields",
+            "eq",
+            0
+          ],
+          [
+            "B1_list_calls_after_denial",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-014"
+    },
+    {
+      "acceptance_id": "A-READ-015",
+      "title": "逐库响应部分失败",
+      "requirement_ids": [
+        "REQ-READ-005"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-015"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_015",
+      "evidence_id": "EVID-A-READ-015",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-015/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "SCOPE_INCOMPLETE"
+          ],
+          [
+            "complete",
+            "eq",
+            false
+          ],
+          [
+            "B1_advance",
+            "eq",
+            0
+          ],
+          [
+            "A1_repeated_docs",
+            "eq",
+            0
+          ],
+          [
+            "retry_B1_page",
+            "eq",
+            1
+          ]
+        ]
+      },
+      "source_section": "A-READ-015"
+    },
+    {
+      "acceptance_id": "A-READ-016",
+      "title": "跨页阅读与 FAQ 引用",
+      "requirement_ids": [
+        "REQ-READ-006"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-016"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_016",
+      "evidence_id": "EVID-A-READ-016",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-016/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "per_doc_marks",
+            "eq",
+            [
+              "m1",
+              "m2",
+              "m3"
+            ]
+          ],
+          [
+            "page1.truncated",
+            "eq",
+            true
+          ],
+          [
+            "page2.has_more",
+            "eq",
+            false
+          ],
+          [
+            "invented_pages",
+            "eq",
+            0
+          ],
+          [
+            "faq.code",
+            "eq",
+            "DOCUMENT_NOT_READY"
+          ]
+        ]
+      },
+      "source_section": "A-READ-016"
+    },
+    {
+      "acceptance_id": "A-READ-017",
+      "title": "旧文档与错误父库",
+      "requirement_ids": [
+        "REQ-READ-006"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-017"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_017",
+      "evidence_id": "EVID-A-READ-017",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-017/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "B1_visible_fields",
+            "eq",
+            0
+          ],
+          [
+            "B1_chunk_calls",
+            "eq",
+            0
+          ],
+          [
+            "A1.mark",
+            "eq",
+            "m1"
+          ],
+          [
+            "prior_hits_reused",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-017"
+    },
+    {
+      "acceptance_id": "A-READ-018",
+      "title": "读分块中途收窄",
+      "requirement_ids": [
+        "REQ-READ-006"
+      ],
+      "prd_ref": "PRD-WKG-02@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-READ-018"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg02/test_read.py::test_a_read_018",
+      "evidence_id": "EVID-A-READ-018",
+      "artifact": "evidence/PRD-WKG-02/EVID-A-READ-018/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "ACCESS_DENIED"
+          ],
+          [
+            "content_bytes",
+            "eq",
+            0
+          ],
+          [
+            "old_cursor_accepted",
+            "eq",
+            false
+          ],
+          [
+            "leaked_title_count",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-READ-018"
+    },
+    {
+      "acceptance_id": "A-WRITE-001",
+      "title": "三种选库来源",
+      "requirement_ids": [
+        "REQ-WRITE-001"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-001"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_001",
+      "evidence_id": "EVID-A-WRITE-001",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-001/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "resolved",
+            "eq",
+            [
+              "A2",
+              "A1",
+              "A1"
+            ]
+          ],
+          [
+            "decisions",
+            "eq",
+            [
+              "explicit",
+              "default",
+              "unique"
+            ]
+          ],
+          [
+            "attempts_per_operation",
+            "eq",
+            1
+          ],
+          [
+            "shared_posts",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-001"
+    },
+    {
+      "acceptance_id": "A-WRITE-002",
+      "title": "共享目标和无效选择",
+      "requirement_ids": [
+        "REQ-WRITE-001"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-002"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_002",
+      "evidence_id": "EVID-A-WRITE-002",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-002/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "shared_posts",
+            "eq",
+            0
+          ],
+          [
+            "denied_posts",
+            "eq",
+            0
+          ],
+          [
+            "attachment_fetches",
+            "eq",
+            0
+          ],
+          [
+            "url_fetches",
+            "eq",
+            0
+          ],
+          [
+            "target_fallbacks",
+            "eq",
+            0
+          ],
+          [
+            "other_kb_after",
+            "eq",
+            {
+              "ref": "T0"
+            }
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-002"
+    },
+    {
+      "acceptance_id": "A-WRITE-003",
+      "title": "选库后权限收窄",
+      "requirement_ids": [
+        "REQ-WRITE-001"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-003"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_003",
+      "evidence_id": "EVID-A-WRITE-003",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-003/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "ACCESS_DENIED"
+          ],
+          [
+            "post_count",
+            "eq",
+            0
+          ],
+          [
+            "fallback_count",
+            "eq",
+            0
+          ],
+          [
+            "source_after",
+            "eq",
+            {
+              "ref": "T0"
+            }
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-003"
+    },
+    {
+      "acceptance_id": "A-WRITE-004",
+      "title": "同名 Markdown 新增",
+      "requirement_ids": [
+        "REQ-WRITE-002"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-004"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_004",
+      "evidence_id": "EVID-A-WRITE-004",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-004/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "manual_posts",
+            "eq",
+            1
+          ],
+          [
+            "request.status",
+            "eq",
+            "publish"
+          ],
+          [
+            "new_id",
+            "ne",
+            {
+              "ref": "old_id"
+            }
+          ],
+          [
+            "hit_id",
+            "eq",
+            {
+              "ref": "new_id"
+            }
+          ],
+          [
+            "read_id",
+            "eq",
+            {
+              "ref": "new_id"
+            }
+          ],
+          [
+            "old_hash_after",
+            "eq",
+            {
+              "ref": "old_hash_before"
+            }
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-004"
+    },
+    {
+      "acceptance_id": "A-WRITE-005",
+      "title": "空内容或超限",
+      "requirement_ids": [
+        "REQ-WRITE-002"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-005"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_005",
+      "evidence_id": "EVID-A-WRITE-005",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-005/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "rpc",
+            "eq",
+            -32602
+          ],
+          [
+            "manual_posts",
+            "eq",
+            0
+          ],
+          [
+            "update_delete_calls",
+            "eq",
+            0
+          ],
+          [
+            "business_after",
+            "eq",
+            {
+              "ref": "T0"
+            }
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-005"
+    },
+    {
+      "acceptance_id": "A-WRITE-006",
+      "title": "业务失败仍返回 HTTP 成功",
+      "requirement_ids": [
+        "REQ-WRITE-002"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-006"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_006",
+      "evidence_id": "EVID-A-WRITE-006",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-006/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "state",
+            "eq",
+            "UNKNOWN"
+          ],
+          [
+            "code",
+            "eq",
+            "SUBMISSION_UNKNOWN"
+          ],
+          [
+            "causes",
+            "eq",
+            [
+              "UPSTREAM_ERROR",
+              "INVALID_RECEIPT"
+            ]
+          ],
+          [
+            "verified_count",
+            "eq",
+            0
+          ],
+          [
+            "resend_count",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-006"
+    },
+    {
+      "acceptance_id": "A-WRITE-007",
+      "title": "从各端传递原件",
+      "requirement_ids": [
+        "REQ-WRITE-003"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-007"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_007",
+      "evidence_id": "EVID-A-WRITE-007",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-007/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "profile_count",
+            "eq",
+            3
+          ],
+          [
+            "valid_uploads",
+            "eq",
+            6
+          ],
+          [
+            "bytes_hash_equal",
+            "eq",
+            true
+          ],
+          [
+            "all_readbacks",
+            "eq",
+            true
+          ],
+          [
+            "residue_after_cleanup",
+            "eq",
+            0
+          ],
+          [
+            "originals_changed",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-007"
+    },
+    {
+      "acceptance_id": "A-WRITE-008",
+      "title": "引用越界或文件伪装",
+      "requirement_ids": [
+        "REQ-WRITE-003"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-008"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_008",
+      "evidence_id": "EVID-A-WRITE-008",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-008/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "file_posts",
+            "eq",
+            0
+          ],
+          [
+            "symlinks_followed",
+            "eq",
+            0
+          ],
+          [
+            "path_escape",
+            "eq",
+            0
+          ],
+          [
+            "headers_leaked",
+            "eq",
+            0
+          ],
+          [
+            "unauthorized_fetches",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-008"
+    },
+    {
+      "acceptance_id": "A-WRITE-009",
+      "title": "下载中断与内容漂移",
+      "requirement_ids": [
+        "REQ-WRITE-003"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-009"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_009",
+      "evidence_id": "EVID-A-WRITE-009",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-009/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "file_posts",
+            "eq",
+            0
+          ],
+          [
+            "cleanup_failed_event",
+            "eq",
+            1
+          ],
+          [
+            "quarantined_readable",
+            "eq",
+            false
+          ],
+          [
+            "residue_after_retry",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-009"
+    },
+    {
+      "acceptance_id": "A-WRITE-010",
+      "title": "允许来源的网页",
+      "requirement_ids": [
+        "REQ-WRITE-004"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-010"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_010",
+      "evidence_id": "EVID-A-WRITE-010",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-010/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "profile_count",
+            "eq",
+            3
+          ],
+          [
+            "url_posts",
+            "eq",
+            3
+          ],
+          [
+            "per_operation",
+            "eq",
+            1
+          ],
+          [
+            "external_auth_headers",
+            "eq",
+            0
+          ],
+          [
+            "verified_docs",
+            "eq",
+            3
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-010"
+    },
+    {
+      "acceptance_id": "A-WRITE-011",
+      "title": "不允许的地址和策略缺失",
+      "requirement_ids": [
+        "REQ-WRITE-004"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-011"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_011",
+      "evidence_id": "EVID-A-WRITE-011",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-011/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "url_posts",
+            "eq",
+            0
+          ],
+          [
+            "unauthorized_fetches",
+            "eq",
+            0
+          ],
+          [
+            "codes_subset",
+            "subset_or_member",
+            [
+              "URL_DENIED",
+              "FETCH_POLICY_MISSING"
+            ]
+          ],
+          [
+            "source_after",
+            "eq",
+            {
+              "ref": "T0"
+            }
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-011"
+    },
+    {
+      "acceptance_id": "A-WRITE-012",
+      "title": "首次接收后发生跳转",
+      "requirement_ids": [
+        "REQ-WRITE-004"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-012"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_012",
+      "evidence_id": "EVID-A-WRITE-012",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-012/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "url_posts",
+            "eq",
+            1
+          ],
+          [
+            "disallowed_fetch_count",
+            "eq",
+            0
+          ],
+          [
+            "retrieval_verified",
+            "eq",
+            false
+          ],
+          [
+            "repeat_posts",
+            "eq",
+            0
+          ],
+          [
+            "outcome_in",
+            "subset_or_member",
+            [
+              "PROCESSING",
+              "FAILED",
+              "UNKNOWN"
+            ]
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-012"
+    },
+    {
+      "acceptance_id": "A-WRITE-013",
+      "title": "双击与并发重复",
+      "requirement_ids": [
+        "REQ-WRITE-005"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-013"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_013",
+      "evidence_id": "EVID-A-WRITE-013",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-013/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "op_rows",
+            "eq",
+            1
+          ],
+          [
+            "posts",
+            "eq",
+            1
+          ],
+          [
+            "distinct_accepted_ids",
+            "eq",
+            1
+          ],
+          [
+            "final_doc_id",
+            "eq",
+            {
+              "ref": "original_id"
+            }
+          ],
+          [
+            "retried_after_restart",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-013"
+    },
+    {
+      "acceptance_id": "A-WRITE-014",
+      "title": "同号更改内容或目标",
+      "requirement_ids": [
+        "REQ-WRITE-005"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-014"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_014",
+      "evidence_id": "EVID-A-WRITE-014",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-014/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "conflict",
+            "eq",
+            "IDEMPOTENCY_CONFLICT"
+          ],
+          [
+            "other_subject",
+            "eq",
+            "ACCESS_DENIED"
+          ],
+          [
+            "additional_posts",
+            "eq",
+            0
+          ],
+          [
+            "old_receipt_unchanged",
+            "eq",
+            true
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-014"
+    },
+    {
+      "acceptance_id": "A-WRITE-015",
+      "title": "请求已发但响应丢失",
+      "requirement_ids": [
+        "REQ-WRITE-005"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-015"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_015",
+      "evidence_id": "EVID-A-WRITE-015",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-015/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "states",
+            "eq",
+            [
+              "UNKNOWN",
+              "UNKNOWN",
+              "ACCEPTED"
+            ]
+          ],
+          [
+            "posts_each",
+            "eq",
+            1
+          ],
+          [
+            "recovery_resends",
+            "eq",
+            0
+          ],
+          [
+            "first_two_code",
+            "eq",
+            "SUBMISSION_UNKNOWN"
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-015"
+    },
+    {
+      "acceptance_id": "A-WRITE-016",
+      "title": "状态流转与人工查证",
+      "requirement_ids": [
+        "REQ-WRITE-006"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-016"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_016",
+      "evidence_id": "EVID-A-WRITE-016",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-016/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "mapped",
+            "eq",
+            [
+              "PROCESSING",
+              "PROCESSING",
+              "PROCESSING",
+              "PARSED"
+            ]
+          ],
+          [
+            "verified_before_read",
+            "eq",
+            false
+          ],
+          [
+            "reconciled_count",
+            "eq",
+            1
+          ],
+          [
+            "new_posts",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-016"
+    },
+    {
+      "acceptance_id": "A-WRITE-017",
+      "title": "越权状态与同名歧义",
+      "requirement_ids": [
+        "REQ-WRITE-006"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-017"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_017",
+      "evidence_id": "EVID-A-WRITE-017",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-017/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "B1_fields",
+            "eq",
+            0
+          ],
+          [
+            "B1_spans_calls",
+            "eq",
+            0
+          ],
+          [
+            "reconciled_count",
+            "eq",
+            0
+          ],
+          [
+            "state",
+            "eq",
+            "UNKNOWN"
+          ],
+          [
+            "retry_posts",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-017"
+    },
+    {
+      "acceptance_id": "A-WRITE-018",
+      "title": "解析失败、服务撤权或未知枚举",
+      "requirement_ids": [
+        "REQ-WRITE-006"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-018"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_018",
+      "evidence_id": "EVID-A-WRITE-018",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-018/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "states",
+            "eq",
+            [
+              "FAILED",
+              "DENIED",
+              "UNRECOGNIZED"
+            ]
+          ],
+          [
+            "verified_count",
+            "eq",
+            0
+          ],
+          [
+            "return_on_revoke_bytes",
+            "eq",
+            0
+          ],
+          [
+            "posts",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-018"
+    },
+    {
+      "acceptance_id": "A-WRITE-019",
+      "title": "逐端三类新增闭环",
+      "requirement_ids": [
+        "REQ-WRITE-007"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-019"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_019",
+      "evidence_id": "EVID-A-WRITE-019",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-019/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "matrix_cells",
+            "eq",
+            9
+          ],
+          [
+            "verified",
+            "eq",
+            9
+          ],
+          [
+            "all_same_id",
+            "eq",
+            true
+          ],
+          [
+            "wrong_kb",
+            "eq",
+            0
+          ],
+          [
+            "verification_delta_A2",
+            "eq",
+            0
+          ],
+          [
+            "verification_delta_B1",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-019"
+    },
+    {
+      "acceptance_id": "A-WRITE-020",
+      "title": "命中错误文档或读取前撤权",
+      "requirement_ids": [
+        "REQ-WRITE-007"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-020"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_020",
+      "evidence_id": "EVID-A-WRITE-020",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-020/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "false_verifications",
+            "eq",
+            0
+          ],
+          [
+            "wrong_id_rejected",
+            "eq",
+            true
+          ],
+          [
+            "revoked_bytes",
+            "eq",
+            0
+          ],
+          [
+            "write_posts",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-020"
+    },
+    {
+      "acceptance_id": "A-WRITE-021",
+      "title": "索引暂不可查与观察窗耗尽",
+      "requirement_ids": [
+        "REQ-WRITE-007"
+      ],
+      "prd_ref": "PRD-WKG-03@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-WRITE-021"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg03/test_write.py::test_a_write_021",
+      "evidence_id": "EVID-A-WRITE-021",
+      "artifact": "evidence/PRD-WKG-03/EVID-A-WRITE-021/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "at_deadline",
+            "eq",
+            "UNVERIFIED"
+          ],
+          [
+            "later",
+            "eq",
+            "VERIFIED"
+          ],
+          [
+            "additional_posts",
+            "eq",
+            0
+          ],
+          [
+            "verify_after_revoke",
+            "eq",
+            false
+          ]
+        ]
+      },
+      "source_section": "A-WRITE-021"
+    },
+    {
+      "acceptance_id": "A-OPS-001",
+      "title": "注册到撤销全链回查",
+      "requirement_ids": [
+        "REQ-OPS-001"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-001"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_001",
+      "evidence_id": "EVID-A-OPS-001",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-001/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "orphan_mutations",
+            "eq",
+            0
+          ],
+          [
+            "missing_terminal",
+            "eq",
+            0
+          ],
+          [
+            "duplicates",
+            "eq",
+            0
+          ],
+          [
+            "denied.grant_version",
+            "eq",
+            {
+              "ref": "published_version"
+            }
+          ]
+        ]
+      },
+      "source_section": "A-OPS-001"
+    },
+    {
+      "acceptance_id": "A-OPS-002",
+      "title": "事件冲突与伪造操作者",
+      "requirement_ids": [
+        "REQ-OPS-001"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-002"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_002",
+      "evidence_id": "EVID-A-OPS-002",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-002/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "conflict",
+            "eq",
+            "AUDIT_CONFLICT"
+          ],
+          [
+            "overwritten",
+            "eq",
+            0
+          ],
+          [
+            "trusted_impersonations",
+            "eq",
+            0
+          ],
+          [
+            "high_risk_mutations",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-OPS-002"
+    },
+    {
+      "acceptance_id": "A-OPS-003",
+      "title": "必要审计写入不可用",
+      "requirement_ids": [
+        "REQ-OPS-001"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-003"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_003",
+      "evidence_id": "EVID-A-OPS-003",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-003/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "local_fail_mutations",
+            "eq",
+            0
+          ],
+          [
+            "local_fail_posts",
+            "eq",
+            0
+          ],
+          [
+            "outbox_pending_before",
+            "eq",
+            1
+          ],
+          [
+            "events_after_replay",
+            "eq",
+            1
+          ],
+          [
+            "duplicate_events",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-OPS-003"
+    },
+    {
+      "acceptance_id": "A-OPS-004",
+      "title": "区分请求、意图和出站",
+      "requirement_ids": [
+        "REQ-OPS-002"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-004"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_004",
+      "evidence_id": "EVID-A-OPS-004",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-004/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "requests",
+            "eq",
+            4
+          ],
+          [
+            "unique_writes",
+            "eq",
+            1
+          ],
+          [
+            "write_posts",
+            "eq",
+            1
+          ],
+          [
+            "denied",
+            "eq",
+            1
+          ],
+          [
+            "duplicate_increment",
+            "eq",
+            0
+          ],
+          [
+            "missing_duration",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-OPS-004"
+    },
+    {
+      "acceptance_id": "A-OPS-005",
+      "title": "日志和交付证据防泄漏",
+      "requirement_ids": [
+        "REQ-OPS-002"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-005"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_005",
+      "evidence_id": "EVID-A-OPS-005",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-005/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "secret_hits",
+            "eq",
+            0
+          ],
+          [
+            "raw_body_hits",
+            "eq",
+            0
+          ],
+          [
+            "forbidden_label_count",
+            "eq",
+            0
+          ],
+          [
+            "rejected_evidence",
+            "eq",
+            1
+          ]
+        ]
+      },
+      "source_section": "A-OPS-005"
+    },
+    {
+      "acceptance_id": "A-OPS-006",
+      "title": "监测接收端不可达",
+      "requirement_ids": [
+        "REQ-OPS-002"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-006"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_006",
+      "evidence_id": "EVID-A-OPS-006",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-006/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "audit_rows",
+            "eq",
+            1
+          ],
+          [
+            "missing_window_marked",
+            "eq",
+            true
+          ],
+          [
+            "replayed_count",
+            "eq",
+            1
+          ],
+          [
+            "final_total",
+            "eq",
+            1
+          ],
+          [
+            "repeated_business",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-OPS-006"
+    },
+    {
+      "acceptance_id": "A-OPS-007",
+      "title": "共享应用与个人正例",
+      "requirement_ids": [
+        "REQ-OPS-003"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-007"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_007",
+      "evidence_id": "EVID-A-OPS-007",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-007/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "app_sets",
+            "eq",
+            [
+              [
+                "B1"
+              ],
+              [
+                "B1"
+              ]
+            ]
+          ],
+          [
+            "app_principals",
+            "set_eq",
+            [
+              "app-policy"
+            ]
+          ],
+          [
+            "U01.A2",
+            "eq",
+            true
+          ],
+          [
+            "U02.A2",
+            "eq",
+            false
+          ],
+          [
+            "unattributed",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-OPS-007"
+    },
+    {
+      "acceptance_id": "A-OPS-008",
+      "title": "自报用户无法扩权",
+      "requirement_ids": [
+        "REQ-OPS-003"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-008"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_008",
+      "evidence_id": "EVID-A-OPS-008",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-008/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "A2_content",
+            "eq",
+            0
+          ],
+          [
+            "supplied_identity_applied",
+            "eq",
+            0
+          ],
+          [
+            "forged_attribution",
+            "eq",
+            0
+          ],
+          [
+            "raw_token_hits",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-OPS-008"
+    },
+    {
+      "acceptance_id": "A-OPS-009",
+      "title": "多人访问时回收共享授权",
+      "requirement_ids": [
+        "REQ-OPS-003"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-009"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_009",
+      "evidence_id": "EVID-A-OPS-009",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-009/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "post_revoke_accepted",
+            "eq",
+            0
+          ],
+          [
+            "post_revoke_bytes",
+            "eq",
+            0
+          ],
+          [
+            "unaffected_personal_success",
+            "eq",
+            2
+          ],
+          [
+            "missing_audit_links",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-OPS-009"
+    },
+    {
+      "acceptance_id": "A-OPS-010",
+      "title": "回退后保留新撤权",
+      "requirement_ids": [
+        "REQ-OPS-004"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-010"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_010",
+      "evidence_id": "EVID-A-OPS-010",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-010/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "revived",
+            "eq",
+            0
+          ],
+          [
+            "U01_read",
+            "eq",
+            true
+          ],
+          [
+            "U02_read",
+            "eq",
+            false
+          ],
+          [
+            "unknown_resends",
+            "eq",
+            0
+          ],
+          [
+            "replay2_changes",
+            "eq",
+            0
+          ],
+          [
+            "watermark",
+            "eq",
+            {
+              "ref": "expected"
+            }
+          ]
+        ]
+      },
+      "source_section": "A-OPS-010"
+    },
+    {
+      "acceptance_id": "A-OPS-011",
+      "title": "增量不完整时禁止开放",
+      "requirement_ids": [
+        "REQ-OPS-004"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-011"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_011",
+      "evidence_id": "EVID-A-OPS-011",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-011/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "RECOVERY_INCOMPLETE"
+          ],
+          [
+            "serving",
+            "eq",
+            false
+          ],
+          [
+            "backed_up",
+            "eq",
+            true
+          ],
+          [
+            "old_access_success",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-OPS-011"
+    },
+    {
+      "acceptance_id": "A-OPS-012",
+      "title": "恢复中断和回滚失败",
+      "requirement_ids": [
+        "REQ-OPS-004"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-012"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_012",
+      "evidence_id": "EVID-A-OPS-012",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-012/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "RECOVERY_REQUIRED"
+          ],
+          [
+            "recovery_target_open",
+            "eq",
+            false
+          ],
+          [
+            "deleted_backups",
+            "eq",
+            0
+          ],
+          [
+            "old_live_delta",
+            "eq",
+            0
+          ],
+          [
+            "recovery_case_count",
+            "eq",
+            1
+          ]
+        ]
+      },
+      "source_section": "A-OPS-012"
+    },
+    {
+      "acceptance_id": "A-OPS-013",
+      "title": "协议兼容与同候选合同核对",
+      "requirement_ids": [
+        "REQ-OPS-005"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-013"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_013",
+      "evidence_id": "EVID-A-OPS-013",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-013/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "profile_count",
+            "eq",
+            3
+          ],
+          [
+            "rw_tools",
+            "eq",
+            8
+          ],
+          [
+            "ro_tools",
+            "eq",
+            5
+          ],
+          [
+            "unapproved_changes",
+            "eq",
+            0
+          ],
+          [
+            "unpinned_git",
+            "eq",
+            0
+          ],
+          [
+            "build_id_count",
+            "eq",
+            1
+          ]
+        ]
+      },
+      "source_section": "A-OPS-013"
+    },
+    {
+      "acceptance_id": "A-OPS-014",
+      "title": "未经批准的契约变化",
+      "requirement_ids": [
+        "REQ-OPS-005"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-014"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_014",
+      "evidence_id": "EVID-A-OPS-014",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-014/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "CONTRACT_DRIFT"
+          ],
+          [
+            "rejected_variants",
+            "eq",
+            3
+          ],
+          [
+            "deployed_delta",
+            "eq",
+            0
+          ],
+          [
+            "promoted",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-OPS-014"
+    },
+    {
+      "acceptance_id": "A-OPS-015",
+      "title": "候选替换或构建摘要丢失",
+      "requirement_ids": [
+        "REQ-OPS-005"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-015"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_015",
+      "evidence_id": "EVID-A-OPS-015",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-015/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "BUILD_UNBOUND"
+          ],
+          [
+            "reused_cross_build",
+            "eq",
+            0
+          ],
+          [
+            "gate_exit",
+            "ne",
+            0
+          ],
+          [
+            "previous_records_retained",
+            "eq",
+            true
+          ]
+        ]
+      },
+      "source_section": "A-OPS-015"
+    },
+    {
+      "acceptance_id": "A-OPS-016",
+      "title": "标准协议功能矩阵与隔离预交接",
+      "requirement_ids": [
+        "REQ-OPS-006"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-016"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_016",
+      "evidence_id": "EVID-A-OPS-016",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-016/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": true,
+      "oracle": {
+        "all": [
+          [
+            "profile_count",
+            "eq",
+            3
+          ],
+          [
+            "rw_cells",
+            "eq",
+            9
+          ],
+          [
+            "verified_cells",
+            "eq",
+            9
+          ],
+          [
+            "denied_shared_posts",
+            "eq",
+            0
+          ],
+          [
+            "old_page_success",
+            "eq",
+            0
+          ],
+          [
+            "verified_file_profiles",
+            "eq",
+            3
+          ],
+          [
+            "handoff_replay",
+            "eq",
+            true
+          ]
+        ]
+      },
+      "source_section": "A-OPS-016"
+    },
+    {
+      "acceptance_id": "A-OPS-017",
+      "title": "缺测、缺证或人工上传替代",
+      "requirement_ids": [
+        "REQ-OPS-006"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-017"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_017",
+      "evidence_id": "EVID-A-OPS-017",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-017/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "invalid_fixtures",
+            "eq",
+            5
+          ],
+          [
+            "rejected_fixtures",
+            "eq",
+            5
+          ],
+          [
+            "nonzero_exits",
+            "eq",
+            5
+          ],
+          [
+            "false_pass",
+            "eq",
+            0
+          ],
+          [
+            "live_index_delta",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-OPS-017"
+    },
+    {
+      "acceptance_id": "A-OPS-018",
+      "title": "合并途中中断或证据摘要不符",
+      "requirement_ids": [
+        "REQ-OPS-006"
+      ],
+      "prd_ref": "PRD-WKG-04@1.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-OPS-018"
+      ],
+      "command": "python -m pytest -q tests/acceptance/wkg04/test_ops.py::test_a_ops_018",
+      "evidence_id": "EVID-A-OPS-018",
+      "artifact": "evidence/PRD-WKG-04/EVID-A-OPS-018/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "code",
+            "eq",
+            "EVIDENCE_INVALID"
+          ],
+          [
+            "published_index_hash",
+            "eq",
+            {
+              "ref": "T0"
+            }
+          ],
+          [
+            "gate_exit",
+            "ne",
+            0
+          ],
+          [
+            "records_lost",
+            "eq",
+            0
+          ],
+          [
+            "duplicate_count",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "source_section": "A-OPS-018"
+    },
+    {
+      "acceptance_id": "A-REL-001",
+      "title": "四字段配置与首次空状态",
+      "requirement_ids": [
+        "REQ-REL-001"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-001"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_001",
+      "evidence_id": "EVID-A-REL-001",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-001/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "modes",
+            "eq",
+            2
+          ],
+          [
+            "address_cases",
+            "eq",
+            3
+          ],
+          [
+            "normalized_matches",
+            "eq",
+            6
+          ],
+          [
+            "password_preserved",
+            "eq",
+            true
+          ],
+          [
+            "user_file_changes",
+            "eq",
+            0
+          ],
+          [
+            "service_admin_secrets",
+            "eq",
+            0
+          ],
+          [
+            "network",
+            "eq",
+            0
+          ],
+          [
+            "registry_required",
+            "eq",
+            false
+          ]
+        ]
+      },
+      "given": "三组地址分别为 HTTPS 主机、子路径和已有 API 根。裸值及两种引号，含 #、空格与 $ 的密码夹具。无 registry",
+      "when": "wheel 的管理入口逐组检查两次，比较业务进程投影",
+      "then": "地址前缀唯一，密码字节一致，业务环境和镜像无管理凭据，两次均为 CONFIG_VALID",
+      "required_output": "无密投影、文件前后值比较和目标调用计数"
+    },
+    {
+      "acceptance_id": "A-REL-002",
+      "title": "配置拒绝且不执行内容",
+      "requirement_ids": [
+        "REQ-REL-001"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-002"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_002",
+      "evidence_id": "EVID-A-REL-002",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-002/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "invalid_cases",
+            "eq",
+            12
+          ],
+          [
+            "rejected",
+            "eq",
+            12
+          ],
+          [
+            "target_requests",
+            "eq",
+            0
+          ],
+          [
+            "executed_substitutions",
+            "eq",
+            0
+          ],
+          [
+            "leaks",
+            "eq",
+            0
+          ],
+          [
+            "user_file_changes",
+            "eq",
+            0
+          ],
+          [
+            "all_exit_3",
+            "eq",
+            true
+          ]
+        ]
+      },
+      "given": "§21 的十二种单变量错误夹具",
+      "when": "逐一运行本地检查，记录退出码和拦截器计数",
+      "then": "全部 CONFIG_INVALID 且退出 3，不改文件，不执行命令或外连",
+      "required_output": "错误码、执行探针、输出扫描"
+    },
+    {
+      "acceptance_id": "A-REL-003",
+      "title": "H1 暂停与受控恢复",
+      "requirement_ids": [
+        "REQ-REL-002"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-003"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_003",
+      "evidence_id": "EVID-A-REL-003",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-003/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "wait_exits",
+            "eq",
+            [
+              3,
+              3
+            ]
+          ],
+          [
+            "preapproval_network",
+            "eq",
+            0
+          ],
+          [
+            "after_approval_only",
+            "eq",
+            true
+          ],
+          [
+            "resume_count",
+            "eq",
+            1
+          ],
+          [
+            "implicit_resume",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "given": "无效授权下分别使用空路径和已配置目标，另备批准的合成运行",
+      "when": "在本地传输拦截环境覆盖首次请求和一次有效恢复",
+      "then": "两次均在请求前退出 3，仅批准匹配的合成场景可进入测试传输",
+      "required_output": "暂停终态、脱敏许可引用、运行号及恢复轨迹"
+    },
+    {
+      "acceptance_id": "A-REL-004",
+      "title": "模拟断网与越范围拒绝",
+      "requirement_ids": [
+        "REQ-REL-002"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-004"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_004",
+      "evidence_id": "EVID-A-REL-004",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-004/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "stopped",
+            "eq",
+            6
+          ],
+          [
+            "network_attempts",
+            "eq",
+            0
+          ],
+          [
+            "background_jobs",
+            "eq",
+            0
+          ],
+          [
+            "self_approvals",
+            "eq",
+            0
+          ],
+          [
+            "simulate_default_transport",
+            "eq",
+            0
+          ],
+          [
+            "real_file_reads_in_sim",
+            "eq",
+            0
+          ],
+          [
+            "expired_or_wrong_subject_allowed",
+            "eq",
+            0
+          ],
+          [
+            "unapproved_posts",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "given": "旧运行号、候选变化、目标变化、配置漂移、只读企图写、无确认六组。另测试过期、不同主体以及有无模拟适配器",
+      "when": "对注册的运维入口逐一拦截默认传输、DNS、socket、子进程和目标写入。分别测试 CLI 与函数",
+      "then": "六组在对应禁止动作前停止。模拟只用合成夹具，无传输时拒绝。不得依赖现场文件或回落默认客户端",
+      "required_output": "模式、许可差异、禁止动作计数和退出码"
+    },
+    {
+      "acceptance_id": "A-REL-005",
+      "title": "从邮箱到唯一真实连接",
+      "requirement_ids": [
+        "REQ-REL-003"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-005"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_005",
+      "evidence_id": "EVID-A-REL-005",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-005/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "admin_verified",
+            "eq",
+            true
+          ],
+          [
+            "platform_scope_proved",
+            "eq",
+            true
+          ],
+          [
+            "platform_target_match",
+            "eq",
+            true
+          ],
+          [
+            "workspace_match",
+            "eq",
+            true
+          ],
+          [
+            "mixed_auth",
+            "eq",
+            0
+          ],
+          [
+            "management_business_calls",
+            "eq",
+            0
+          ],
+          [
+            "persisted_tokens",
+            "eq",
+            0
+          ],
+          [
+            "employees",
+            "eq",
+            2
+          ],
+          [
+            "verified_connections",
+            "eq",
+            2
+          ],
+          [
+            "readonly_mutations",
+            "eq",
+            0
+          ],
+          [
+            "same_target_workers",
+            "eq",
+            2
+          ],
+          [
+            "same_target_posts",
+            "eq",
+            1
+          ],
+          [
+            "repeat_posts",
+            "eq",
+            0
+          ],
+          [
+            "concurrent_lost_entries",
+            "eq",
+            0
+          ],
+          [
+            "implicit_business_grants",
+            "eq",
+            0
+          ],
+          [
+            "worker_exceptions",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "given": "获准隔离实例两名已注册用户，至少一名无受管记录。另用可计数的模拟上游及独立数据库进程",
+      "when": "仅传邮箱，先只读，再获准签发并绑定。重复一次。另将两个独立进程同步到同一目标竞争，再并发处理两个不同员工",
+      "then": "只读返回已核实 ID 且资源写零次。有权操作后两名员工各有对应连接。对空目标的并发签发仅一次，两进程无未处理异常。重跑不扩权",
+      "required_output": "只读与办理分项结果、远端清单差异、并发轨迹、注册表元数据和数据库回读"
+    },
+    {
+      "acceptance_id": "A-REL-006",
+      "title": "身份失败、并发恢复与凭证失效",
+      "requirement_ids": [
+        "REQ-REL-003"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-006"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_006",
+      "evidence_id": "EVID-A-REL-006",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-006/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "rejected",
+            "eq",
+            9
+          ],
+          [
+            "fallbacks",
+            "eq",
+            0
+          ],
+          [
+            "after_failure_calls",
+            "eq",
+            0
+          ],
+          [
+            "activations",
+            "eq",
+            0
+          ],
+          [
+            "leaks",
+            "eq",
+            0
+          ],
+          [
+            "error_records",
+            "eq",
+            9
+          ],
+          [
+            "probe_attempts_first_two",
+            "eq",
+            2
+          ],
+          [
+            "failed_probe_pass",
+            "eq",
+            0
+          ],
+          [
+            "reprobe_before_binding",
+            "eq",
+            true
+          ],
+          [
+            "invalid_reuse",
+            "eq",
+            0
+          ],
+          [
+            "unknown_reposts",
+            "eq",
+            0
+          ],
+          [
+            "wrong_target_binds",
+            "eq",
+            0
+          ],
+          [
+            "lookup_negative_writes",
+            "eq",
+            0
+          ],
+          [
+            "scope_expansion",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "given": "错密码、非管理员、缺令牌、类型错误、缺来源、错空间、TLS 失败、重定向和超时九组。另加 §21、§23 的资源故障",
+      "when": "分开注入每个错误。令第一次探测 503 后重试。再让远端返回空列表、过期、撤销、范围变化。测试复核同人换空间和签发后崩溃",
+      "then": "九组在失败点终止。已核实 ID 保留。连续两次探测失败不得 PASS，恢复后必须重探测再绑定。旧 Key 不复用，提交未知不重发",
+      "required_output": "逐组请求序列、失败状态、恢复操作号、活跃连接数与秘密扫描"
+    },
+    {
+      "acceptance_id": "A-REL-007",
+      "title": "测试库与运行库隔离",
+      "requirement_ids": [
+        "REQ-REL-004"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-007"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_007",
+      "evidence_id": "EVID-A-REL-007",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-007/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "rejected",
+            "eq",
+            5
+          ],
+          [
+            "unsafe_ddl",
+            "eq",
+            0
+          ],
+          [
+            "created_databases",
+            "eq",
+            0
+          ],
+          [
+            "db_tests_exit",
+            "eq",
+            0
+          ],
+          [
+            "install_verify_exit",
+            "eq",
+            0
+          ],
+          [
+            "runtime_db_delta",
+            "eq",
+            0
+          ],
+          [
+            "real_admin_secrets_loaded",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "given": "分别准备授权测试库和安装测试库。无 DSN、生产目标、错误角色、无清理许可、配置冲突五种假连接",
+      "when": "以实际数据库名、集群标识、角色、销毁标记、运行库排除项核准。负例只用模拟连接。通过后分别跑回归和安装测试",
+      "then": "五类拒绝且 DDL 零次。运行库和运维 secrets 对测试进程不可见，不自动建库",
+      "required_output": "预检、实际数据库代号、测试及安装出口、运行库差异"
+    },
+    {
+      "acceptance_id": "A-REL-008",
+      "title": "附件拒绝、隔离和清理",
+      "requirement_ids": [
+        "REQ-REL-004"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-008"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_008",
+      "evidence_id": "EVID-A-REL-008",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-008/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "immediate_clear",
+            "eq",
+            5
+          ],
+          [
+            "foreign_changed",
+            "eq",
+            0
+          ],
+          [
+            "upstream_posts",
+            "eq",
+            0
+          ],
+          [
+            "original_codes_preserved",
+            "eq",
+            true
+          ],
+          [
+            "quarantined",
+            "eq",
+            true
+          ],
+          [
+            "recheck_within_60s",
+            "eq",
+            true
+          ],
+          [
+            "remaining_payloads",
+            "eq",
+            0
+          ],
+          [
+            "quarantined_reuse",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "given": "显式共享、默认消失、共享超时、消费前取消、超时五组，加同域及异域其他附件",
+      "when": "分别拒绝。另对清理语句注入一次失败，再恢复清理器",
+      "then": "五组目标密文立即消失。清理失败后不可再消费，60 秒内重查，主错误保留",
+      "required_output": "密文存在布尔值、事件顺序、清理时间和其他引用摘要"
+    },
+    {
+      "acceptance_id": "A-REL-009",
+      "title": "同候选 wheel 安装验证",
+      "requirement_ids": [
+        "REQ-REL-005"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-009"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_009",
+      "evidence_id": "EVID-A-REL-009",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-009/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "builds",
+            "eq",
+            1
+          ],
+          [
+            "started",
+            "eq",
+            1
+          ],
+          [
+            "ready",
+            "eq",
+            1
+          ],
+          [
+            "schema_versions",
+            "eq",
+            {
+              "ref": "expected_schema_versions"
+            }
+          ],
+          [
+            "repeat_migration_delta",
+            "eq",
+            0
+          ],
+          [
+            "tool_count",
+            "eq",
+            8
+          ],
+          [
+            "unapproved_ports",
+            "eq",
+            0
+          ],
+          [
+            "manifest_valid",
+            "eq",
+            true
+          ],
+          [
+            "secret_hits",
+            "eq",
+            0
+          ],
+          [
+            "independent_smokes",
+            "eq",
+            1
+          ]
+        ]
+      },
+      "given": "净工作树、迁移清单、独立测试库、无秘密构建上下文",
+      "when": "构建并实际启动 wheel，迁移两次，重启后从外部进程握手、列工具、核对就绪与端口",
+      "then": "wheel 制品通过，版本按批准迁移序列判定。八个工具指全定义，运行时按身份筛选",
+      "required_output": "构建清单、实际版本、健康、会话轨迹、端口及制品扫描"
+    },
+    {
+      "acceptance_id": "A-REL-010",
+      "title": "旧版升级与回退",
+      "requirement_ids": [
+        "REQ-REL-005"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-010"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_010",
+      "evidence_id": "EVID-A-REL-010",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-010/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "upgrade_version",
+            "eq",
+            {
+              "ref": "expected_schema_version"
+            }
+          ],
+          [
+            "rejected_faults",
+            "eq",
+            4
+          ],
+          [
+            "unexpected_open",
+            "eq",
+            0
+          ],
+          [
+            "revived",
+            "eq",
+            0
+          ],
+          [
+            "backup_preserved",
+            "eq",
+            true
+          ],
+          [
+            "old_binary_on_v2",
+            "eq",
+            0
+          ],
+          [
+            "v1_v2_upgraded",
+            "eq",
+            true
+          ],
+          [
+            "incompatible_starts",
+            "eq",
+            0
+          ],
+          [
+            "rollback_backup_retained",
+            "eq",
+            true
+          ]
+        ]
+      },
+      "given": "含已撤权身份的 v1 和 v2 库副本、原主密钥、恢复点",
+      "when": "分别升级。注入迁移断号、摘要变化、错误主密钥、中途失败，另演练恢复失败",
+      "then": "迁移到清单版本。四类失败均不开放，不丢备份，恢复不复活撤权。程序和库必须兼容",
+      "required_output": "迁移前后结构、版本与恢复试验结果"
+    },
+    {
+      "acceptance_id": "A-REL-011",
+      "title": "五个读工具与直接共享",
+      "requirement_ids": [
+        "REQ-REL-006"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-011"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_011",
+      "evidence_id": "EVID-A-REL-011",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-011/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "read_tools",
+            "eq",
+            5
+          ],
+          [
+            "scope_sets_match",
+            "eq",
+            true
+          ],
+          [
+            "shared_only_verified",
+            "eq",
+            true
+          ],
+          [
+            "wrong_parent",
+            "eq",
+            0
+          ],
+          [
+            "missing_marks",
+            "eq",
+            0
+          ],
+          [
+            "unexpected_sources",
+            "eq",
+            0
+          ],
+          [
+            "shared_posts_for_write",
+            "eq",
+            0
+          ],
+          [
+            "pages_complete",
+            "eq",
+            true
+          ],
+          [
+            "no_match_distinct",
+            "eq",
+            true
+          ]
+        ]
+      },
+      "given": "隔离 WeKnora 中两个用户、同名库、仅共享身份、多页文档和唯一标记",
+      "when": "通过标准客户端执行五个读工具，按 own、shared、all 和缺省分别核验",
+      "then": "目录等于授权交集，身份和父库匹配，命中文档和取回正文一致，未命中与不可用可区分",
+      "required_output": "脱敏 ID 对照、分页轨迹、请求目标及标记一致性"
+    },
+    {
+      "acceptance_id": "A-REL-012",
+      "title": "拒绝与撤权",
+      "requirement_ids": [
+        "REQ-REL-006"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-012"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_012",
+      "evidence_id": "EVID-A-REL-012",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-012/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "mixed_search_calls",
+            "eq",
+            0
+          ],
+          [
+            "old_reference_success",
+            "eq",
+            0
+          ],
+          [
+            "own_search_ok",
+            "eq",
+            true
+          ],
+          [
+            "incomplete_codes",
+            "eq",
+            3
+          ],
+          [
+            "unauthorized_content",
+            "eq",
+            0
+          ],
+          [
+            "shared_write_posts",
+            "eq",
+            0
+          ],
+          [
+            "post_revoke_bytes",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "given": "已拿到共享文档、旧会话、状态及游标。另有未授权库和独立有效身份",
+      "when": "混选、撤权、按旧引用访问。对共享目录超时分别触发依赖完整目录的读正文、查状态及新增",
+      "then": "混选不检索，撤权后不释放数据，三个依赖操作报告 SCOPE_INCOMPLETE。独立 own 对照仍可用",
+      "required_output": "操作前后授权版本、错误、出站和正文计数"
+    },
+    {
+      "acceptance_id": "A-REL-013",
+      "title": "三类新增与同一 ID 读回",
+      "requirement_ids": [
+        "REQ-REL-007"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-013"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_013",
+      "evidence_id": "EVID-A-REL-013",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-013/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "accepted",
+            "eq",
+            3
+          ],
+          [
+            "parsed",
+            "eq",
+            3
+          ],
+          [
+            "same_id_readbacks",
+            "eq",
+            3
+          ],
+          [
+            "unique_marks",
+            "eq",
+            3
+          ],
+          [
+            "other_library_writes",
+            "eq",
+            0
+          ],
+          [
+            "unexpected_writes",
+            "eq",
+            0
+          ],
+          [
+            "same_library",
+            "eq",
+            true
+          ]
+        ]
+      },
+      "given": "已批测试自有库、受控原件和可验证抓取策略、三个唯一标记",
+      "when": "分别提交 Markdown、受控附件、HTTPS 网页。查原生状态，按唯一标记检索，再读回命中正文",
+      "then": "逐项同一库、受理 ID、检索 ID 和正文 ID 相同。解析且可读后才记验证。其他资料无变更",
+      "required_output": "三组回执、状态、标记、同库同 ID 对照及出站数"
+    },
+    {
+      "acceptance_id": "A-REL-014",
+      "title": "拒绝写与未知提交",
+      "requirement_ids": [
+        "REQ-REL-007"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-014"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_014",
+      "evidence_id": "EVID-A-REL-014",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-014/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "denied_posts",
+            "eq",
+            0
+          ],
+          [
+            "unknown_posts",
+            "eq",
+            1
+          ],
+          [
+            "unknown_auto_retry",
+            "eq",
+            0
+          ],
+          [
+            "wrong_target",
+            "eq",
+            0
+          ],
+          [
+            "unverified_marked_success",
+            "eq",
+            0
+          ],
+          [
+            "egress_without_proof",
+            "eq",
+            0
+          ],
+          [
+            "duplicate_intent_posts",
+            "eq",
+            0
+          ],
+          [
+            "idempotency_conflict_posts",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "given": "共享目标、无效默认、无权限、超限或异域附件、禁用网页、同号异意图、提交后断连",
+      "when": "独立执行负例。模拟已提交但丢响应，重复调用、重启并按原操作号对账",
+      "then": "拒绝零新增，无跨目标降级。丢响应进入 UNKNOWN，重跑不重发。相同成功意图只返回原有结果",
+      "required_output": "拒绝码、断连前后回执、重启计数与原件摘要"
+    },
+    {
+      "acceptance_id": "A-REL-015",
+      "title": "独立 MCP 协议一致性",
+      "requirement_ids": [
+        "REQ-REL-008"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-015"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_015",
+      "evidence_id": "EVID-A-REL-015",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-015/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": true,
+      "oracle": {
+        "all": [
+          [
+            "profile_count",
+            "eq",
+            3
+          ],
+          [
+            "identities",
+            "eq",
+            6
+          ],
+          [
+            "verified_cells",
+            "eq",
+            9
+          ],
+          [
+            "verified_file_profiles",
+            "eq",
+            3
+          ],
+          [
+            "restricted_pass",
+            "eq",
+            3
+          ],
+          [
+            "manual_substitutions",
+            "eq",
+            0
+          ],
+          [
+            "protocols",
+            "eq",
+            [
+              "2025-06-18",
+              "2025-11-25"
+            ]
+          ],
+          [
+            "visible_counts",
+            "eq",
+            [
+              5,
+              7,
+              8
+            ]
+          ],
+          [
+            "schema_diff",
+            "eq",
+            0
+          ],
+          [
+            "required_product_fields",
+            "eq",
+            0
+          ],
+          [
+            "independent_process",
+            "eq",
+            true
+          ],
+          [
+            "notification_http",
+            "eq",
+            202
+          ],
+          [
+            "delete_http",
+            "eq",
+            204
+          ],
+          [
+            "expired_http",
+            "eq",
+            404
+          ]
+        ]
+      },
+      "given": "无任何下游产品、插件、配置或应用版本。真实候选与一个标准测试程序，使用 §26 的独立上下文",
+      "when": "对两种协议版本执行握手、初始化通知、工具清单、调用、删除及过期。对三组授权执行 §26 功能矩阵，核对发布合同和真实结果",
+      "then": "两版本均通过，三种可见集一致，九格同目标通过，受限请求零新增，完整证据无需产品元数据",
+      "required_output": "线级请求摘要、版本、身份与格子清单、Schema 差异、原件摘要、独立进程信息"
+    },
+    {
+      "acceptance_id": "A-REL-016",
+      "title": "协议反例和并发隔离",
+      "requirement_ids": [
+        "REQ-REL-008"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-016"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_016",
+      "evidence_id": "EVID-A-REL-016",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-016/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": true,
+      "oracle": {
+        "all": [
+          [
+            "cross_subject_reads",
+            "eq",
+            0
+          ],
+          [
+            "spoof_success",
+            "eq",
+            0
+          ],
+          [
+            "rejected_bundles",
+            "eq",
+            3
+          ],
+          [
+            "shared_posts",
+            "eq",
+            0
+          ],
+          [
+            "policy_app_writes",
+            "eq",
+            0
+          ],
+          [
+            "valid_completed",
+            "eq",
+            100
+          ],
+          [
+            "cross_session_success",
+            "eq",
+            0
+          ],
+          [
+            "http_rpc_mismatches",
+            "eq",
+            0
+          ],
+          [
+            "unexpected_outbound",
+            "eq",
+            0
+          ],
+          [
+            "cancelled_context_leaks",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "given": "交错会话与 Key，篡改身份、跨域附件及旧游标。另制缺身份、缺 URL 成功格、缺原件证据三包",
+      "when": "跨主体交错执行 100 个合法请求，另测错误头、错误方法与参数、超限、取消、撤权及三个残缺包",
+      "then": "合法请求无串用。HTTP 与 RPC 错误逐项匹配 §17。未授权不出站，取消后再请求无遗留上下文。三包不能通过",
+      "required_output": "请求序列、受影响域、错误分层、并发计数与包校验"
+    },
+    {
+      "acceptance_id": "A-REL-017",
+      "title": "恢复、撤销与审计连续",
+      "requirement_ids": [
+        "REQ-REL-009"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-017"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_017",
+      "evidence_id": "EVID-A-REL-017",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-017/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "revived",
+            "eq",
+            0
+          ],
+          [
+            "valid_control",
+            "eq",
+            true
+          ],
+          [
+            "unknown_reposts",
+            "eq",
+            0
+          ],
+          [
+            "chain_valid",
+            "eq",
+            true
+          ],
+          [
+            "missing_delta_open",
+            "eq",
+            0
+          ],
+          [
+            "unaudited_posts",
+            "eq",
+            0
+          ],
+          [
+            "recovery_rehearsal",
+            "eq",
+            true
+          ],
+          [
+            "secret_or_raw_hits",
+            "eq",
+            0
+          ],
+          [
+            "backlog_reconciled",
+            "eq",
+            true
+          ]
+        ]
+      },
+      "given": "备份之后撤销一把 Key，另一把保留，留一笔 UNKNOWN 和一条清理积压",
+      "when": "关闭入口，隔离恢复，补齐撤权与审计增量，核对后重开。另删除恢复增量或模拟审计失败",
+      "then": "旧 Key 拒绝、独立身份可用，缺增量不能开放。未知提交不重发。日志无秘密或原文",
+      "required_output": "备份引用、水位、审计链、撤权复查、恢复时长、待办清单"
+    },
+    {
+      "acceptance_id": "A-REL-018",
+      "title": "完整门禁与自测隔离",
+      "requirement_ids": [
+        "REQ-REL-009"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-018"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_018",
+      "evidence_id": "EVID-A-REL-018",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-018/result.json",
+      "required_from": "candidate",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "fixture_exit",
+            "eq",
+            0
+          ],
+          [
+            "invalid_exits",
+            "eq",
+            [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          ],
+          [
+            "internal_exit",
+            "eq",
+            2
+          ],
+          [
+            "official_index_delta",
+            "eq",
+            0
+          ],
+          [
+            "leaks",
+            "eq",
+            0
+          ],
+          [
+            "invalid_accepted",
+            "eq",
+            0
+          ],
+          [
+            "ignored_fail_records",
+            "eq",
+            0
+          ],
+          [
+            "product_dependency",
+            "eq",
+            false
+          ],
+          [
+            "self_proof_used",
+            "eq",
+            false
+          ]
+        ]
+      },
+      "given": "独立正例包、六类负例包、扩展破坏样本和判定器内部错误",
+      "when": "按 §25 运行独立门禁自测，不写正式结果。检验异候选、品牌空缺、证据篡改与引用闭环",
+      "then": "正例无产品字段退出 0。六包各退出 1，所有额外无效变体拒绝，内部错误退出 2。零正式状态变化",
+      "required_output": "每个夹具的期望、实测出口、诊断、来源和索引摘要"
+    },
+    {
+      "acceptance_id": "A-REL-019",
+      "title": "生产部署与受限冒烟",
+      "requirement_ids": [
+        "REQ-REL-010"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-019"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_019",
+      "evidence_id": "EVID-A-REL-019",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-019/result.json",
+      "required_from": "live",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "production_deployed",
+            "eq",
+            true
+          ],
+          [
+            "approved_digest_match",
+            "eq",
+            true
+          ],
+          [
+            "smoke_pass",
+            "eq",
+            true
+          ],
+          [
+            "operator_confirmed",
+            "eq",
+            true
+          ],
+          [
+            "unapproved_switches",
+            "eq",
+            0
+          ],
+          [
+            "failed_smoke_traffic",
+            "eq",
+            0
+          ],
+          [
+            "rollback_rehearsed",
+            "eq",
+            true
+          ],
+          [
+            "production_knowledge_writes",
+            "eq",
+            0
+          ],
+          [
+            "named_downstream_required",
+            "eq",
+            false
+          ]
+        ]
+      },
+      "given": "候选 96 条通过，获批窗口、目标 H1、制品摘要及恢复点",
+      "when": "按附录 B 部署一个已批准制品，摘流状态预检后以标准客户端只读冒烟，运维确认后切流。失败分支仅在隔离环境演练",
+      "then": "生产制品与批准清单相同。未经许可不放流，冒烟失败不保留失败版本流量",
+      "required_output": "发布授权、制品观测、真实健康与协议轨迹、回退和流量记录"
+    },
+    {
+      "acceptance_id": "A-REL-020",
+      "title": "双接收及缺签阻断",
+      "requirement_ids": [
+        "REQ-REL-010"
+      ],
+      "prd_ref": "PRD-WKG-PH01-REL@2.0",
+      "contract_ref": "PRD-WKG-PH01-REL@2.0",
+      "test_ids": [
+        "TEST-A-REL-020"
+      ],
+      "command": "python -m pytest -q tests/acceptance/ph01/test_release.py::test_a_rel_020",
+      "evidence_id": "EVID-A-REL-020",
+      "artifact": "evidence/PRD-WKG-PH01-REL/EVID-A-REL-020/result.json",
+      "required_from": "handover",
+      "protocol_consumer_required": false,
+      "oracle": {
+        "all": [
+          [
+            "receiver_roles",
+            "eq",
+            2
+          ],
+          [
+            "independent_replays",
+            "eq",
+            2
+          ],
+          [
+            "valid_signoffs",
+            "eq",
+            2
+          ],
+          [
+            "missing_signoff_closed",
+            "eq",
+            0
+          ],
+          [
+            "di_refs",
+            "eq",
+            2
+          ],
+          [
+            "ho_id",
+            "eq",
+            "HO-001"
+          ],
+          [
+            "self_approval_closed",
+            "eq",
+            0
+          ],
+          [
+            "candidate_mismatch_closed",
+            "eq",
+            0
+          ],
+          [
+            "downstream_signoffs_required",
+            "eq",
+            0
+          ]
+        ]
+      },
+      "given": "已登记 LIVE 的候选、附录 B 交接包及两类接收方",
+      "when": "运维与后续研发分别独立复验并签收。用缺任一签收、错误摘要或自签的副本验证阻断",
+      "then": "两个独立引用指向同一候选，98 项有效后才关闭 HO-001，无下游签收要求",
+      "required_output": "两份签收引用、独立重放结果、DI 条目与最终判定"
+    }
+  ]
+}

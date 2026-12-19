@@ -1,6 +1,6 @@
 # WeKnora Gateway 核心架构
 
-Octop、Hermes、Dify 用网关业务 Key 访问获授权的自有库和直接共享库。网关按连接选择 WeKnora 空间凭证，调用原生 REST API。仅在用户明确要求保存时，向可写自有库新增文档。上游负责内容、解析、索引和召回，网关负责授权、隔离、回执和审计。
+标准 MCP 客户端用网关业务 Key 访问获授权的自有库和直接共享库。网关按连接选择 WeKnora 空间凭证，调用原生 REST API。仅在用户明确要求保存时，向可写自有库新增文档。上游负责内容、解析、索引和召回，网关负责授权、隔离、回执和审计。
 
 源码基准为 [master · a31d7a3](https://github.com/smc-copilot/weknora-gateway/tree/a31d7a35190a7f788c54e089132ef4d3f626b0b6) 的 `wkg` 0.2.0。下文描述代码行为，真实环境验证进度见 [交付索引](DI-WKG-v2.2.md)。模块路径相对 [src/wkg/](../src/wkg/)，用例名默认来自 [test_gateway.py](../src/tests/test_gateway.py)，按需选用。
 
@@ -16,11 +16,11 @@ Octop、Hermes、Dify 用网关业务 Key 访问获授权的自有库和直接�
 
 ## A2 身份、授权与凭证
 
-需求定位为 PRD-WKG-01 的 REQ-IAM-002～007。资源管理评审口径见 [一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md)。
+需求定位为 PRD-WKG-01 的 REQ-IAM-002～007。资源管理口径见 [一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md)。
 
 - **登记**　受控命令 `wkg apply` 进入 [admin.py](../src/wkg/admin.py) 的 `apply → change`。沿用操作标识和版本检查。业务 Key 签发后为 pending，确认后生效，轮换确认时撤销旧 Key。
 - **解析**　[auth.py](../src/wkg/auth.py) 的 `resolve` 按摘要查 `business_keys → grants → subjects + connections`，检查启用、过期和运行开关。[native.py](../src/wkg/native.py) 的 `bound` 按 `proof_ref` 核对 registry、实例、空间和绑定摘要。
-- **资源管理**　首次开通的外部输入是已注册员工邮箱。[workspace.py](../src/wkg/workspace.py) 用 Admin JWT 分页查用户并核验个人空间，不走 `Native`。`wkg workspace-resolve` 只读；`wkg workspace-ensure-key` 在资源写许可下签发或复用专用 Key，写入私有 registry 并探测。缺邮箱记 `WAIT_USER_EMAIL`。已有映射只做一致性核对。`resource-handoff` 不再作为首次开通路径。
+- **资源管理**　首次开通的外部输入是已注册员工邮箱。[workspace.py](../src/wkg/workspace.py) 用 Admin JWT 分页查用户并核验个人空间，不走 `Native`。`wkg workspace-resolve` 只读；`wkg workspace-ensure-key` 在资源写许可下签发或复用专用 Key，写入私有 registry 并探测。有 `bind` 许可时再调用 `connection.bind` 并回读数据库，成功才返回 `CONNECTION_BOUND`。`connection_ref` 只填真实连接 ID。缺邮箱记 `WAIT_USER_EMAIL`。已有映射只做一致性核对。`resource-handoff` 不再作为首次开通路径。
 - **隔离**　`stamp` 随授权投影和凭证版本变化，用于会话、游标和复核。`domain` 由主体、应用实例、授权、连接决定，用于附件和回执。换 Key 时不要直接用新 Key ID 划分回执，否则同一操作可能重复提交。
 - **出站**　仅 `Native._request` 注入空间 Key。tenant、direct、signed 模式来自受控配置，调用方不得指定用户、上游地址或空间。
 
@@ -67,5 +67,5 @@ Python 3.12、PostgreSQL 16、psycopg 3 显式 SQL。依赖与格式见 [pyproje
 ## A6 何时查原文
 
 - **需求差异**　按主体、对象、动作和范围查既有实现。原文按编号定位 [01 身份](../prd/PRD-WKG-01-v1.0.md) 的 REQ-IAM、[02 读取](../prd/PRD-WKG-02-v1.0.md) 的 REQ-READ、[03 写入](../prd/PRD-WKG-03-v1.0.md) 的 REQ-WRITE、[04 运营](../prd/PRD-WKG-04-v1.0.md) 的 REQ-OPS。只取目标 REQ 和相关验收项。
-- **改变边界**　查 [蓝图评审修订](BP-WKG-v2.2.md) 的资源管理、EXCL-001 与签发规则，以及已批准 [蓝图](BP-WKG-v2.1.md) 的其余 RULE、§15 工程规范或 §17 变更治理，还有 [工程决策修订](BP-WKG-v2.1.1.md) 对应 DEC。开发以现有模块落点为准，不按蓝图的建议目录另建分层。代码与要求不一致时指出差异，未决事项不自行放宽。配置的超级管理员可用 Admin JWT 签发指定用户的空间 Key。
-- **阶段和交付**　新计划查 [准入 §7.4](SB-WKG-v2.1.md)、[里程碑 §3](SB-WKG-v2.2.md) 与 [资源管理阶段修订](SB-WKG-v2.3.md)。一期连接与读写，并包含从注册邮箱开通连接。二期才引入独立平台资源 Key 和 Portal 管理 API。现有 CLI 不代表管理接口已上线。正式验收时 [gate.py](../src/scripts/gate.py) 离线核对 78 项证据，缺失必须失败，禁止填空结果。
+- **改变边界**　查 [蓝图](BP-WKG-v2.2.md) 的资源管理、EXCL-001 与签发规则，以及已批准 [蓝图](BP-WKG-v2.1.md) 的其余 RULE、§15 工程规范或 §17 变更治理，还有 [工程决策修订](BP-WKG-v2.1.1.md) 对应 DEC。开发以现有模块落点为准，不按蓝图的建议目录另建分层。代码与要求不一致时指出差异，未决事项不自行放宽。配置的超级管理员可用 Admin JWT 签发指定用户的空间 Key。
+- **阶段和交付**　新计划查 [准入 §7.4](SB-WKG-v2.1.md)、[里程碑 §3](SB-WKG-v2.2.md) 与 [资源管理阶段基线](SB-WKG-v2.3.md)。一期连接与读写，并包含从注册邮箱开通连接。二期才引入独立平台资源 Key 和 Portal 管理 API。现有 CLI 不代表管理接口已上线。正式验收时 [gate.py](../src/scripts/gate.py) 离线核对 78 项证据，缺失必须失败，禁止填空结果。

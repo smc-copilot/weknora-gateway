@@ -2,10 +2,13 @@
 
 import json
 import os
+import time
 from pathlib import Path
 
 import httpx
 
+from .admin import apply
+from .core import Error, db, one, uid
 from .instance import load_approval, summary
 from .mapping import load_mapping
 from .opsenv import parse_env_file
@@ -37,7 +40,9 @@ def parse_email_input(raw):
     return email.strip()
 
 
-def _client(parsed, transport):
+def _client(parsed, transport, simulate=False):
+    if simulate and transport is None:
+        raise WorkspaceError("SIMULATION_TRANSPORT_REQUIRED")
     return httpx.Client(
         base_url=parsed["normalized_base_url"] + "/",
         timeout=8,
@@ -45,6 +50,45 @@ def _client(parsed, transport):
         transport=transport,
         trust_env=False,
     )
+
+
+class _FileLock:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.fd = None
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.fd = os.open(self.path, os.O_CREAT | os.O_RDWR)
+        if os.fstat(self.fd).st_size == 0:
+            os.write(self.fd, b"0")
+        os.lseek(self.fd, 0, os.SEEK_SET)
+        if os.name == "nt":
+            import msvcrt
+
+            msvcrt.locking(self.fd, msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(self.fd, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if self.fd is None:
+            return
+        if os.name == "nt":
+            import msvcrt
+
+            try:
+                msvcrt.locking(self.fd, msvcrt.LK_UNLCK, 1)
+            except OSError:
+                pass
+        else:
+            import fcntl
+
+            fcntl.flock(self.fd, fcntl.LOCK_UN)
+        os.close(self.fd)
+        self.fd = None
 
 
 def _approval_or_wait(approval_file, run_id, simulate):
@@ -213,8 +257,8 @@ def _verify_space(client, token, tenant_id, user_id, admin_id):
     return admin_owner
 
 
-def _platform_check(parsed, tenant_id, transport):
-    client = _client(parsed, transport)
+def _platform_check(parsed, tenant_id, transport, simulate=False):
+    client = _client(parsed, transport, simulate=simulate)
     try:
         response = client.get(
             "auth/me",
@@ -264,6 +308,10 @@ def _write_private(path, payload):
     tmp.replace(target)
     if os.name == "posix":
         target.chmod(0o600)
+
+
+def _unrelated_keys_only(keys):
+    return all(str(row.get("name") or "") != "gateway" for row in keys)
 
 
 def _managed_entry(registry, tenant_id, user_id):
@@ -323,7 +371,7 @@ def resolve_workspace(
         except (ValueError, json.JSONDecodeError):
             raise WorkspaceError("WAIT_USER_EMAIL") from None
         parsed = parse_env_file(env_file)
-        client = _client(parsed, transport)
+        client = _client(parsed, transport, simulate=simulate)
         try:
             token, admin_id, cross_tenant = _admin_session(client, parsed)
             user_id, tenant_id = _match_user(_list_users(client, token, email), email)
@@ -334,14 +382,14 @@ def resolve_workspace(
             keys = _list_keys(client, token, tenant_id)
         finally:
             client.close()
-        _platform_check(parsed, tenant_id, transport)
+        _platform_check(parsed, tenant_id, transport, simulate=simulate)
         registry = _load_registry(registry_file)
         ref, item = _managed_entry(registry, tenant_id, user_id)
         issuer_ok = admin_owner or cross_tenant
         if item:
             key_status = "KEY_REUSED"
             key_id = item.get("key_id")
-        elif keys:
+        elif keys and not _unrelated_keys_only(keys):
             key_status = "KEY_RECONCILIATION_REQUIRED"
             key_id = None
         elif not issuer_ok:
@@ -361,7 +409,7 @@ def resolve_workspace(
             space_verified=True,
             key_status=key_status,
             key_id=key_id,
-            connection_ref=ref,
+            connection_ref=None,
             stage="VERIFY_IDENTITY",
         )
     except WorkspaceError as exc:
@@ -406,13 +454,139 @@ def ensure_workspace_key(
         body["status"] = "FAIL"
         body["key_status"] = "PROVISION_UNKNOWN"
         return body, 1
+    lock = _FileLock(str(registry_file) + ".lock")
+    with lock:
+        return _ensure_locked(
+            env_file,
+            body,
+            approval,
+            tenant_id,
+            user_id,
+            registry_file,
+            transport,
+            simulate,
+        )
+
+
+def _bind_connection(body, approval, registry_file, proof_ref, tenant_id):
+    actions = approval.get("actions") or []
+    body["connection_ref"] = None
+    if "bind" not in actions:
+        return body, 0
+    os.environ["WKG_REGISTRY"] = str(registry_file)
+    actor = approval.get("actor_ref") or "workspace"
+    try:
+        with db() as c:
+            old = one(
+                c,
+                "SELECT * FROM connections WHERE proof_ref=%s OR (instance_id=%s AND space_ref=%s)",
+                proof_ref,
+                "primary",
+                tenant_id,
+            )
+        if old and not old["enabled"]:
+            body.update(code="BINDING_CONFLICT", status="BLOCKED", connection_ref=None)
+            return body, 3
+        if old:
+            connection_id = old["id"]
+        else:
+            connection_id = os.environ.get("WKG_CONNECTION_ID") or uid()
+            apply(
+                {
+                    "op_id": uid(),
+                    "action": "connection.bind",
+                    "id": connection_id,
+                    "expected_version": 0,
+                    "proof_ref": proof_ref,
+                },
+                actor,
+            )
+        with db() as c:
+            row = one(c, "SELECT * FROM connections WHERE id=%s", connection_id)
+        if (
+            not row
+            or row["enabled"] is not True
+            or row["proof_ref"] != proof_ref
+            or row["space_ref"] != tenant_id
+            or row["instance_id"] != "primary"
+        ):
+            body.update(code="WAIT_SECRET_BINDING", status="FAIL", connection_ref=None)
+            return body, 1
+        body.update(
+            code="CONNECTION_BOUND",
+            status="PASS",
+            connection_ref=row["id"],
+            stage="CONNECTION_BOUND",
+        )
+        return body, 0
+    except Error:
+        body.update(code="WAIT_SECRET_BINDING", status="FAIL", connection_ref=None)
+        return body, 1
+
+
+def _probe_key(parsed, token_value, transport, simulate):
+    probe = _client(parsed, transport, simulate=simulate)
+    try:
+        listed = probe.get("knowledge-bases", headers={"X-API-Key": token_value})
+        return listed.status_code == 200
+    finally:
+        probe.close()
+
+
+def _ensure_locked(
+    env_file, body, approval, tenant_id, user_id, registry_file, transport, simulate
+):
     registry = _load_registry(registry_file)
     ref, item = _managed_entry(registry, tenant_id, user_id)
+    parsed = parse_env_file(env_file)
     if item:
-        body.update(code="KEY_REUSED", status="PASS", key_status="KEY_REUSED", key_id=item.get("key_id"), connection_ref=ref)
-        return body, 0
+        client = _client(parsed, transport, simulate=simulate)
+        try:
+            token, _admin_id, _cross = _admin_session(client, parsed)
+            remote = _list_keys(client, token, tenant_id)
+        finally:
+            client.close()
+        remote_ids = {row["id"] for row in remote}
+        if str(item.get("key_id")) not in remote_ids:
+            body.update(
+                code="KEY_RECONCILIATION_REQUIRED",
+                status="BLOCKED",
+                key_status="KEY_RECONCILIATION_REQUIRED",
+            )
+            return body, 3
+        if not _probe_key(parsed, item.get("api_key"), transport, simulate):
+            body.update(
+                code="WAIT_SECRET_BINDING",
+                status="FAIL",
+                key_status="KEY_STORED",
+                key_id=item.get("key_id"),
+                connection_ref=None,
+            )
+            return body, 1
+        body.update(
+            code="KEY_REUSED",
+            status="PASS",
+            key_status="KEY_REUSED",
+            key_id=item.get("key_id"),
+            connection_ref=None,
+        )
+        return _bind_connection(body, approval, registry_file, ref, tenant_id)
     if body.get("key_status") == "KEY_RECONCILIATION_REQUIRED":
         body["code"] = "KEY_RECONCILIATION_REQUIRED"
+        return body, 3
+    parsed = parse_env_file(env_file)
+    client = _client(parsed, transport, simulate=simulate)
+    try:
+        token, _admin_id, _cross = _admin_session(client, parsed)
+        remote = _list_keys(client, token, tenant_id)
+    finally:
+        client.close()
+    if remote and not _unrelated_keys_only(remote):
+        body.update(
+            code="KEY_RECONCILIATION_REQUIRED",
+            status="BLOCKED",
+            key_status="KEY_RECONCILIATION_REQUIRED",
+        )
         return body, 3
     if body.get("key_status") == "WAIT_OWNER":
         body["code"] = "WAIT_OWNER"
@@ -423,8 +597,12 @@ def ensure_workspace_key(
         body["status"] = "BLOCKED"
         body["key_status"] = "WAIT_PROVISION_APPROVAL"
         return body, 3
-    parsed = parse_env_file(env_file)
-    client = _client(parsed, transport)
+    issuing = Path(str(registry_file) + ".issuing")
+    if issuing.is_file():
+        body.update(code="PROVISION_UNKNOWN", status="FAIL", key_status="PROVISION_UNKNOWN")
+        return body, 1
+    _write_private(issuing, {"tenant_id": tenant_id, "user_id": user_id, "started": time.time()})
+    client = _client(parsed, transport, simulate=simulate)
     try:
         token, _admin_id, _cross = _admin_session(client, parsed)
         try:
@@ -439,7 +617,7 @@ def ensure_workspace_key(
                 },
             )
         except httpx.HTTPError:
-            _write_private(pending, {"tenant_id": tenant_id, "user_id": user_id})
+            _write_private(_pending_path(registry_file), {"tenant_id": tenant_id, "user_id": user_id})
             body.update(code="PROVISION_UNKNOWN", status="FAIL", key_status="PROVISION_UNKNOWN")
             return body, 1
         data = created.json().get("data") or {}
@@ -454,7 +632,7 @@ def ensure_workspace_key(
             if created.status_code in (401, 403):
                 body.update(code="ADMIN_KEY_DENIED", status="FAIL", key_status="ADMIN_KEY_DENIED")
                 return body, 1
-            _write_private(pending, {"tenant_id": tenant_id, "user_id": user_id})
+            _write_private(_pending_path(registry_file), {"tenant_id": tenant_id, "user_id": user_id})
             body.update(code="PROVISION_UNKNOWN", status="FAIL", key_status="PROVISION_UNKNOWN")
             return body, 1
         proof_ref = f"proof-{tenant_id}"
@@ -473,34 +651,25 @@ def ensure_workspace_key(
             key_id=str(data["id"]),
         )
         _write_private(registry_file, registry)
-        probe = httpx.Client(
-            base_url=parsed["normalized_base_url"] + "/",
-            timeout=8,
-            follow_redirects=False,
-            transport=transport,
-            trust_env=False,
-        )
-        try:
-            listed = probe.get("knowledge-bases", headers={"X-API-Key": token_value})
-            if listed.status_code != 200:
-                body.update(
-                    code="WAIT_SECRET_BINDING",
-                    status="FAIL",
-                    key_status="KEY_STORED",
-                    key_id=str(data["id"]),
-                    connection_ref=proof_ref,
-                )
-                return body, 1
-        finally:
-            probe.close()
+        if issuing.is_file():
+            issuing.unlink()
+        if not _probe_key(parsed, token_value, transport, simulate):
+            body.update(
+                code="WAIT_SECRET_BINDING",
+                status="FAIL",
+                key_status="KEY_STORED",
+                key_id=str(data["id"]),
+                connection_ref=None,
+            )
+            return body, 1
         body.update(
             code="KEY_STORED",
             status="PASS",
             key_status="KEY_STORED",
             key_id=str(data["id"]),
-            connection_ref=proof_ref,
+            connection_ref=None,
             stage="SPACE_INIT",
         )
-        return body, 0
+        return _bind_connection(body, approval, registry_file, proof_ref, tenant_id)
     finally:
         client.close()

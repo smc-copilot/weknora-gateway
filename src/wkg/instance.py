@@ -75,6 +75,14 @@ def check_instance(
             status="BLOCKED",
             code="WAIT_MANUAL_CONFIG",
         ), 3
+    if simulate and transport is None:
+        return summary(
+            run_id=run_id,
+            environment_ref=approval.get("environment_ref"),
+            candidate_ref=approval.get("candidate_ref"),
+            status="BLOCKED",
+            code="SIMULATION_TRANSPORT_REQUIRED",
+        ), 3
     client = httpx.Client(
         base_url=parsed["normalized_base_url"] + "/",
         timeout=8,

@@ -10,6 +10,8 @@ version: '1.0'
 product: WKG
 ---
 
+消费端冲突条款由 [PRD-WKG-PH01-REL@2.0](PRD-WKG-PH01-Production-Release-v2.0.md) 附录 A 覆盖。原件通道使用受控附件引用，不强制指定下游产品。
+
 # PRD-WKG-03　三种新增与状态核对
 
 **WeKnora Gateway　/　PH-01　/　V1.0 计划准入已批准**　　7 条需求 · 21 条必需验收定义
