@@ -16,43 +16,23 @@ from wkg.ops import gate
 from wkg.server import app
 
 
-def _load_env():
-    path = Path(__file__).resolve().parents[1] / ".env"
-    if not path.is_file():
-        return
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key, value = key.strip(), value.strip().strip('"').strip("'")
-        if key == "DATABASE_URL":
-            os.environ[key] = value
-        elif not key.startswith("WEKNORA_"):
-            os.environ.setdefault(key, value)
-
-
-_load_env()
 for _secret in (
     "WEKNORA_ADMIN_USERNAME",
     "WEKNORA_ADMIN_PASSWORD",
     "WEKNORA_PLATFORM_API_KEY",
     "WEKNORA_BASE_URL",
+    "DATABASE_URL",
 ):
     os.environ.pop(_secret, None)
 
 
 def database_dsn():
-    raw = os.environ.get("DATABASE_URL") or os.environ.get("WKG_DATABASE_URL")
-    if not raw:
-        raise RuntimeError("DATABASE_URL is required")
-    dsn = raw.replace("postgresql+asyncpg://", "postgresql://", 1)
-    from psycopg.conninfo import conninfo_to_dict
+    from wkg.testdb import TestDbUnsafe, isolated_dsn
 
-    info = conninfo_to_dict(dsn)
-    if info.get("dbname") != os.environ.get("WKG_TEST_DBNAME", "wk_gateway"):
-        raise RuntimeError("TEST_DB_UNSAFE")
-    return dsn
+    try:
+        return isolated_dsn()
+    except TestDbUnsafe as exc:
+        pytest.skip(str(exc))
 
 
 class Fake:
@@ -183,13 +163,27 @@ class Fake:
 def database(tmp_path_factory):
     import psycopg
 
+    from wkg.testdb import reset_public
+
     dsn = database_dsn()
-    with psycopg.connect(dsn, autocommit=True) as c:
-        c.execute("DROP SCHEMA IF EXISTS public CASCADE")
-        c.execute("CREATE SCHEMA public")
+    reset_public(dsn)
     os.environ.update(WKG_DATABASE_URL=dsn, WKG_MASTER_KEY=secrets.token_urlsafe(48))
     schema(True)
     gate("open", "test")
+    yield
+
+
+@pytest.fixture(autouse=True)
+def isolate_workspace_ops():
+    if os.environ.get("WKG_DATABASE_URL"):
+        try:
+            from wkg.core import db, one
+
+            with db() as c:
+                if one(c, "select to_regclass('public.workspace_ops') AS t")["t"]:
+                    c.execute("TRUNCATE workspace_ops")
+        except Exception:
+            pass
     yield
 
 

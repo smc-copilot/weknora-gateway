@@ -118,7 +118,9 @@ def execute():
             payload = {"email": parse_email_input(sys.stdin.buffer.read())}
         except (ValueError, json.JSONDecodeError) as exc:
             code = "WAIT_USER_EMAIL" if str(exc) == "WAIT_USER_EMAIL" else "INPUT_INVALID"
-            raise Error(code, exit_code=3) from None
+            err = Error(code, exit_code=3)
+            err.details["body"] = {"code": code, "status": "BLOCKED", "user_id": None, "tenant_id": None}
+            raise err from None
         worker = resolve_workspace if name == "workspace-resolve" else ensure_workspace_key
         body, code = worker(
             a.env_file,
@@ -130,7 +132,9 @@ def execute():
             registry_file=a.registry_file,
         )
         if code:
-            raise Error(body["code"], exit_code=code)
+            err = Error(body["code"], exit_code=code)
+            err.details["body"] = body
+            raise err
         return body
     if name == "resource-handoff":
         from pathlib import Path
@@ -220,7 +224,8 @@ def main():
         print(value if isinstance(value, str) else compact(value))
     except Exception as e:
         code = e.code if isinstance(e, Error) else "INPUT_OR_STORAGE_ERROR"
-        print(compact({"code": code, "type": type(e).__name__}), file=sys.stderr)
+        body = e.details.get("body") if isinstance(e, Error) else None
+        print(compact(body or {"code": code, "type": type(e).__name__}), file=sys.stderr)
         raise SystemExit(e.details.get("exit_code", 1) if isinstance(e, Error) else 1) from None
 
 

@@ -44,16 +44,26 @@ def _invalid(path, case):
         result = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return True
-    if result.get("case_id") not in (None, case["acceptance_id"]):
+    if result.get("acceptance_id") not in (None, case["acceptance_id"]):
+        return True
+    if result.get("command") != case.get("command"):
+        return True
+    if result.get("exit_code") != 0:
         return True
     oracle = result.get("oracle") or {}
-    if oracle.get("passed") is not True:
-        return True
     if oracle.get("expected") != case.get("oracle"):
+        return True
+    try:
+        from gate import evaluate
+
+        evaluate(case["oracle"], oracle.get("actual") or {}, oracle.get("refs") or {})
+    except Exception:
         return True
     if case.get("protocol_consumer_required") and not result.get("protocol_consumer"):
         return True
     if result.get("status") in ("SKIPPED", "BLOCKED", "FAIL"):
+        return True
+    if not result.get("candidate_digest"):
         return True
     return False
 

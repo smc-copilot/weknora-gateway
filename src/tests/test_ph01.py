@@ -391,11 +391,20 @@ def test_resource_handoff_simulate_and_wait(tmp_path):
 
 
 def test_a_rel_007_dbname_guard(monkeypatch):
-    from conftest import database_dsn
+    from wkg.testdb import TestDbUnsafe, isolated_dsn
 
+    monkeypatch.delenv("WKG_TEST_DATABASE_URL", raising=False)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://runtime/wkg_runtime")
+    with pytest.raises(TestDbUnsafe, match="TEST_DB_REQUIRED"):
+        isolated_dsn()
+    monkeypatch.setenv("WKG_TEST_DATABASE_URL", "postgresql://tester@localhost/wk_gateway")
     monkeypatch.setenv("WKG_TEST_DBNAME", "not_the_test_db")
-    with pytest.raises(RuntimeError, match="TEST_DB_UNSAFE"):
-        database_dsn()
+    monkeypatch.setenv("WKG_TEST_ROLE", "tester")
+    monkeypatch.setenv("WKG_TEST_CLUSTER", "localhost")
+    monkeypatch.setenv("WKG_TEST_DISPOSABLE", "1")
+    monkeypatch.setenv("WKG_RUNTIME_DBNAME", "wkg_runtime")
+    with pytest.raises(TestDbUnsafe, match="TEST_DB_UNSAFE"):
+        isolated_dsn()
 
 
 def test_verify_install_reads_only_explicit_dsn():

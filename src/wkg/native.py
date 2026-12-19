@@ -13,8 +13,8 @@ from .core import Error, assert_private, check, clean_json, ident, mac
 from .dispatch import DispatchRequests
 
 
-def registry(ref):
-    path = os.environ["WKG_REGISTRY"]
+def registry(ref, path=None):
+    path = path or os.environ["WKG_REGISTRY"]
     assert_private(path)
     manifest = clean_json(Path(path).read_bytes())
     item = manifest.get(ident(ref))
@@ -69,7 +69,7 @@ def confirmed_base_url(item):
 
 
 def bound(p):
-    item = registry(p["proof_ref"])
+    item = registry(p["proof_ref"], p.get("registry_file"))
     check(
         p["binding"] == mac("resource", item)
         and p["space_ref"] == item["space_ref"]
@@ -85,10 +85,14 @@ class Native(DispatchRequests):
     def __init__(self, p):
         self.item = item = bound(p)
         self.p = p
+        transport = p.get("transport")
+        if p.get("simulate") and transport is None:
+            raise Error("SIMULATION_TRANSPORT_REQUIRED")
         self.client = httpx.Client(
             base_url=confirmed_base_url(item) + "/",
             trust_env=False,
             follow_redirects=False,
+            transport=transport,
             verify=ssl.create_default_context(cafile=os.environ["WKG_CA_FILE"])
             if os.getenv("WKG_CA_FILE")
             else True,

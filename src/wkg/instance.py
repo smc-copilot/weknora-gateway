@@ -38,6 +38,11 @@ def load_approval(path, run_id):
         return None
     if "read" not in record.get("actions", []):
         return None
+    expires = record.get("expires_at")
+    if expires:
+        stamp = datetime.fromisoformat(str(expires).replace("Z", "+00:00"))
+        if stamp <= datetime.now(UTC):
+            return None
     return record
 
 

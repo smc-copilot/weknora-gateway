@@ -50,8 +50,10 @@ def active(c, table, id):
     return row
 
 
-def probe(p, shared=False, write=False):
+def probe(p, shared=False, write=False, runtime=None):
     params = {**p, "allow_shared_read": shared, "allow_write": write}
+    if runtime:
+        params.update(runtime)
     api = Native(params)
     try:
         return catalog(params, api)[0]
@@ -59,7 +61,7 @@ def probe(p, shared=False, write=False):
         api.close()
 
 
-def change(c, d, old, n):
+def change(c, d, old, n, runtime=None):
     action = d["action"]
     table = TABLES[action.split(".")[0]]
     id = d["id"]
@@ -92,7 +94,7 @@ def change(c, d, old, n):
             "BINDING_CONFLICT",
         )
         ref = ident(d["proof_ref"])
-        item = registry(ref)
+        item = registry(ref, (runtime or {}).get("registry_file"))
         inst, space = ident(item["instance_id"]), ident(item["space_ref"])
         check(not old or (old["instance_id"] == inst and old["space_ref"] == space), "SPACE_MISMATCH")
         binding = mac("resource", item)
@@ -103,7 +105,8 @@ def change(c, d, old, n):
                 instance_id=inst,
                 space_ref=space,
                 subject_id=item.get("subject_id"),
-            )
+            ),
+            runtime=runtime,
         )
         c.execute(
             """INSERT INTO connections VALUES(%s,%s,%s,%s,%s,true,%s)
@@ -130,7 +133,7 @@ def change(c, d, old, n):
         mode = d["kb_scope_mode"]
         check(mode == "selected" or (mode == "all" and "allowed_kb_ids" not in d))
         scope = ids(d.get("allowed_kb_ids")) if mode == "selected" else None
-        bases = probe({**con, "subject_id": sid}, shared, write)
+        bases = probe({**con, "subject_id": sid}, shared, write, runtime=runtime)
         check(not scope or set(scope) <= bases.keys(), "ACCESS_DENIED")
         target = d.get("default_write_kb_id")
         if target is not None:
@@ -166,7 +169,7 @@ def change(c, d, old, n):
         active(c, "subjects", g["subject_id"])
         con = active(c, "connections", g["connection_id"])
         if limits:
-            bases = probe({**con, "subject_id": g["subject_id"]}, g["allow_shared_read"])
+            bases = probe({**con, "subject_id": g["subject_id"]}, g["allow_shared_read"], runtime=runtime)
             check(
                 set(limits) <= bases.keys()
                 and (not g["allowed"] or set(limits) <= set(g["allowed"])),
@@ -211,7 +214,7 @@ def change(c, d, old, n):
         raise Error("INVALID_INPUT")
 
 
-def apply(d, actor):
+def apply(d, actor, runtime=None):
     act = d["action"]
     check(
         act in FIELDS
@@ -230,7 +233,7 @@ def apply(d, actor):
             return {**seen["result"], "replayed": True}
         old = one(c, f"SELECT * FROM {table} WHERE id=%s FOR UPDATE", id)
         check(ver == (old["version"] if old else 0), "VERSION_CONFLICT")
-        token = change(c, d, old, ver + 1)
+        token = change(c, d, old, ver + 1, runtime=runtime)
         result = dict(id=id, version=ver + 1, op_id=op)
         c.execute("INSERT INTO commands VALUES(%s,%s,%s)", (op, fingerprint, Jsonb(result)))
         audit(

@@ -195,21 +195,21 @@ def verify(folder, dsn):
 
 
 def load_test_dsn():
-    raw = os.environ.get("DATABASE_URL") or os.environ.get("WKG_DATABASE_URL")
-    if not raw:
-        raise SystemExit("DATABASE_URL is required")
-    return raw
+    sys.path.insert(0, str(ROOT))
+    from wkg.testdb import TestDbUnsafe, isolated_dsn
+
+    try:
+        return isolated_dsn()
+    except TestDbUnsafe as exc:
+        raise SystemExit(str(exc)) from None
 
 
 def main():
-    raw = load_test_dsn()
-    dsn = raw.replace("postgresql+asyncpg://", "postgresql://", 1)
-    with psycopg.connect(dsn, autocommit=True) as c:
-        name = c.execute("select current_database()").fetchone()[0]
-        if name != os.environ.get("WKG_TEST_DBNAME", "wk_gateway"):
-            raise SystemExit("TEST_DB_UNSAFE")
-        c.execute("DROP SCHEMA IF EXISTS public CASCADE")
-        c.execute("CREATE SCHEMA public")
+    dsn = load_test_dsn()
+    sys.path.insert(0, str(ROOT))
+    from wkg.testdb import reset_public
+
+    reset_public(dsn)
     with tempfile.TemporaryDirectory() as t:
         verify(Path(t), dsn)
 

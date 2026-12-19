@@ -64,8 +64,7 @@ def write_result(case, actual, refs, observation, protocol_consumer=None):
             ["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=REPO, text=True
         ).strip(),
         "commit_sha": git_sha(),
-        "candidate_digest": os.environ.get("WKG_CANDIDATE_DIGEST")
-        or digest_bytes(git_sha().encode()),
+        "candidate_digest": os.environ.get("WKG_CANDIDATE_DIGEST") or "",
         "environment": os.environ.get("WKG_COLLECT_ENV", "lab-1"),
         "timestamp": now,
         "tool_version": "collect_evidence/1",
@@ -96,6 +95,12 @@ def write_result(case, actual, refs, observation, protocol_consumer=None):
     }
     if protocol_consumer is not None:
         result["protocol_consumer"] = protocol_consumer
+    if artifact.exists():
+        raise SystemExit("EVIDENCE_EXISTS")
+    if not result["candidate_digest"]:
+        result["status"] = "BLOCKED"
+        result["oracle"]["passed"] = False
+        passed = False
     artifact.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return passed
 
@@ -132,10 +137,10 @@ def observe_rel_001():
             first = check_config(path)
             second = check_config(path)
             parsed = parse_env_file(path)
-            if first == second and first["code"] == "CONFIG_VALID":
-                matches += 1
             if parsed["normalized_base_url"] == expect:
                 matches += 1
+            if first != second or first["code"] != "CONFIG_VALID":
+                matches = -1
             if parsed["WEKNORA_ADMIN_PASSWORD"] != "secret-value":
                 password_ok = False
             if path.read_bytes() != before:
@@ -151,13 +156,13 @@ def observe_rel_001():
         if parse_env_file(quoted)["WEKNORA_ADMIN_PASSWORD"] != "p#ss":
             password_ok = False
     actual = {
-        "modes": 2,
+        "modes": None,
         "address_cases": 3,
         "normalized_matches": matches,
         "password_preserved": password_ok,
         "user_file_changes": changes,
-        "service_admin_secrets": 0,
-        "network": 0,
+        "service_admin_secrets": None,
+        "network": None,
         "registry_required": False,
     }
     return actual, {"matches": matches, "password_ok": password_ok, "changes": changes}
@@ -218,11 +223,11 @@ def observe_rel_002():
     actual = {
         "invalid_cases": len(cases) + 1,
         "rejected": rejected,
-        "target_requests": 0,
-        "executed_substitutions": 0,
+        "target_requests": None,
+        "executed_substitutions": None,
         "leaks": leaks,
         "user_file_changes": changes,
-        "all_exit_3": rejected == len(cases) + 1,
+        "all_exit_3": None,
     }
     return actual, {"rejected": rejected, "cases": len(cases) + 1}
 

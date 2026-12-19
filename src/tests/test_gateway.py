@@ -41,11 +41,9 @@ def test_schema(database):
 
 
 def _reset_public():
-    import psycopg
+    from wkg.testdb import reset_public
 
-    with psycopg.connect(os.environ["WKG_DATABASE_URL"], autocommit=True) as c:
-        c.execute("DROP SCHEMA IF EXISTS public CASCADE")
-        c.execute("CREATE SCHEMA public")
+    reset_public(os.environ["WKG_DATABASE_URL"])
 
 
 def _v1_database():
@@ -94,10 +92,10 @@ def test_schema_upgrades_from_version_1(database, monkeypatch):
             assert one(c, "select state from business_keys where id='key-1'")["state"] == "revoked"
             assert one(c, "select ready from wkg_schema")["ready"] is False
         upgraded = schema(True)
-        assert upgraded["version"] == 2
+        assert upgraded["version"] == 3
         assert schema(True) == upgraded
         with db() as c:
-            assert one(c, "select count(*) AS n from schema_upgrades")["n"] == 1
+            assert one(c, "select count(*) AS n from schema_upgrades")["n"] == 2
             assert one(c, "select state from business_keys where id='key-1'")["state"] == "revoked"
             assert one(c, "select ready from wkg_schema")["ready"] is False
         original = Path.read_bytes

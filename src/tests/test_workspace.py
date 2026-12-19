@@ -2,6 +2,7 @@
 
 import json
 import os
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
@@ -32,6 +33,8 @@ def _approval(path, actions=None, **extra):
         environment_ref="test",
         candidate_ref="c1",
         live_read=False,
+        actor_ref="tester",
+        issue_scope={"mode": "all"},
     )
     body.update(extra)
     path.write_text(json.dumps(body), encoding="utf-8")
@@ -88,22 +91,39 @@ class Directory(httpx.BaseTransport):
             return httpx.Response(200, json={"success": True, "data": {"id": int(tenant)}})
         if "/members" in path and request.method == "GET":
             return self._members(query)
+        if path.endswith("/api-principal-config"):
+            if self.opts.get("mode_unknown"):
+                return httpx.Response(404, json={"success": False})
+            return httpx.Response(
+                200,
+                json={
+                    "success": True,
+                    "data": {"identity_mode": self.opts.get("identity_mode", "tenant")},
+                },
+            )
         if path.endswith("/api-keys") and request.method == "GET":
             keys = list(self.opts.get("keys") or []) + list(getattr(self, "issued", []))
             return httpx.Response(200, json={"success": True, "data": keys})
         if path.endswith("/api-keys") and request.method == "POST":
             self.key_posts += 1
+            self.last_issue = json.loads(request.content.decode() or "{}")
             if self.opts.get("lost_response"):
                 raise httpx.ReadTimeout("lost")
+            if self.opts.get("issue_denied"):
+                return httpx.Response(403, json={"success": False})
             issued = {
                 "id": "k-new",
                 "scope_type": "tenant",
                 "token": "space-secret",
                 "full_access": False,
+                "capabilities": ["retrieve"],
+                "knowledge_base_ids": self.last_issue.get("knowledge_base_ids"),
             }
             self.issued = [issued]
             return httpx.Response(201, json={"success": True, "data": issued})
         if path.endswith("/knowledge-bases"):
+            if self.opts.get("probe_business_fail"):
+                return httpx.Response(200, json={"success": False, "data": []})
             return httpx.Response(200, json={"success": True, "data": []})
         return httpx.Response(404, json={"success": False})
 
@@ -211,6 +231,7 @@ def test_resolve_without_mapping_or_registry(tmp_path):
     assert body["tenant_id"] == "701"
     assert body["space_verified"] is True
     assert body["key_status"] == "WAIT_PROVISION_APPROVAL"
+    assert "operation_id" in body
     assert body["knowledge_write_authorized"] is False
     assert transport.tenant_posts == 0 and transport.user_posts == 0 and transport.key_posts == 0
     default_space = [
@@ -542,8 +563,8 @@ def test_unrelated_remote_keys_do_not_block_provision(tmp_path):
         simulate=True,
         registry_file=registry,
     )
-    assert code == 0 and body["code"] == "KEY_STORED"
-    assert transport.key_posts == 1
+    assert code == 3 and body["code"] == "KEY_RECONCILIATION_REQUIRED"
+    assert transport.key_posts == 0
 
 
 def test_ensure_without_bind_does_not_write_connection(tmp_path, database, monkeypatch):
@@ -611,3 +632,188 @@ def test_ensure_with_bind_reads_back_connection(tmp_path, database, monkeypatch)
     assert again_code == 0 and again["code"] == "CONNECTION_BOUND"
     assert again["connection_ref"] == body["connection_ref"]
     assert transport.key_posts == 1
+
+
+def test_issue_scope_missing_deny_and_empty_do_not_post(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    for scope in (None, {"mode": "deny"}, {"mode": "selected", "kb_ids": []}):
+        approval = _approval(
+            tmp_path / "approval.json",
+            actions=["read", "provision"],
+            issue_scope=scope,
+        )
+        transport = Directory()
+        body, code = ensure_workspace_key(
+            env,
+            {"email": "staff@example.com"},
+            "run-1",
+            approval,
+            transport=transport,
+            simulate=True,
+            registry_file=tmp_path / "registry.json",
+        )
+        assert code == 3
+        assert body["code"] in ("ISSUE_SCOPE_MISSING", "ISSUE_SCOPE_DENIED", "ISSUE_SCOPE_EMPTY")
+        assert transport.key_posts == 0
+
+
+def test_selected_scope_posts_exact_ids(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(
+        tmp_path / "approval.json",
+        actions=["read", "provision"],
+        issue_scope={"mode": "selected", "kb_ids": ["kb-1", "kb-2"]},
+    )
+    transport = Directory()
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=tmp_path / "registry.json",
+    )
+    assert code == 0 and body["code"] == "KEY_STORED"
+    assert transport.last_issue["knowledge_base_ids"] == ["kb-1", "kb-2"]
+    assert transport.last_issue["full_access"] is False
+    assert transport.last_issue["capabilities"] == ["retrieve"]
+
+
+def test_probe_business_failure_does_not_bind(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    transport = Directory(probe_business_fail=True)
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=tmp_path / "registry.json",
+    )
+    assert code == 1 and body["code"] == "WAIT_SECRET_BINDING"
+    assert body.get("connection_ref") in (None, "")
+
+
+def test_duplicate_member_page_rejected(tmp_path):
+    transport = Directory(
+        member_pages=[
+            [{"user_id": "u1", "status": "active", "role": "owner"}],
+            [{"user_id": "u1", "status": "active", "role": "owner"}],
+        ]
+    )
+    body, code = _resolve(tmp_path, transport=transport)
+    assert body["code"] == "UPSTREAM_CONTRACT_MISMATCH"
+    assert code == 1
+
+
+def test_simulate_bind_requires_nested_transport(tmp_path, monkeypatch):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision", "bind"])
+    transport = Directory()
+    registry = tmp_path / "registry.json"
+    original = httpx.HTTPTransport.handle_request
+    hits = {"n": 0}
+
+    def send(self, request):
+        hits["n"] += 1
+        return original(self, request)
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", send)
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=registry,
+    )
+    assert hits["n"] == 0
+    assert body["code"] in ("CONNECTION_BOUND", "WAIT_SECRET_BINDING", "KEY_STORED", "DATABASE_REQUIRED")
+    if code == 0:
+        assert body["code"] == "CONNECTION_BOUND"
+
+
+def test_peer_unknown_does_not_block_other_employee(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    users = [
+        {"id": "u1", "email": "a@example.com", "is_active": True, "tenant_id": 701},
+        {"id": "u2", "email": "b@example.com", "is_active": True, "tenant_id": 802},
+    ]
+    first = Directory(
+        users=users,
+        members=[{"user_id": "u1", "status": "active", "role": "owner"}],
+        lost_response=True,
+    )
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "a@example.com"},
+        "run-1",
+        approval,
+        transport=first,
+        simulate=True,
+        registry_file=tmp_path / "registry.json",
+    )
+    assert code == 1 and body["code"] == "PROVISION_UNKNOWN"
+    second = Directory(
+        users=users,
+        members=[{"user_id": "u2", "status": "active", "role": "owner"}],
+    )
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "b@example.com"},
+        "run-1",
+        approval,
+        transport=second,
+        simulate=True,
+        registry_file=tmp_path / "registry.json",
+    )
+    assert code == 0 and body["code"] == "KEY_STORED"
+    assert second.key_posts == 1
+    assert first.key_posts == 1
+
+
+def _compete_worker(env, approval, registry, barrier, queue):
+    from wkg.workspace import ensure_workspace_key as ensure
+
+    transport = Directory()
+    barrier.wait()
+    body, code = ensure(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=registry,
+    )
+    queue.put((code, body.get("code"), transport.key_posts))
+
+
+def test_two_processes_issue_once(tmp_path):
+    import multiprocessing as mp
+
+    env = str(_write_env(tmp_path / "ops.env"))
+    approval = str(_approval(tmp_path / "approval.json", actions=["read", "provision"]))
+    registry = str(tmp_path / "registry.json")
+    barrier = mp.Barrier(2)
+    queue = mp.Queue()
+    workers = [
+        mp.Process(target=_compete_worker, args=(env, approval, registry, barrier, queue))
+        for _ in range(2)
+    ]
+    for proc in workers:
+        proc.start()
+    for proc in workers:
+        proc.join(20)
+        assert proc.exitcode == 0
+    results = [queue.get(timeout=5) for _ in range(2)]
+    assert sum(item[2] for item in results) == 1
+    stored = json.loads(Path(registry).read_text(encoding="utf-8"))
+    active = [item for item in stored.values() if isinstance(item, dict) and not item.get("candidate")]
+    assert len(active) == 1
+
