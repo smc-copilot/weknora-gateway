@@ -92,10 +92,10 @@ def test_schema_upgrades_from_version_1(database, monkeypatch):
             assert one(c, "select state from business_keys where id='key-1'")["state"] == "revoked"
             assert one(c, "select ready from wkg_schema")["ready"] is False
         upgraded = schema(True)
-        assert upgraded["version"] == 3
+        assert upgraded["version"] == 4
         assert schema(True) == upgraded
         with db() as c:
-            assert one(c, "select count(*) AS n from schema_upgrades")["n"] == 2
+            assert one(c, "select count(*) AS n from schema_upgrades")["n"] == 3
             assert one(c, "select state from business_keys where id='key-1'")["state"] == "revoked"
             assert one(c, "select ready from wkg_schema")["ready"] is False
         original = Path.read_bytes

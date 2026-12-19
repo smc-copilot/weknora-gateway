@@ -87,5 +87,6 @@ PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已�
 | PH-01 第二员工 | 未完成绑定 | 2026-12-19。`smc-copilot@smart-core.com` 解析到空间 `10000`。已签发 gateway key_id=20。该空间 API 身份模式为 `signed_token`，租户 Key 探测 401。HMAC 密钥未进入受控 registry，未绑定。未改空间身份模式 |
 | PH-01 网页导入 | 保持关闭 | 2026-12-19。原生 URL 导入拒绝 loopback 与 link-local，但接受跳转 URL。抓取策略未完整证明，网关仍 `URL_DISABLED` |
 | PH-01 离线增量 | 部分完成，非正式验收 | 2026-12-19。测试库改为只认显式 `WKG_TEST_*`；邮箱开通按批准范围签发、按远端 ID 对账、探测核业务成功。运行库 `wk_gateway` 未清库。同实例另建 `wk_gateway_ph01_test` 后，workspace/gateway/d1/ph01/mcp 共 98 通过、2 项 POSIX 跳过。release_gate 仍失败。未连接真实 WeKnora |
+| PH-01 P0 修复 | 本地修复，非正式验收 | 2026-12-20。测试库同连接清理；办理进度以 PostgreSQL 为准；复用核到期/撤销/地址/能力；缺 proof 不确认绑定。隔离库 workspace 34 通过，gateway/d1/ph01/mcp 67 通过、2 项 POSIX 跳过。运行库仍 1 条连接。candidate 门禁失败。未连接真实 WeKnora |
 
 完成率不按源码文件数或 45/45 计算。分母仍是 12 个一期交付项各自的必需出口。

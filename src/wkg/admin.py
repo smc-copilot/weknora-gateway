@@ -98,16 +98,17 @@ def change(c, d, old, n, runtime=None):
         inst, space = ident(item["instance_id"]), ident(item["space_ref"])
         check(not old or (old["instance_id"] == inst and old["space_ref"] == space), "SPACE_MISMATCH")
         binding = mac("resource", item)
-        probe(
-            dict(
-                proof_ref=ref,
-                binding=binding,
-                instance_id=inst,
-                space_ref=space,
-                subject_id=item.get("subject_id"),
-            ),
-            runtime=runtime,
-        )
+        if not (runtime or {}).get("probed"):
+            probe(
+                dict(
+                    proof_ref=ref,
+                    binding=binding,
+                    instance_id=inst,
+                    space_ref=space,
+                    subject_id=item.get("subject_id"),
+                ),
+                runtime=runtime,
+            )
         c.execute(
             """INSERT INTO connections VALUES(%s,%s,%s,%s,%s,true,%s)
           ON CONFLICT(id) DO UPDATE SET proof_ref=excluded.proof_ref,binding=excluded.binding,enabled=true,version=excluded.version""",

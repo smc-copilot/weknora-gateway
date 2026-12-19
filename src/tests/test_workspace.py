@@ -116,12 +116,22 @@ class Directory(httpx.BaseTransport):
                 "scope_type": "tenant",
                 "token": "space-secret",
                 "full_access": False,
-                "capabilities": ["retrieve"],
+                "capabilities": self.opts.get("created_capabilities")
+                or self.last_issue.get("capabilities")
+                or ["retrieve"],
                 "knowledge_base_ids": self.last_issue.get("knowledge_base_ids"),
             }
             self.issued = [issued]
             return httpx.Response(201, json={"success": True, "data": issued})
+        if path.endswith("/shared-knowledge-bases"):
+            return httpx.Response(200, json={"success": True, "data": []})
         if path.endswith("/knowledge-bases"):
+            if self.opts.get("probe_status"):
+                return httpx.Response(self.opts["probe_status"], json={"success": False})
+            fails = self.opts.get("probe_fail_times")
+            if fails:
+                self.opts["probe_fail_times"] = fails - 1
+                return httpx.Response(503, json={"success": False})
             if self.opts.get("probe_business_fail"):
                 return httpx.Response(200, json={"success": False, "data": []})
             return httpx.Response(200, json={"success": True, "data": []})
@@ -816,4 +826,196 @@ def test_two_processes_issue_once(tmp_path):
     stored = json.loads(Path(registry).read_text(encoding="utf-8"))
     active = [item for item in stored.values() if isinstance(item, dict) and not item.get("candidate")]
     assert len(active) == 1
+
+
+def test_f3_probe_retry_does_not_reissue(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    transport = Directory(probe_fail_times=2)
+    registry = tmp_path / "registry.json"
+    first, code1 = ensure_workspace_key(
+        env, {"email": "staff@example.com"}, "run-1", approval,
+        transport=transport, simulate=True, registry_file=registry,
+    )
+    second, code2 = ensure_workspace_key(
+        env, {"email": "staff@example.com"}, "run-1", approval,
+        transport=transport, simulate=True, registry_file=registry,
+    )
+    third, code3 = ensure_workspace_key(
+        env, {"email": "staff@example.com"}, "run-1", approval,
+        transport=transport, simulate=True, registry_file=registry,
+    )
+    assert code1 == 1 and first["code"] == "WAIT_SECRET_BINDING"
+    assert code2 == 1 and second["code"] == "WAIT_SECRET_BINDING"
+    assert code3 == 0 and third["code"] in ("KEY_STORED", "KEY_REUSED")
+    assert transport.key_posts == 1
+
+
+def test_f4_expired_key_is_not_reused(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    registry = tmp_path / "registry.json"
+    registry.write_text(
+        json.dumps(
+            {
+                "proof-701": {
+                    "space_ref": "701",
+                    "user_id": "u1",
+                    "purpose": "gateway",
+                    "api_key": "space-secret",
+                    "key_id": "k-old",
+                    "base_url": "https://kb.example/api/v1",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    transport = Directory(
+        keys=[{
+            "id": "k-old",
+            "name": "gateway",
+            "scope_type": "tenant",
+            "capabilities": ["retrieve"],
+            "expires_at": "2020-01-01T00:00:00+00:00",
+        }]
+    )
+    body, code = ensure_workspace_key(
+        env, {"email": "staff@example.com"}, "run-1", approval,
+        transport=transport, simulate=True, registry_file=registry,
+    )
+    assert code == 3 and body["code"] == "KEY_RECONCILIATION_REQUIRED"
+    assert transport.key_posts == 0
+
+
+def test_f5_revoked_without_scope_is_not_reused(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"], issue_scope=None)
+    registry = tmp_path / "registry.json"
+    registry.write_text(
+        json.dumps(
+            {
+                "proof-701": {
+                    "space_ref": "701",
+                    "user_id": "u1",
+                    "purpose": "gateway",
+                    "api_key": "space-secret",
+                    "key_id": "k-old",
+                    "base_url": "https://kb.example/api/v1",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    transport = Directory(
+        keys=[{"id": "k-old", "scope_type": "tenant", "revoked": True, "capabilities": ["retrieve"]}]
+    )
+    body, code = ensure_workspace_key(
+        env, {"email": "staff@example.com"}, "run-1", approval,
+        transport=transport, simulate=True, registry_file=registry,
+    )
+    assert code == 3 and body["code"] == "KEY_RECONCILIATION_REQUIRED"
+    assert transport.key_posts == 0
+
+
+def test_f6_address_drift_does_not_reuse(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    registry = tmp_path / "registry.json"
+    registry.write_text(
+        json.dumps(
+            {
+                "proof-701": {
+                    "space_ref": "701",
+                    "user_id": "u1",
+                    "purpose": "gateway",
+                    "api_key": "space-secret",
+                    "key_id": "k-old",
+                    "base_url": "https://old.example/api/v1",
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    transport = Directory(keys=[{"id": "k-old", "scope_type": "tenant", "capabilities": ["retrieve"]}])
+    body, code = ensure_workspace_key(
+        env, {"email": "staff@example.com"}, "run-1", approval,
+        transport=transport, simulate=True, registry_file=registry,
+    )
+    assert code == 3 and body["code"] == "KEY_RECONCILIATION_REQUIRED"
+    assert transport.key_posts == 0
+    assert not any(call[1].endswith("/knowledge-bases") for call in transport.calls)
+
+
+def test_f7_capability_shrink_is_not_success(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(
+        tmp_path / "approval.json",
+        actions=["read", "provision"],
+        allow_ingest=True,
+    )
+    transport = Directory(created_capabilities=["retrieve"])
+    body, code = ensure_workspace_key(
+        env, {"email": "staff@example.com"}, "run-1", approval,
+        transport=transport, simulate=True, registry_file=tmp_path / "registry.json",
+    )
+    assert code == 1 and body["code"] == "PROVISION_UNKNOWN"
+    assert transport.key_posts == 1
+
+
+def test_f1_two_employees_keep_both_registry_entries(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    registry = tmp_path / "registry.json"
+    registry.write_text(json.dumps({"sentinel": {"purpose": "keep", "api_key": "keep"}}), encoding="utf-8")
+    users = [
+        {"id": "u1", "email": "a@example.com", "is_active": True, "tenant_id": 701},
+        {"id": "u2", "email": "b@example.com", "is_active": True, "tenant_id": 802},
+    ]
+    first, code1 = ensure_workspace_key(
+        env, {"email": "a@example.com"}, "run-1", approval,
+        transport=Directory(
+            users=users,
+            members=[{"user_id": "u1", "status": "active", "role": "owner"}],
+        ),
+        simulate=True, registry_file=registry,
+    )
+    second, code2 = ensure_workspace_key(
+        env, {"email": "b@example.com"}, "run-1", approval,
+        transport=Directory(
+            users=users,
+            members=[{"user_id": "u2", "status": "active", "role": "owner"}],
+        ),
+        simulate=True, registry_file=registry,
+    )
+    stored = json.loads(registry.read_text(encoding="utf-8"))
+    assert code1 == 0 and code2 == 0
+    assert first["tenant_id"] == "701" and second["tenant_id"] == "802"
+    assert "sentinel" in stored
+    spaces = {item.get("space_ref") for item in stored.values() if isinstance(item, dict)}
+    assert {"701", "802"} <= spaces
+
+
+def test_f8_missing_proof_cannot_confirm_bind(tmp_path, database, monkeypatch):
+    from wkg.core import db
+
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision", "bind"])
+    transport = Directory()
+    registry = tmp_path / "registry.json"
+    _bind_env(monkeypatch, registry, transport)
+    body, code = ensure_workspace_key(
+        env, {"email": "staff@example.com"}, "run-1", approval,
+        transport=transport, simulate=True, registry_file=registry,
+    )
+    assert code == 0 and body["code"] == "CONNECTION_BOUND"
+    registry.write_text("{}", encoding="utf-8")
+    again, again_code = ensure_workspace_key(
+        env, {"email": "staff@example.com"}, "run-1", approval,
+        transport=transport, simulate=True, registry_file=registry,
+    )
+    assert again_code != 0
+    assert again["code"] != "CONNECTION_BOUND"
+    with db() as c:
+        rows = c.execute("SELECT enabled FROM connections WHERE space_ref='701'").fetchall()
+    assert rows
 

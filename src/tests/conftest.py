@@ -16,14 +16,9 @@ from wkg.ops import gate
 from wkg.server import app
 
 
-for _secret in (
-    "WEKNORA_ADMIN_USERNAME",
-    "WEKNORA_ADMIN_PASSWORD",
-    "WEKNORA_PLATFORM_API_KEY",
-    "WEKNORA_BASE_URL",
-    "DATABASE_URL",
-):
-    os.environ.pop(_secret, None)
+from wkg.testdb import isolate_process_env
+
+isolate_process_env()
 
 
 def database_dsn():
@@ -170,21 +165,29 @@ def database(tmp_path_factory):
     os.environ.update(WKG_DATABASE_URL=dsn, WKG_MASTER_KEY=secrets.token_urlsafe(48))
     schema(True)
     gate("open", "test")
-    yield
+    yield dsn
 
 
 @pytest.fixture(autouse=True)
-def isolate_workspace_ops():
-    if os.environ.get("WKG_DATABASE_URL"):
-        try:
+def hide_runtime_db_unless_needed(request):
+    needed = {"database", "upstream", "client", "peer", "protocol_stack"}
+    if needed & set(getattr(request, "fixturenames", ())):
+        if "database" in request.fixturenames:
+            request.getfixturevalue("database")
             from wkg.core import db, one
 
             with db() as c:
                 if one(c, "select to_regclass('public.workspace_ops') AS t")["t"]:
-                    c.execute("TRUNCATE workspace_ops")
-        except Exception:
-            pass
+                    c.execute("DELETE FROM workspace_ops")
+        yield
+        return
+    saved = {
+        key: os.environ.pop(key)
+        for key in ("WKG_DATABASE_URL", "WKG_MASTER_KEY")
+        if key in os.environ
+    }
     yield
+    os.environ.update(saved)
 
 
 @pytest.fixture

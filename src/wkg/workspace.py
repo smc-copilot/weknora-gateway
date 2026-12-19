@@ -31,7 +31,16 @@ class WorkspaceError(Exception):
 def parse_email_input(raw):
     if isinstance(raw, (bytes, bytearray)):
         raw = raw.decode("utf-8")
-    data = json.loads(raw) if isinstance(raw, str) else raw
+    if isinstance(raw, str):
+        def no_dupes(pairs):
+            keys = [key for key, _ in pairs]
+            if len(keys) != len(set(keys)):
+                raise ValueError("INPUT_INVALID")
+            return dict(pairs)
+
+        data = json.loads(raw, object_pairs_hook=no_dupes)
+    else:
+        data = raw
     if not isinstance(data, dict):
         raise ValueError("INPUT_INVALID")
     if set(data) - {"email"}:
@@ -39,6 +48,8 @@ def parse_email_input(raw):
     email = data.get("email")
     if not isinstance(email, str) or not email.strip() or "," in email or " " in email.strip():
         raise ValueError("WAIT_USER_EMAIL")
+    if any(ord(ch) < 32 for ch in email):
+        raise ValueError("INPUT_INVALID")
     return email.strip()
 
 
@@ -333,12 +344,16 @@ def _identity_mode(client, token, tenant_id):
         raise WorkspaceError("IDENTITY_MODE_UNKNOWN", status="BLOCKED", http=3)
     data = response.json().get("data") or {}
     mode = data.get("identity_mode") or data.get("mode") or data.get("auth_mode")
-    mapping = {"tenant": "tenant", "direct": "direct", "signed": "signed", "signed_token": "signed"}
+    mapping = {
+        "tenant": "tenant",
+        "direct": "direct",
+        "direct_header": "direct",
+        "signed": "signed",
+        "signed_token": "signed",
+    }
     resolved = mapping.get(str(mode or ""))
     if not resolved:
         raise WorkspaceError("IDENTITY_MODE_UNKNOWN", status="BLOCKED", http=3)
-    if resolved == "signed" and not data.get("signing_ready"):
-        raise WorkspaceError("SIGNER_REQUIRED", status="BLOCKED", http=3)
     if resolved != "tenant":
         raise WorkspaceError("IDENTITY_MODE_UNSUPPORTED", status="BLOCKED", http=3)
     return resolved
@@ -390,10 +405,11 @@ def _write_private(path, payload):
         target.chmod(0o600)
 
 
-def _managed_entry(registry, tenant_id, user_id):
+def _managed_entry(registry, tenant_id, user_id, include_candidate=False):
     found = []
+    candidates = []
     for ref, item in registry.items():
-        if not isinstance(item, dict) or item.get("candidate"):
+        if not isinstance(item, dict):
             continue
         if (
             str(item.get("space_ref")) == tenant_id
@@ -401,10 +417,27 @@ def _managed_entry(registry, tenant_id, user_id):
             and item.get("purpose") == PURPOSE
             and item.get("api_key")
         ):
-            found.append((ref, item))
+            if item.get("candidate"):
+                candidates.append((ref, item))
+            else:
+                found.append((ref, item))
     if len(found) > 1:
         return None, None
-    return found[0] if found else (None, None)
+    if found:
+        return found[0]
+    if include_candidate and len(candidates) == 1:
+        return candidates[0]
+    return None, None
+
+
+def _merge_registry(path, updates, deletes=()):
+    with _FileLock(str(path) + ".lock"):
+        current = _load_registry(path)
+        for key in deletes:
+            current.pop(key, None)
+        current.update(updates)
+        _write_private(path, current)
+        return current
 
 
 def _op_sidecar(registry_file, tenant_id, user_id):
@@ -415,29 +448,31 @@ def _db_available():
     return bool(os.environ.get("WKG_DATABASE_URL") or os.environ.get("WKG_DATABASE_URL_FILE"))
 
 
-def _load_op(registry_file, tenant_id, user_id):
+def _file_ops_allowed(simulate):
+    return bool(simulate) and not _db_available()
+
+
+def _load_op(registry_file, tenant_id, user_id, simulate=False):
     if _db_available():
-        try:
-            with db() as c:
-                row = one(
-                    c,
-                    """SELECT * FROM workspace_ops
-                       WHERE instance_id=%s AND user_id=%s AND space_ref=%s AND purpose=%s""",
-                    INSTANCE,
-                    user_id,
-                    tenant_id,
-                    PURPOSE,
-                )
-            return row
-        except Exception:
-            pass
+        with db() as c:
+            return one(
+                c,
+                """SELECT * FROM workspace_ops
+                   WHERE instance_id=%s AND user_id=%s AND space_ref=%s AND purpose=%s""",
+                INSTANCE,
+                user_id,
+                tenant_id,
+                PURPOSE,
+            )
+    if not _file_ops_allowed(simulate):
+        raise WorkspaceError("DATABASE_REQUIRED", status="FAIL", http=1)
     path = _op_sidecar(registry_file, tenant_id, user_id)
     if path.is_file():
         return json.loads(path.read_text(encoding="utf-8"))
     return None
 
 
-def _save_op(registry_file, tenant_id, user_id, record):
+def _save_op(registry_file, tenant_id, user_id, record, simulate=False):
     record = dict(record)
     record.update(
         instance_id=INSTANCE,
@@ -446,20 +481,25 @@ def _save_op(registry_file, tenant_id, user_id, record):
         purpose=PURPOSE,
     )
     if _db_available():
-        try:
-            with db() as c:
+        with db() as c:
+            from .core import lock
+
+            lock(c, f"workspace:{INSTANCE}:{user_id}:{tenant_id}:{PURPOSE}")
+            current = one(
+                c,
+                """SELECT * FROM workspace_ops
+                   WHERE instance_id=%s AND user_id=%s AND space_ref=%s AND purpose=%s
+                   FOR UPDATE""",
+                INSTANCE,
+                user_id,
+                tenant_id,
+                PURPOSE,
+            )
+            if not current:
                 c.execute(
                     """INSERT INTO workspace_ops(
-                           operation_id,instance_id,user_id,space_ref,purpose,stage,key_id,candidate_ref,connection_id,remote_ref
-                       ) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-                       ON CONFLICT (instance_id, user_id, space_ref, purpose) DO UPDATE SET
-                           operation_id=excluded.operation_id,
-                           stage=excluded.stage,
-                           key_id=excluded.key_id,
-                           candidate_ref=excluded.candidate_ref,
-                           connection_id=excluded.connection_id,
-                           remote_ref=excluded.remote_ref,
-                           updated=now()""",
+                           operation_id,instance_id,user_id,space_ref,purpose,stage,key_id,candidate_ref,connection_id,remote_ref,version
+                       ) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,1)""",
                     (
                         record["operation_id"],
                         INSTANCE,
@@ -473,26 +513,54 @@ def _save_op(registry_file, tenant_id, user_id, record):
                         record.get("remote_ref"),
                     ),
                 )
-            return
-        except Exception:
-            pass
+                return
+            if current["operation_id"] != record["operation_id"] and current["stage"] in (
+                "ISSUING",
+                "PROVISION_UNKNOWN",
+            ):
+                raise WorkspaceError("PROVISION_UNKNOWN", status="FAIL", http=1)
+            if current["operation_id"] != record["operation_id"] and record.get("stage") == "ISSUING":
+                raise WorkspaceError("PROVISION_UNKNOWN", status="FAIL", http=1)
+            updated = c.execute(
+                """UPDATE workspace_ops SET
+                       operation_id=%s, stage=%s, key_id=%s, candidate_ref=%s, connection_id=%s, remote_ref=%s,
+                       version=version+1, updated=now()
+                   WHERE operation_id=%s AND version=%s""",
+                (
+                    record["operation_id"]
+                    if current["stage"] not in ("ISSUING", "PROVISION_UNKNOWN")
+                    else current["operation_id"],
+                    record.get("stage"),
+                    record.get("key_id"),
+                    record.get("candidate_ref"),
+                    record.get("connection_id"),
+                    record.get("remote_ref"),
+                    current["operation_id"],
+                    current["version"],
+                ),
+            )
+            if updated.rowcount != 1:
+                raise WorkspaceError("PROVISION_UNKNOWN", status="FAIL", http=1)
+        return
+    if not simulate:
+        raise WorkspaceError("DATABASE_REQUIRED", status="FAIL", http=1)
     _write_private(_op_sidecar(registry_file, tenant_id, user_id), record)
 
 
-def _clear_op(registry_file, tenant_id, user_id):
+def _clear_op(registry_file, tenant_id, user_id, simulate=False):
     if _db_available():
-        try:
-            with db() as c:
-                c.execute(
-                    """DELETE FROM workspace_ops
-                       WHERE instance_id=%s AND user_id=%s AND space_ref=%s AND purpose=%s""",
-                    INSTANCE,
-                    user_id,
-                    tenant_id,
-                    PURPOSE,
-                )
-        except Exception:
-            pass
+        with db() as c:
+            c.execute(
+                """DELETE FROM workspace_ops
+                   WHERE instance_id=%s AND user_id=%s AND space_ref=%s AND purpose=%s""",
+                INSTANCE,
+                user_id,
+                tenant_id,
+                PURPOSE,
+            )
+        return
+    if not simulate:
+        raise WorkspaceError("DATABASE_REQUIRED", status="FAIL", http=1)
     path = _op_sidecar(registry_file, tenant_id, user_id)
     if path.is_file():
         path.unlink()
@@ -619,7 +687,7 @@ def ensure_workspace_key(
     approval = load_approval(approval_file or os.environ.get("WKG_APPROVAL_FILE"), run_id) or {}
     tenant_id = body["tenant_id"]
     user_id = body["user_id"]
-    existing = _load_op(registry_file, tenant_id, user_id)
+    existing = _load_op(registry_file, tenant_id, user_id, simulate=simulate)
     if existing and existing.get("stage") in ("PROVISION_UNKNOWN", "ISSUING"):
         body["code"] = "PROVISION_UNKNOWN"
         body["status"] = "FAIL"
@@ -652,6 +720,25 @@ def _bind_connection(body, approval, registry_file, proof_ref, tenant_id, transp
     actor = approval.get("actor_ref") or "workspace"
     runtime = _runtime(registry_file, transport, simulate)
     try:
+        registry = _load_registry(registry_file)
+        item = registry.get(proof_ref)
+        if not item:
+            body.update(code="WAIT_SECRET_BINDING", status="FAIL", connection_ref=None)
+            return body, 1
+        binding = mac("resource", item)
+        from .admin import probe
+
+        probe(
+            dict(
+                proof_ref=proof_ref,
+                binding=binding,
+                instance_id=INSTANCE,
+                space_ref=tenant_id,
+                subject_id=item.get("subject_id"),
+            ),
+            runtime=runtime,
+        )
+        runtime["probed"] = True
         with db() as c:
             old = one(
                 c,
@@ -682,18 +769,20 @@ def _bind_connection(body, approval, registry_file, proof_ref, tenant_id, transp
             with db() as c:
                 row = one(c, "SELECT * FROM connections WHERE id=%s", connection_id)
                 registry = _load_registry(registry_file)
-                item = registry.get(proof_ref) or {}
+                item = registry.get(proof_ref)
                 expected = mac("resource", item) if item else None
         except Error:
             body.update(code="CONFIRM_PENDING", status="BLOCKED", connection_ref=None)
             return body, 3
         if (
             not row
+            or not item
+            or not expected
             or row["enabled"] is not True
             or row["proof_ref"] != proof_ref
             or row["space_ref"] != tenant_id
             or row["instance_id"] != INSTANCE
-            or (expected and row["binding"] != expected)
+            or row["binding"] != expected
         ):
             body.update(code="WAIT_SECRET_BINDING", status="FAIL", connection_ref=None)
             return body, 1
@@ -730,8 +819,24 @@ def _probe_key(parsed, token_value, transport, simulate, tenant_id):
         probe.close()
 
 
+def _expired(value):
+    if value in (None, ""):
+        return False
+    from datetime import UTC, datetime
+
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=UTC)
+    return stamp <= datetime.now(UTC)
+
+
 def _remote_matches(item, remote_row, approval):
     if not remote_row or remote_row.get("revoked"):
+        return False
+    if _expired(remote_row.get("expires_at")):
         return False
     if remote_row.get("scope_type") not in (None, "tenant"):
         return False
@@ -742,9 +847,9 @@ def _remote_matches(item, remote_row, approval):
     try:
         wanted = _issue_scope(approval)
     except WorkspaceError:
-        wanted = None
+        return False
     remote_ids = remote_row.get("knowledge_base_ids")
-    if wanted is not None and remote_ids is not None and list(remote_ids) != list(wanted):
+    if remote_ids is not None and list(remote_ids) != list(wanted):
         return False
     if remote_row.get("full_access") is True:
         return False
@@ -755,9 +860,16 @@ def _ensure_locked(
     env_file, body, approval, tenant_id, user_id, registry_file, transport, simulate
 ):
     registry = _load_registry(registry_file)
-    ref, item = _managed_entry(registry, tenant_id, user_id)
+    ref, item = _managed_entry(registry, tenant_id, user_id, include_candidate=True)
     parsed = parse_env_file(env_file)
     if item:
+        if item.get("base_url") and item.get("base_url").rstrip("/") != parsed["normalized_base_url"]:
+            body.update(
+                code="KEY_RECONCILIATION_REQUIRED",
+                status="BLOCKED",
+                key_status="KEY_RECONCILIATION_REQUIRED",
+            )
+            return body, 3
         client = _client(parsed, transport, simulate=simulate)
         try:
             token, _admin_id, _cross = _admin_session(client, parsed)
@@ -765,14 +877,7 @@ def _ensure_locked(
         finally:
             client.close()
         remote_row = next((row for row in remote if row["id"] == str(item.get("key_id"))), None)
-        if not _remote_matches(item, remote_row, approval) and approval.get("issue_scope"):
-            body.update(
-                code="KEY_RECONCILIATION_REQUIRED",
-                status="BLOCKED",
-                key_status="KEY_RECONCILIATION_REQUIRED",
-            )
-            return body, 3
-        if remote_row is None:
+        if remote_row is None or not _remote_matches(item, remote_row, approval):
             body.update(
                 code="KEY_RECONCILIATION_REQUIRED",
                 status="BLOCKED",
@@ -795,6 +900,12 @@ def _ensure_locked(
             key_id=item.get("key_id"),
             connection_ref=None,
         )
+        if item.get("candidate"):
+            active = dict(item)
+            active.pop("candidate", None)
+            proof_ref = f"proof-{tenant_id}-{item.get('secret_version', 1)}"
+            _merge_registry(registry_file, {proof_ref: active}, deletes=(ref,))
+            ref = proof_ref
         return _bind_connection(body, approval, registry_file, ref, tenant_id, transport, simulate)
     if body.get("key_status") == "KEY_RECONCILIATION_REQUIRED":
         body["code"] = "KEY_RECONCILIATION_REQUIRED"
@@ -832,12 +943,17 @@ def _ensure_locked(
         return body, 3
     operation_id = uid()
     body["operation_id"] = operation_id
-    _save_op(
-        registry_file,
-        tenant_id,
-        user_id,
-        {"operation_id": operation_id, "stage": "ISSUING"},
-    )
+    try:
+        _save_op(
+            registry_file,
+            tenant_id,
+            user_id,
+            {"operation_id": operation_id, "stage": "ISSUING"},
+            simulate=simulate,
+        )
+    except Exception:
+        body.update(code="PROVISION_UNKNOWN", status="FAIL", key_status="PROVISION_UNKNOWN")
+        return body, 1
     client = _client(parsed, transport, simulate=simulate)
     try:
         token, _admin_id, _cross = _admin_session(client, parsed)
@@ -858,13 +974,14 @@ def _ensure_locked(
                 tenant_id,
                 user_id,
                 {"operation_id": operation_id, "stage": "PROVISION_UNKNOWN"},
+                simulate=simulate,
             )
             body.update(code="PROVISION_UNKNOWN", status="FAIL", key_status="PROVISION_UNKNOWN")
             return body, 1
         data = created.json().get("data") or {}
         token_value = data.get("token")
         if created.status_code in (401, 403):
-            _clear_op(registry_file, tenant_id, user_id)
+            _clear_op(registry_file, tenant_id, user_id, simulate=simulate)
             body.update(code="ADMIN_KEY_DENIED", status="FAIL", key_status="ADMIN_KEY_DENIED")
             return body, 1
         if (
@@ -883,12 +1000,28 @@ def _ensure_locked(
                     "stage": "PROVISION_UNKNOWN",
                     "remote_ref": str(data.get("id") or ""),
                 },
+                simulate=simulate,
+            )
+            body.update(code="PROVISION_UNKNOWN", status="FAIL", key_status="PROVISION_UNKNOWN")
+            return body, 1
+        wanted_caps = _capabilities(approval)
+        if data.get("capabilities") is not None and set(data.get("capabilities")) != set(wanted_caps):
+            _save_op(
+                registry_file,
+                tenant_id,
+                user_id,
+                {
+                    "operation_id": operation_id,
+                    "stage": "PROVISION_UNKNOWN",
+                    "remote_ref": str(data.get("id") or ""),
+                },
+                simulate=simulate,
             )
             body.update(code="PROVISION_UNKNOWN", status="FAIL", key_status="PROVISION_UNKNOWN")
             return body, 1
         proof_ref = f"proof-{tenant_id}"
-        candidate_ref = proof_ref + "-candidate"
-        registry[candidate_ref] = dict(
+        candidate_ref = f"cand-{operation_id}"
+        candidate = dict(
             instance_id=INSTANCE,
             space_ref=tenant_id,
             identity_mode=mode,
@@ -903,7 +1036,7 @@ def _ensure_locked(
             key_id=str(data["id"]),
             candidate=True,
         )
-        _write_private(registry_file, registry)
+        _merge_registry(registry_file, {candidate_ref: candidate})
         if not _probe_key(parsed, token_value, transport, simulate, tenant_id):
             _save_op(
                 registry_file,
@@ -915,6 +1048,7 @@ def _ensure_locked(
                     "key_id": str(data["id"]),
                     "candidate_ref": candidate_ref,
                 },
+                simulate=simulate,
             )
             body.update(
                 code="WAIT_SECRET_BINDING",
@@ -924,11 +1058,9 @@ def _ensure_locked(
                 connection_ref=None,
             )
             return body, 1
-        active = dict(registry[candidate_ref])
+        active = dict(candidate)
         active.pop("candidate", None)
-        registry[proof_ref] = active
-        registry.pop(candidate_ref, None)
-        _write_private(registry_file, registry)
+        _merge_registry(registry_file, {proof_ref: active}, deletes=(candidate_ref,))
         _save_op(
             registry_file,
             tenant_id,
@@ -939,6 +1071,7 @@ def _ensure_locked(
                 "key_id": str(data["id"]),
                 "candidate_ref": proof_ref,
             },
+            simulate=simulate,
         )
         body.update(
             code="KEY_STORED",

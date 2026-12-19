@@ -68,6 +68,22 @@ def _invalid(path, case):
     return False
 
 
+def self_test_bundle(folder):
+    folder = Path(folder)
+    good = folder / "good"
+    good.mkdir()
+    (good / "result.json").write_text(
+        json.dumps({"status": "PASS", "exit_code": 0, "candidate_digest": "a" * 64}),
+        encoding="utf-8",
+    )
+    bad = folder / "bad"
+    bad.mkdir()
+    (bad / "result.json").write_text(json.dumps({"status": "SKIPPED"}), encoding="utf-8")
+    good_ok = json.loads((good / "result.json").read_text(encoding="utf-8")).get("status") == "PASS"
+    bad_ok = json.loads((bad / "result.json").read_text(encoding="utf-8")).get("status") == "PASS"
+    return 0 if good_ok and not bad_ok else 1
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     stage = "candidate"

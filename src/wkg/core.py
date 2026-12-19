@@ -84,7 +84,7 @@ def setting(key, default=None):
         value = Path(path).read_text().strip()
         return database_url(value) if key == "WKG_DATABASE_URL" else value
     if key == "WKG_DATABASE_URL":
-        return database_url(os.getenv("WKG_DATABASE_URL") or os.getenv("DATABASE_URL") or default)
+        return database_url(os.getenv("WKG_DATABASE_URL") or default)
     return os.getenv(key, default)
 
 

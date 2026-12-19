@@ -205,8 +205,16 @@ def load_test_dsn():
 
 
 def main():
-    dsn = load_test_dsn()
     sys.path.insert(0, str(ROOT))
+    from wkg.testdb import isolate_process_env
+
+    isolate_process_env()
+    install_db = os.environ.get("WKG_INSTALL_DBNAME")
+    if not install_db or install_db == os.environ.get("WKG_RUNTIME_DBNAME"):
+        raise SystemExit("INSTALL_DB_REQUIRED")
+    if os.environ.get("WKG_TEST_DBNAME") != install_db:
+        raise SystemExit("INSTALL_DB_REQUIRED")
+    dsn = load_test_dsn()
     from wkg.testdb import reset_public
 
     reset_public(dsn)

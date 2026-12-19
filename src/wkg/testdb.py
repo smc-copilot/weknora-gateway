@@ -7,6 +7,26 @@ import os
 import psycopg
 from psycopg.conninfo import conninfo_to_dict
 
+RUNTIME_ENV = (
+    "DATABASE_URL",
+    "WKG_DATABASE_URL",
+    "WKG_DATABASE_URL_FILE",
+    "PGHOST",
+    "PGPORT",
+    "PGDATABASE",
+    "PGUSER",
+    "PGPASSWORD",
+    "PGSERVICE",
+    "PGPASSFILE",
+    "WKG_MASTER_KEY",
+    "WKG_REGISTRY",
+    "WKG_APPROVAL_FILE",
+    "WEKNORA_BASE_URL",
+    "WEKNORA_ADMIN_USERNAME",
+    "WEKNORA_ADMIN_PASSWORD",
+    "WEKNORA_PLATFORM_API_KEY",
+)
+
 
 class TestDbUnsafe(RuntimeError):
     pass
@@ -19,10 +39,21 @@ def _required(name):
     return value
 
 
+def isolate_process_env(environ=None):
+    env = os.environ if environ is None else environ
+    for key in RUNTIME_ENV:
+        env.pop(key, None)
+    return env
+
+
 def isolated_dsn():
     raw = os.environ.get("WKG_TEST_DATABASE_URL")
     if not raw:
         raise TestDbUnsafe("TEST_DB_REQUIRED")
+    if os.environ.get("WKG_DATABASE_URL") and os.environ.get("WKG_DATABASE_URL") != raw:
+        raise TestDbUnsafe("TEST_DB_UNSAFE")
+    if os.environ.get("WKG_DATABASE_URL_FILE"):
+        raise TestDbUnsafe("TEST_DB_UNSAFE")
     dsn = raw.replace("postgresql+asyncpg://", "postgresql://", 1)
     info = conninfo_to_dict(dsn)
     dbname = _required("WKG_TEST_DBNAME")
@@ -43,25 +74,37 @@ def isolated_dsn():
     return dsn
 
 
-def verify_connected_target(dsn):
+def _verify_row(conn):
     expected_db = _required("WKG_TEST_DBNAME")
     expected_role = _required("WKG_TEST_ROLE")
     expected_cluster = _required("WKG_TEST_CLUSTER")
-    with psycopg.connect(dsn, autocommit=True) as conn:
-        row = conn.execute(
-            "select current_database(), current_user, coalesce(inet_server_addr()::text, 'local')"
-        ).fetchone()
+    row = conn.execute(
+        "select current_database(), current_user, coalesce(inet_server_addr()::text, 'local')"
+    ).fetchone()
     if row[0] != expected_db or row[1] != expected_role:
         raise TestDbUnsafe("TEST_DB_UNSAFE")
-    # Cluster identity is the DSN host. Remote PostgreSQL often reports a different
-    # inet_server_addr than the hostname used to connect.
+    marker = os.environ.get("WKG_TEST_CLUSTER_ID")
+    if marker:
+        ident = conn.execute("select current_setting('cluster_name', true)").fetchone()[0]
+        if ident and ident != marker:
+            raise TestDbUnsafe("TEST_DB_UNSAFE")
     if not expected_cluster:
         raise TestDbUnsafe("TEST_DB_UNSAFE")
     return True
 
 
-def reset_public(dsn):
-    verify_connected_target(dsn)
+def verify_connected_target(dsn):
+    isolated_dsn()
     with psycopg.connect(dsn, autocommit=True) as conn:
+        return _verify_row(conn)
+
+
+def reset_public(dsn):
+    expected = isolated_dsn()
+    if dsn.replace("postgresql+asyncpg://", "postgresql://", 1) != expected:
+        raise TestDbUnsafe("TEST_DB_UNSAFE")
+    with psycopg.connect(expected, autocommit=True) as conn:
+        _verify_row(conn)
         conn.execute("DROP SCHEMA IF EXISTS public CASCADE")
         conn.execute("CREATE SCHEMA public")
+        _verify_row(conn)

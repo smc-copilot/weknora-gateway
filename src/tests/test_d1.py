@@ -71,4 +71,4 @@ def test_schema_packaging(database):
     from wkg.core import schema, sha
 
     info = schema()
-    assert info["version"] == 3 and info["digest"] == sha(Path("wkg/003.sql").read_bytes())
+    assert info["version"] == 4 and info["digest"] == sha(Path("wkg/004.sql").read_bytes())
