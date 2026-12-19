@@ -40,6 +40,26 @@ def _clear_rejected(c, ref, domain):
     c.execute("UPDATE attachments SET payload=NULL WHERE ref=%s AND domain=%s", (ref, domain))
 
 
+def discard_upload(p, ref):
+    """Commit quarantine outside the failed write transaction. One failed clear stays expired."""
+    if not ref:
+        return
+    domain = p["domain"]
+    with db() as c:
+        c.execute(
+            "UPDATE attachments SET expires=LEAST(expires,now()) "
+            "WHERE ref=%s AND domain=%s AND payload IS NOT NULL",
+            (ref, domain),
+        )
+        try:
+            with c.transaction():
+                _clear_rejected(c, ref, domain)
+        except psycopg.Error:
+            audit(c, "attachment.cleanup", "CLEANUP_FAILED", p, target=ref)
+            if c.closed:
+                raise
+
+
 def write(api, p, name, args, op):
     check(p["allow_write"], "ACCESS_DENIED")
     if op is not None:
@@ -47,23 +67,21 @@ def write(api, p, name, args, op):
     domain = p["domain"]
     explicit = args.get("knowledge_base_id")
     ref = args.get("attachment_ref")
-    bases, _ = catalog(p, api, "all")
-    if explicit is not None and not bases.get(explicit, {}).get("writable"):
-        if ref:
-            with db() as c:
-                # Quarantine first. A failed clear rolls back only the savepoint.
-                c.execute(
-                    "UPDATE attachments SET expires=LEAST(expires,now()) "
-                    "WHERE ref=%s AND domain=%s AND payload IS NOT NULL",
-                    (ref, domain),
-                )
-                try:
-                    with c.transaction():
-                        _clear_rejected(c, ref, domain)
-                except psycopg.Error:
-                    # The existing maintenance loop retries expired payloads every 30 s.
-                    if c.closed:
-                        raise
+    if name == "upload_document" and ref and p["cancel"].is_set():
+        discard_upload(p, ref)
+        raise Error("CANCELLED")
+    try:
+        bases, _ = catalog(p, api, "all")
+    except Error as exc:
+        if name == "upload_document" and exc.code == "SCOPE_INCOMPLETE":
+            discard_upload(p, ref)
+        raise
+    if (
+        name == "upload_document"
+        and explicit is not None
+        and not bases.get(explicit, {}).get("writable")
+    ):
+        discard_upload(p, ref)
         raise Error("TARGET_INVALID")
     # Select only on the first dispatch. A changed default never redirects a retry.
     file = None
@@ -71,39 +89,51 @@ def write(api, p, name, args, op):
     if name == "import_url":
         check(p["url_enabled"], "URL_DISABLED")
         payload["url"] = checked_url(args["url"], api.item)
-    with db() as c:
-        lock(c, "receipt/" + domain)
-        recheck(c, p, True)
-        if ref:
-            f = one(c, "SELECT sha FROM attachments WHERE ref=%s AND domain=%s", ref, domain)
-            check(f, "ATTACHMENT_INVALID")
-            payload.update(sha256=f["sha"], version=1)
-        fingerprint = mac("intent", [domain, name, explicit or "AUTO", payload])
-        if op is not None:
-            old = one(c, "SELECT * FROM receipts WHERE domain=%s AND op=%s", domain, op)
-        else:
-            old = one(
-                c,
-                """SELECT * FROM receipts WHERE domain=%s AND intent=%s AND implicit AND
-            (state IN ('SENDING','UNKNOWN') OR updated>now()-interval '24 hours') ORDER BY created DESC LIMIT 1""",
-                domain,
-                fingerprint,
+    try:
+        with db() as c:
+            lock(c, "receipt/" + domain)
+            recheck(c, p, True)
+            if ref:
+                f = one(c, "SELECT sha FROM attachments WHERE ref=%s AND domain=%s", ref, domain)
+                check(f, "ATTACHMENT_INVALID")
+                payload.update(sha256=f["sha"], version=1)
+            fingerprint = mac("intent", [domain, name, explicit or "AUTO", payload])
+            if op is not None:
+                old = one(c, "SELECT * FROM receipts WHERE domain=%s AND op=%s", domain, op)
+            else:
+                old = one(
+                    c,
+                    """SELECT * FROM receipts WHERE domain=%s AND intent=%s AND implicit AND
+                (state IN ('SENDING','UNKNOWN') OR updated>now()-interval '24 hours') ORDER BY created DESC LIMIT 1""",
+                    domain,
+                    fingerprint,
+                )
+            if old:
+                check(old["intent"] == fingerprint, "IDEMPOTENCY_CONFLICT")
+                check(bases.get(old["target"], {}).get("writable"), "ACCESS_DENIED")
+                return result(old)
+            target = choose(api, bases, p, explicit)
+            implicit = op is None
+            op = op or uid()
+            check(not p["cancel"].is_set(), "CANCELLED")
+            if ref:
+                file = consume(c, p, ref)
+            check(not p["cancel"].is_set(), "CANCELLED")
+            c.execute(
+                "INSERT INTO receipts(domain,op,intent,implicit,target,tool,state) VALUES(%s,%s,%s,%s,%s,%s,'SENDING')",
+                (domain, op, fingerprint, implicit, target, name),
             )
-        if old:
-            check(old["intent"] == fingerprint, "IDEMPOTENCY_CONFLICT")
-            check(bases.get(old["target"], {}).get("writable"), "ACCESS_DENIED")
-            return result(old)
-        target = choose(api, bases, p, explicit)
-        implicit = op is None
-        op = op or uid()
-        if ref:
-            file = consume(c, p, ref)
-        check(not p["cancel"].is_set(), "CANCELLED")
-        c.execute(
-            "INSERT INTO receipts(domain,op,intent,implicit,target,tool,state) VALUES(%s,%s,%s,%s,%s,%s,'SENDING')",
-            (domain, op, fingerprint, implicit, target, name),
-        )
-        audit(c, name, "SENDING", p, "reserved", operation_id=op, target=target)
+            audit(c, name, "SENDING", p, "reserved", operation_id=op, target=target)
+    except Error as exc:
+        if name == "upload_document" and exc.code in (
+            "TARGET_INVALID",
+            "TARGET_REQUIRED",
+            "CANCELLED",
+            "ATTACHMENT_INVALID",
+            "ACCESS_DENIED",
+        ):
+            discard_upload(p, ref)
+        raise
     # Durable reservation before the only POST. A crash never grants another sender.
     state, doc, cause = "UNKNOWN", None, "UNAVAILABLE"
     sent = False

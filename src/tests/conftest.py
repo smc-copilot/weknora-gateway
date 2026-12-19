@@ -28,18 +28,31 @@ def _load_env():
         key, value = key.strip(), value.strip().strip('"').strip("'")
         if key == "DATABASE_URL":
             os.environ[key] = value
-        else:
+        elif not key.startswith("WEKNORA_"):
             os.environ.setdefault(key, value)
 
 
 _load_env()
+for _secret in (
+    "WEKNORA_ADMIN_USERNAME",
+    "WEKNORA_ADMIN_PASSWORD",
+    "WEKNORA_PLATFORM_API_KEY",
+    "WEKNORA_BASE_URL",
+):
+    os.environ.pop(_secret, None)
 
 
 def database_dsn():
     raw = os.environ.get("DATABASE_URL") or os.environ.get("WKG_DATABASE_URL")
     if not raw:
         raise RuntimeError("DATABASE_URL is required")
-    return raw.replace("postgresql+asyncpg://", "postgresql://", 1)
+    dsn = raw.replace("postgresql+asyncpg://", "postgresql://", 1)
+    from psycopg.conninfo import conninfo_to_dict
+
+    info = conninfo_to_dict(dsn)
+    if info.get("dbname") != os.environ.get("WKG_TEST_DBNAME", "wk_gateway"):
+        raise RuntimeError("TEST_DB_UNSAFE")
+    return dsn
 
 
 class Fake:

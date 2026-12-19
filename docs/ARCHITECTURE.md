@@ -16,10 +16,11 @@ Octop、Hermes、Dify 用网关业务 Key 访问获授权的自有库和直接�
 
 ## A2 身份、授权与凭证
 
-需求定位为 PRD-WKG-01 的 REQ-IAM-002～007。
+需求定位为 PRD-WKG-01 的 REQ-IAM-002～007。资源管理评审口径见 [一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md)。
 
 - **登记**　受控命令 `wkg apply` 进入 [admin.py](../src/wkg/admin.py) 的 `apply → change`。沿用操作标识和版本检查。业务 Key 签发后为 pending，确认后生效，轮换确认时撤销旧 Key。
 - **解析**　[auth.py](../src/wkg/auth.py) 的 `resolve` 按摘要查 `business_keys → grants → subjects + connections`，检查启用、过期和运行开关。[native.py](../src/wkg/native.py) 的 `bound` 按 `proof_ref` 核对 registry、实例、空间和绑定摘要。
+- **资源管理**　首次开通的外部输入是已注册员工邮箱。[workspace.py](../src/wkg/workspace.py) 用 Admin JWT 分页查用户并核验个人空间，不走 `Native`。`wkg workspace-resolve` 只读；`wkg workspace-ensure-key` 在资源写许可下签发或复用专用 Key，写入私有 registry 并探测。缺邮箱记 `WAIT_USER_EMAIL`。已有映射只做一致性核对。`resource-handoff` 不再作为首次开通路径。
 - **隔离**　`stamp` 随授权投影和凭证版本变化，用于会话、游标和复核。`domain` 由主体、应用实例、授权、连接决定，用于附件和回执。换 Key 时不要直接用新 Key ID 划分回执，否则同一操作可能重复提交。
 - **出站**　仅 `Native._request` 注入空间 Key。tenant、direct、signed 模式来自受控配置，调用方不得指定用户、上游地址或空间。
 
@@ -59,12 +60,12 @@ Python 3.12、PostgreSQL 16、psycopg 3 显式 SQL。依赖与格式见 [pyproje
 | 结构 | [core.py](../src/wkg/core.py) 的 `schema` 校验版本、摘要、结构和主密钥。启动只校验，`wkg migrate` 才迁移。在 001、002 后连续追加，涉及迁移时验证空库、旧库升级、失败恢复。 |
 | 配置 | registry 与 DSN 文件在 POSIX 上拒绝组或其他用户权限。单测文件权限可选 `test_registry_must_be_private`，无需 PostgreSQL。 |
 | 运行 | [cli.py](../src/wkg/cli.py) 调 [ops.py](../src/wkg/ops.py) 的 `gate` 管理关闭、检查点与重开。保留审计链校验及在途写入保护。`/healthz` 看进程，`/readyz` 看数据库和运行开关，两者均未探测真实 WeKnora。 |
-| 数据库用例 | [conftest.py](../src/tests/conftest.py) 的 `database` 直接读环境变量 `WKG_TEST_DATABASE_URL`，会创建并删除临时库。`upstream`、`client`、`peer` 间接依赖它，模拟上游仍需专用测试实例。 |
+| 数据库用例 | [conftest.py](../src/tests/conftest.py) 的 `database` 读取人工指定的 `DATABASE_URL`，指向专用测试库。pytest 可重置该库，按正式表名初始化。不得创建随机库名，不得把 `WEKNORA_*` 秘密载入测试进程。运行库另行配置，且不得使用测试库。`upstream`、`client`、`peer` 间接依赖它，模拟上游仍需专用测试实例。 |
 
 仅在所选验证确需数据库时检查环境。缺少条件就说明一次缺什么、哪项未测，继续其余工作。不借用业务库、不自行安装服务。测试从 `src/` 运行，可按节点选择，例如 `pytest -q tests/test_gateway.py::test_registry_must_be_private`。
 
 ## A6 何时查原文
 
 - **需求差异**　按主体、对象、动作和范围查既有实现。原文按编号定位 [01 身份](../prd/PRD-WKG-01-v1.0.md) 的 REQ-IAM、[02 读取](../prd/PRD-WKG-02-v1.0.md) 的 REQ-READ、[03 写入](../prd/PRD-WKG-03-v1.0.md) 的 REQ-WRITE、[04 运营](../prd/PRD-WKG-04-v1.0.md) 的 REQ-OPS。只取目标 REQ 和相关验收项。
-- **改变边界**　查 [蓝图](BP-WKG-v2.1.md) 对应 RULE、§15 工程规范或 §17 变更治理，以及 [工程决策修订](BP-WKG-v2.1.1.md) 对应 DEC。开发以现有模块落点为准，不按蓝图的建议目录另建分层。代码与要求不一致时指出差异，未决事项不自行放宽。
-- **阶段和交付**　新计划查 [准入 §7.4](SB-WKG-v2.1.md) 与 [里程碑 §3](SB-WKG-v2.2.md)。一期连接与读写，二期才引入独立平台资源 Key 和 Portal 管理 API。现有 CLI 不代表管理接口已上线。正式验收时 [gate.py](../src/scripts/gate.py) 离线核对 78 项证据，缺失必须失败，禁止填空结果。
+- **改变边界**　查 [蓝图评审修订](BP-WKG-v2.2.md) 的资源管理、EXCL-001 与签发规则，以及已批准 [蓝图](BP-WKG-v2.1.md) 的其余 RULE、§15 工程规范或 §17 变更治理，还有 [工程决策修订](BP-WKG-v2.1.1.md) 对应 DEC。开发以现有模块落点为准，不按蓝图的建议目录另建分层。代码与要求不一致时指出差异，未决事项不自行放宽。配置的超级管理员可用 Admin JWT 签发指定用户的空间 Key。
+- **阶段和交付**　新计划查 [准入 §7.4](SB-WKG-v2.1.md)、[里程碑 §3](SB-WKG-v2.2.md) 与 [资源管理阶段修订](SB-WKG-v2.3.md)。一期连接与读写，并包含从注册邮箱开通连接。二期才引入独立平台资源 Key 和 Portal 管理 API。现有 CLI 不代表管理接口已上线。正式验收时 [gate.py](../src/scripts/gate.py) 离线核对 78 项证据，缺失必须失败，禁止填空结果。

@@ -52,6 +52,22 @@ def registry(ref):
     return item
 
 
+def confirmed_base_url(item):
+    confirmed = os.environ.get("WKG_CONFIRMED_BASE_URL")
+    current = item["base_url"].rstrip("/")
+    if not confirmed:
+        return current
+    from .opsenv import ConfigError, normalize_base_url
+
+    try:
+        left = normalize_base_url(confirmed)
+        right = normalize_base_url(current)
+    except ConfigError:
+        raise Error("CONFIG_DRIFT") from None
+    check(left == right, "CONFIG_DRIFT")
+    return left
+
+
 def bound(p):
     item = registry(p["proof_ref"])
     check(
@@ -70,7 +86,7 @@ class Native(DispatchRequests):
         self.item = item = bound(p)
         self.p = p
         self.client = httpx.Client(
-            base_url=item["base_url"].rstrip("/") + "/",
+            base_url=confirmed_base_url(item) + "/",
             trust_env=False,
             follow_redirects=False,
             verify=ssl.create_default_context(cafile=os.environ["WKG_CA_FILE"])

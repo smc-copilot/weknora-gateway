@@ -4,20 +4,20 @@ document_type: PRODUCT_BLUEPRINT
 product: "WKG"
 blueprint_id: "BP-WKG"
 version: "2.1.1"
-status: REVIEW
+status: APPROVED_FOR_PLAN
 owner: "网关产品负责人"
 created_at: "2026-12-18"
-updated_at: "2026-12-18"
+updated_at: "2026-12-19"
 supersedes: "BP-WKG@2.1"
 related_docs: ["docs/BP-WKG-v2.1.md", "docs/SB-WKG-v2.2.md", "docs/DI-WKG-v2.2.md", "docs/CODE-BASELINE-v0.1.0.md"]
-approval_ref: null
+approval_ref: loudon
 ---
 
 # WeKnora 网关｜产品蓝图工程决策修订 V2.1.1
 
-**工程决策补记**　｜　`BP-WKG@2.1.1`　｜　提交评审
+**工程决策补记**　｜　`BP-WKG@2.1.1`　｜　计划准入已批准
 
-本修订只补充已经落地的技术选择。产品定位、角色、能力编号、权限规则、八个工具、禁止事项和两阶段路线仍以 [BP-WKG@2.1](BP-WKG-v2.1.md) 为准。能力 ID、规则 ID 和非目标编号不改、不重排。
+本修订只补充已经落地的技术选择。产品定位、角色、能力编号、权限规则、八个工具、禁止事项和两阶段路线仍以 [BP-WKG@2.1](BP-WKG-v2.1.md) 为准。能力 ID、规则 ID 和非目标编号不改、不重排。资源管理范围的评审修订见 [BP-WKG@2.2](BP-WKG-v2.2.md)，未批准前不把跨空间代管写成已生效规则。
 
 > **产品主张保持不变。** 员工或应用用一把网关业务 Key 查阅被授权的自有与共享资料，只把明确要求保存的成果新增到自有库。运维系统用另一把平台资源 Key 分配、验证和回收这些权利。网关托管 WeKnora 空间凭证。
 
@@ -55,4 +55,4 @@ approval_ref: null
 |---|---|---|---|
 | CHG-004 | BP-WKG@2.1 → BP-WKG@2.1.1 | 用 v0.1.0 核对 DEC-003、DEC-004，并补 DEC-006～010 | CAP-001～016、RULE-001～016、EXCL-001～007、PH-01、PH-02 |
 
-未签署。阶段分配见 [SB-WKG@2.2](SB-WKG-v2.2.md)，实现与证据见 [DI-WKG@2.2](DI-WKG-v2.2.md)。
+计划准入已批准，approval_ref: loudon。阶段分配见 [SB-WKG@2.2](SB-WKG-v2.2.md)，实现与证据见 [DI-WKG@2.2](DI-WKG-v2.2.md)。

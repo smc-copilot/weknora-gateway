@@ -8,15 +8,29 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 
+def _existing_env_hint(root):
+    env_path = root / ".env"
+    if not env_path.is_file():
+        return False
+    print("已有 .env，不会覆盖。请人工追加缺失字段。")
+    return True
+
+
 def main():
     root = Path.cwd()
-    if (
-        not (root / "compose.yaml").is_file()
-        or (root / "private").exists()
-        or (root / ".env").exists()
-    ):
+    if not (root / "compose.yaml").is_file():
         raise SystemExit("请从工程根目录启动。已有 private 或 .env 不会被覆盖。")
-    base = input("WeKnora API 地址（HTTPS，含 /api/v1） ").strip().rstrip("/")
+    kept_env = _existing_env_hint(root)
+    if (root / "private").exists():
+        raise SystemExit("请从工程根目录启动。已有 private 或 .env 不会被覆盖。")
+    base = ""
+    env_path = root / ".env"
+    if env_path.is_file():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("WEKNORA_BASE_URL="):
+                base = line.split("=", 1)[1].strip().strip("'")
+    if not base:
+        base = input("WeKnora API 地址（HTTPS，含 /api/v1） ").strip().rstrip("/")
     url = urlsplit(base)
     if (
         url.scheme != "https"
@@ -70,8 +84,6 @@ def main():
         (pg / "app", password),
     ]:
         path.write_text(value + "\n")
-    # Compose bind-mounted db secret files need postgres UID read access.
-    # Their containing directory remains 0700 on the host.
     for path in pg.iterdir():
         path.chmod(0o444)
     uid = getattr(os, "getuid", lambda: 10001)() or 10001
@@ -79,8 +91,13 @@ def main():
     if getattr(os, "getuid", lambda: -1)() == 0:
         for f in [app, *app.iterdir()]:
             os.chown(f, uid, gid)
-    (root / ".env").write_text(f"WKG_UID={uid}\nWKG_GID={gid}\nWKG_PORT=8765\n")
-    print("已创建 private 和 .env。请离线备份，不得提交。")
+    if not kept_env:
+        (root / ".env").write_text(
+            "WKG_UID={uid}\nWKG_GID={gid}\nWKG_PORT=8765\n"
+            "WEKNORA_BASE_URL=\nWEKNORA_ADMIN_USERNAME=\n"
+            "WEKNORA_ADMIN_PASSWORD=\nWEKNORA_PLATFORM_API_KEY=\n".format(uid=uid, gid=gid)
+        )
+    print("已创建 private。已有 .env 不会被覆盖。请离线备份，不得提交。")
 
 
 if __name__ == "__main__":

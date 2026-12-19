@@ -21,6 +21,9 @@
 | `wkg/ops.py` | 检查点、指标、事件外送确认 | 不提供管理查询 API |
 | `wkg/context.py` | 请求级客户端绑定与释放 | 不保存上一请求的结果 |
 | `wkg/cli.py` | `migrate`、`open`、`apply` 等受控命令 | 密钥不进命令历史 |
+| `wkg/opsenv.py`、`wkg/instance.py` | 四字段配置检查与管理员、平台身份核验 | 不把空间 Key 当配置前置 |
+| `wkg/workspace.py` | 按注册邮箱解析用户、核验个人空间、签发或复用专用 Key | 不走 `Native`，不把映射文件当外部必填 |
+| `wkg/resource.py`、`wkg/mapping.py`、`wkg/provision.py` | 映射一致性核对与旧 `space-ensure` 辅助 | 首次开通走 `workspace-resolve` / `workspace-ensure-key` |
 | `tests/test_gateway.py` | 本地行为回归 | 不是 78 条正式验收 |
 | `tests/acceptance/` | 证据到齐后的重放 | 缺文件时必须失败 |
 | `scripts/gate.py` | 汇总 78 条证据 | 缺证退出码 1 |
@@ -39,4 +42,4 @@
 
 - 新行为加在现有模块，或按已有边界加文件。不要新建第二套判权。
 - 结构变更用新的编号 SQL，并让已有版本 1 的库升级到新版本。
-- 测试使用 `tests/conftest.py` 的临时库和模拟上游。正式证据仍走 `scripts/gate.py`。
+- 测试使用人工指定的 `DATABASE_URL` 专用测试库和模拟上游。pytest 可重置该库，不创建随机库名。正式证据仍走 `scripts/gate.py`。

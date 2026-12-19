@@ -2,7 +2,7 @@
 
 ## 1. 访问边界
 
-`wkg` 只在受控终端执行。命令权限依靠宿主机账号、容器执行权限和私有配置访问权限。`WKG_ACTOR` 用于登记经运维环境核实的操作人，本身不能证明身份。应限制 Docker 和数据库权限。不要把 CLI 包装成未鉴权的网络服务。业务面不提供任意 URL 代理、SQL、目录路径、原生管理操作或静态回退。
+`wkg` 只在受控终端执行。命令权限依靠宿主机账号、容器执行权限和私有配置访问权限。实例四字段只放在人工维护的 `.env`。`wkg config-check --env-file <绝对路径>` 只做本地检查。`wkg instance-check` 在 H1 放行前必须退出 3。首次开通由 `wkg workspace-resolve` 与 `wkg workspace-ensure-key` 从标准输入读取 `{"email":"..."}`。缺邮箱记 `WAIT_USER_EMAIL`。映射文件只用于一致性核对。`WKG_ACTOR` 用于登记经运维环境核实的操作人，本身不能证明身份。应限制 Docker 和数据库权限。不要把 CLI 包装成未鉴权的网络服务。业务面不提供任意 URL 代理、SQL、目录路径、原生管理操作或静态回退。
 
 Compose 对应的命令前缀为 `docker compose run --rm --no-deps -T gateway wkg`。下文示例使用安装 wheel 后的 `wkg`。向 CLI 传结构化输入时读取标准输入，密钥不作为命令行参数。`wkg inventory` 在受控终端返回主体、连接、授权、凭证状态和版本，输出包含资源代号，按受限资料处理。
 

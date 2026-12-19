@@ -2,7 +2,8 @@
 title: WeKnora 网关｜业务主体、凭证与资源授权
 subtitle: 工程级需求 PRD · 第一阶段
 template_version: '1.0'
-status: REVIEW
+status: APPROVED_FOR_PLAN
+approval_ref: loudon
 goal: 让受控运维人员在企业主体和既有 WeKnora 空间可核验的条件下，登记资源、分配独立的网关业务 Key，并能单独撤销某端访问，其他获准连接保持可用。
 prd_id: PRD-WKG-01
 version: '1.0'
@@ -11,7 +12,9 @@ product: WKG
 
 # PRD-WKG-01　业务主体、凭证与资源授权
 
-**WeKnora Gateway　/　PH-01　/　V1.0 评审稿**　　7 条需求 · 21 条必需验收定义
+**WeKnora Gateway　/　PH-01　/　V1.0 计划准入已批准**　　7 条需求 · 21 条必需验收定义
+
+资源管理冲突条款由评审稿 [WKG-PH01-Cursor-Correction-v1.2](WKG-PH01-Cursor-Correction-v1.2.md) 覆盖，`REVIEW`，未批准。原验收编号保留。
 
 > 让受控运维人员在企业主体和既有 WeKnora 空间可核验的条件下，登记资源、分配独立的网关业务 Key，并能单独撤销某端访问，其他获准连接保持可用。
 
@@ -37,7 +40,8 @@ product: WKG
 title: WeKnora 网关｜业务主体、凭证与资源授权
 prd_id: PRD-WKG-01
 version: '1.0'
-status: REVIEW
+status: APPROVED_FOR_PLAN
+approval_ref: loudon
 product: WKG
 repository: null
 branch: null
@@ -177,7 +181,7 @@ T01～T16 为基线既有验收出口。T17、T18 为增列建议。出现这两
 
 ## 4.2 Out of Scope
 
-- `NON-GOAL-001`　企业开户、密码维护、上游空间创建和组织审批归 IAM、Portal 与 WeKnora。
+- `NON-GOAL-001`　企业 IAM 开户、密码维护、组织审批和模型配置不在本次网关交付内。一期支持已注册用户的邮箱解析、空间核验、受限专用 Key 初始化与连接托管。外部映射、已有 Key 和已生成的 registry 均可为空。主体与授权仍须合法。查无账号不隐式开户。显式开户、改成员和另建空间按 [BP-WKG@2.2](../docs/BP-WKG-v2.2.md) 排入后续，未获准时不得执行。
 - `NON-GOAL-002`　不提供 HTTP 管理入口、授权草稿界面、平台资源 Key 发放和多实例运营。分别由 PH-02 的 05～07 负责。
 - `NON-GOAL-003`　02 和 03 消费决策，04 汇总事件。本卷不另写 MCP 传输、知识工具或审计报表。
 
@@ -443,16 +447,19 @@ MIGRATION_DRIFT、RECOVERY_REQUIRED、TX_ABORTED。输入结构、冲突和基�
 
 ## REQ-IAM-002 — 登记和同步个人、应用
 
-SCOPE-002　SB-WKG@2.1#ITEM-01-002。CAP-001。EXCL-001、EXCL-005、QLT-001、RULE-003、RULE-010　T11、T12、T15
+SCOPE-002　SB-WKG@2.1#ITEM-01-002。CAP-001、CAP-017。EXCL-001、EXCL-005、QLT-001、RULE-003、RULE-010　T11、T12、T15
+
+冲突条款以 [一期修订 v1.2](WKG-PH01-Cursor-Correction-v1.2.md) 为准。
 
 ### Goal
 
-稳定外部 ID 关联，重名不误绑。停用主体后拒绝访问。本单元以“一个身份三元组恰有一行，外部账号集合不变”为判据。
+稳定外部 ID 关联，重名不误绑。停用主体后拒绝访问。一期还须能用已注册员工邮箱解析 WeKnora 用户与个人空间。本单元以“一个身份三元组恰有一行，外部账号集合不变”为判据。
 
 ### Normative Requirement
 
 - **MUST**　一个身份三元组恰有一行，外部账号集合不变。三个主体可单独查询，幂等重放不产生新用户。
-- **MUST NOT**　按展示名合并、开通 WeKnora 账号、把应用改为员工。
+- **MUST**　受控入口只接收注册邮箱时，按完整邮箱分页精确匹配启用账号，保存 WeKnora `user_id` 与已核实 `tenant_id`。邮箱不作授权主键。
+- **MUST NOT**　按展示名合并、隐式开通 WeKnora 账号、把应用改为员工、要求调用方填写 `user_id` 或 `tenant_id`。
 - **MUST**　出现“并发更新失去版本”时，只采用第一笔，旧请求返回冲突并可重新读取。
 
 ### Inputs
@@ -482,7 +489,7 @@ SCOPE-002　SB-WKG@2.1#ITEM-01-002。CAP-001。EXCL-001、EXCL-005、QLT-001、R
 
 ### Forbidden Side Effects
 
-按展示名合并、开通 WeKnora 账号、把应用改为员工。
+按展示名合并、隐式开通 WeKnora 账号、把应用改为员工。
 
 ### Ownership Scope
 
@@ -613,46 +620,49 @@ DELIVERY_UNKNOWN、UNAUTHENTICATED。输入结构、冲突和基础设施错误�
 
 ## REQ-IAM-004 — 托管既有空间连接
 
-SCOPE-004　SB-WKG@2.1#ITEM-01-004。CAP-003。EXCL-002、QLT-001、QLT-007、RULE-002、RULE-012、RULE-013　T02、T11、T13
+SCOPE-004　SB-WKG@2.1#ITEM-01-004。CAP-003、CAP-017。EXCL-002、QLT-001、QLT-007、RULE-002、RULE-012、RULE-013　T02、T11、T13
+
+冲突条款以 [一期修订 v1.2](WKG-PH01-Cursor-Correction-v1.2.md) 为准。
 
 ### Goal
 
-按请求取得唯一上游凭证。无明文泄露，不回退静态 Key。本单元以“一次调用只取单一实例、空间和版本的凭证”为判据。
+按请求取得唯一上游凭证。无明文泄露，不回退静态 Key。首次开通时从已核实个人空间创建或复用专用 Key。本单元以“一次调用只取单一实例、空间和版本的凭证”为判据。
 
 ### Normative Requirement
 
 - **MUST**　一次调用只取单一实例、空间和版本的凭证。每次仅取当前引用，重启后使用同一版本。
-- **MUST NOT**　自动选择另一空间、向客户端提供原生凭证、用平台 Key 代办。
+- **MUST**　无现存 Key、无 registry 时，在签发资格和资源写许可均满足后创建或复用该空间专用 Key，托管、探测并绑定。`space_ref` 与 `proof_ref` 由网关生成。
+- **MUST NOT**　自动选择另一空间、向客户端提供原生凭证、用平台 Key 代办、把 `user_id`、`tenant_id`、空间 Key 或 `proof_ref` 退回给人填写。
 - **MUST**　出现“凭据服务失效”时，缺失与解密错误停止出站，原生拒绝和本地配置问题可区分。
 
 ### Inputs
 
-已登记实例、归属凭据、空间 Key 引用、原生身份模式。仅接受第 9 章对应的输入形态。
+已登记实例、已核实空间、归属凭据、空间 Key 引用、原生身份模式。首次开通的外部输入是注册邮箱，不是空间 Key。仅接受第 9 章对应的输入形态。
 
 ### Preconditions
 
-- PRE-001　资源管理权、受信服务地址及可核验签发归属。
+- PRE-001　资源管理权、受信服务地址及可核验签发归属。无预建映射时，须先完成邮箱解析与个人空间核验。
 - PRE-002　只允许配置清单中的单一实例，引用可由受信服务读取。
 
 ### Authoritative State
 
 - SOT　resource_connections、resource_credentials 和上游签发记录。
-- Observed　本次输入（已登记实例、归属凭据、空间 Key 引用、原生身份模式）与对应权威版本。
+- Observed　本次输入（已登记实例、已核实空间、归属凭据、空间 Key 引用、原生身份模式）与对应权威版本。
 - Derived　固定连接可用，不以旧投影覆盖来源。
 
 ### State Transition
 
 | Before | Event | After |
 |---|---|---|
-| 待验证 | 验证实例、空间和最小可读性 | 固定连接可用 |
+| 待验证 | 验证实例、空间和最小可读性；无 Key 且已获准时签发或复用 | 固定连接可用 |
 
 ### Allowed Side Effects
 
-保存密钥引用、版本和连接关系，执行受限元数据探测。
+保存密钥引用、版本和连接关系，执行受限元数据探测。获准时创建或复用专用 Key 并托管。
 
 ### Forbidden Side Effects
 
-自动选择另一空间、向客户端提供原生凭证、用平台 Key 代办。
+自动选择另一空间、向客户端提供原生凭证、用平台 Key 代办、把空间标识或密钥退回给人填写。
 
 ### Ownership Scope
 
@@ -2068,7 +2078,7 @@ required output: 断连时点、缓存命中否定与恢复复测
 
 # 28. Plan Generation Contract
 
-**当前结论为 BLOCKED_FOR_PLAN。** 这是计划准入结论，PRD 状态为 REVIEW。只有版本经正式评审、状态为 `APPROVED_FOR_PLAN` 且第 28、31、35 章全部满足时，方可生成 `.plan.md`。
+**当前结论为 APPROVED_FOR_PLAN。** 这是计划准入结论，approval_ref: loudon。计划准入不等于验收或发布。
 
 ## 28.1 Semantic Gap Check
 
@@ -2190,12 +2200,12 @@ evidence: []
 
 ## Plan Readiness
 
-- [ ] 无 SPEC_SEMANTIC_GAP
-- [ ] 无 TBD
+- [x] 无 SPEC_SEMANTIC_GAP
+- [x] 无 TBD
 - [x] Traceability 完整
-- [ ] PRD status = APPROVED_FOR_PLAN
+- [x] PRD status = APPROVED_FOR_PLAN
 
-计划准入未开启。请按 28.1 核实真实输入并由审批人记录固定版本、证据与生效日期。
+计划准入已开启，approval_ref: loudon。正式计划仍待生成。
 
 # 32. PRD 禁止写法
 
@@ -2260,13 +2270,13 @@ PRE、POST、F 与 NON-GOAL 用所属 PRD 和 REQ 限定命名空间。删除的
 - [x] Release Gate 非 PASS 时 process exit != 0
 - [x] Synthetic 与 Golden Consumer 的职责分开
 - [x] Requirement Traceability 完整
-- [ ] 无 SPEC_SEMANTIC_GAP
-- [ ] PRD 状态 = APPROVED_FOR_PLAN
+- [x] 无 SPEC_SEMANTIC_GAP
+- [x] PRD 状态 = APPROVED_FOR_PLAN
 
 | 决定对象 | 当前事实 | 解除或生效条件 |
 |---|---|---|
-| PRD-WKG-01@1.0 | REVIEW，未签署 | 核准本卷字段、默认、冲突与验收口径，补齐 28.1 输入并绑定审批 |
-| 计划 | 未生成 | 独立批准后满足 28、31、35 章 |
+| PRD-WKG-01@1.0 | APPROVED_FOR_PLAN，approval_ref: loudon | 计划准入已批准。验收与发布仍各自独立确认 |
+| 计划 | 未生成 | 计划准入已开启，正式计划仍待生成 |
 | 验收与发布 | 未执行，无实际退出码 | 逐用例证据、门禁和发布批准各自归档 |
 
 # 36. 最终原则

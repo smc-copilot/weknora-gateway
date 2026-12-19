@@ -2,7 +2,8 @@
 title: WeKnora 网关｜三种新增与状态核对
 subtitle: 工程级需求 PRD · 第一阶段
 template_version: '1.0'
-status: REVIEW
+status: APPROVED_FOR_PLAN
+approval_ref: loudon
 goal: 让获准用户在明确提出保存后，通过三种 MCP 新增工具把成果送入唯一自有库，能辨别受理、解析和实际可查，且共享目标零提交，响应丢失不重复入库。
 prd_id: PRD-WKG-03
 version: '1.0'
@@ -11,7 +12,7 @@ product: WKG
 
 # PRD-WKG-03　三种新增与状态核对
 
-**WeKnora Gateway　/　PH-01　/　V1.0 评审稿**　　7 条需求 · 21 条必需验收定义
+**WeKnora Gateway　/　PH-01　/　V1.0 计划准入已批准**　　7 条需求 · 21 条必需验收定义
 
 > 让获准用户在明确提出保存后，通过三种 MCP 新增工具把成果送入唯一自有库，能辨别受理、解析和实际可查，且共享目标零提交，响应丢失不重复入库。
 
@@ -37,7 +38,8 @@ product: WKG
 title: WeKnora 网关｜三种新增与状态核对
 prd_id: PRD-WKG-03
 version: '1.0'
-status: REVIEW
+status: APPROVED_FOR_PLAN
+approval_ref: loudon
 product: WKG
 repository: null
 branch: null
@@ -2016,7 +2018,7 @@ required output: 观察时间线、调用次数及补证记录
 
 # 28. Plan Generation Contract
 
-**当前结论为 BLOCKED_FOR_PLAN。** 这是计划准入结论，PRD 状态为 REVIEW。只有版本经正式评审、状态为 `APPROVED_FOR_PLAN` 且第 28、31、35 章全部满足时，方可生成 `.plan.md`。
+**当前结论为 APPROVED_FOR_PLAN。** 这是计划准入结论，approval_ref: loudon。计划准入不等于验收或发布。
 
 ## 28.1 Semantic Gap Check
 
@@ -2138,12 +2140,12 @@ evidence: []
 
 ## Plan Readiness
 
-- [ ] 无 SPEC_SEMANTIC_GAP
-- [ ] 无 TBD
+- [x] 无 SPEC_SEMANTIC_GAP
+- [x] 无 TBD
 - [x] Traceability 完整
-- [ ] PRD status = APPROVED_FOR_PLAN
+- [x] PRD status = APPROVED_FOR_PLAN
 
-计划准入未开启。请按 28.1 核实真实输入并由审批人记录固定版本、证据与生效日期。
+计划准入已开启，approval_ref: loudon。正式计划仍待生成。
 
 # 32. PRD 禁止写法
 
@@ -2208,13 +2210,13 @@ PRE、POST、F 与 NON-GOAL 用所属 PRD 和 REQ 限定命名空间。删除的
 - [x] Release Gate 非 PASS 时 process exit != 0
 - [x] Synthetic 与 Golden Consumer 的职责分开
 - [x] Requirement Traceability 完整
-- [ ] 无 SPEC_SEMANTIC_GAP
-- [ ] PRD 状态 = APPROVED_FOR_PLAN
+- [x] 无 SPEC_SEMANTIC_GAP
+- [x] PRD 状态 = APPROVED_FOR_PLAN
 
 | 决定对象 | 当前事实 | 解除或生效条件 |
 |---|---|---|
-| PRD-WKG-03@1.0 | REVIEW，未签署 | 核准本卷字段、默认、冲突与验收口径，补齐 28.1 输入并绑定审批 |
-| 计划 | 未生成 | 独立批准后满足 28、31、35 章 |
+| PRD-WKG-03@1.0 | APPROVED_FOR_PLAN，approval_ref: loudon | 计划准入已批准。验收与发布仍各自独立确认 |
+| 计划 | 未生成 | 计划准入已开启，正式计划仍待生成 |
 | 验收与发布 | 未执行，无实际退出码 | 逐用例证据、门禁和发布批准各自归档 |
 
 # 36. 最终原则

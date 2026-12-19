@@ -1,0 +1,390 @@
+{
+  "repository": "smc-copilot/WeKnora",
+  "commit": "1ac70d7ee04e220bb1fd234caf847a00abfb7834",
+  "version": "0.9.1",
+  "observed_date": "2026-12-18",
+  "evidence": "static_source_review",
+  "runtime_verified": false,
+  "rules": [
+    "先认证并选定目标空间，再查路由策略和资源权限。平台Key的tenant_header仅表示鉴权阶段是否要求请求头。",
+    "tenant_key不允许切换工作空间。platform_key只支持显式能力。capabilities_any为任一命中。",
+    "jwt_guard为原生角色或条件简写。另核跨空间授权、RBAC、资源归属与主体。",
+    "本次补充条目的 role_guard 指 JWT 路由声明。kb_guard、kb_requirement 为空仅说明未挂该类路由中间件。服务端仍可继续限制。",
+    "tenant_full_only 只表示机器调用需空间全权 Key。denied 不允许该类型 Key。平台 Key 在本批路由均须 X-Tenant-ID，不能取得 full_access。",
+    "previously_listed 表示该方法及路径曾出现在 v1.0。没有这一字段的条目是本次范围外的旧记录。"
+  ],
+  "project_only_rules": [
+    "项目规则限定空间Key签发人必须是目标空间实际active Owner，否则WAIT_OWNER。"
+  ],
+  "source": "WeKnora-API-Permission-Matrix-v1.1.json",
+  "coverage": "资源管理和只读验收相关条目原样摘录，未改动旧项目签发规则。提案见 BP-WKG@2.2 §5。",
+  "route_count": 17,
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "jwt_guard": "已认证",
+      "tenant_key": {
+        "admission": "any_valid_key",
+        "capabilities_any": [],
+        "full_access_allowed": true
+      },
+      "platform_key": {
+        "admission": "any_valid_key",
+        "capabilities_any": [],
+        "tenant_header": "required"
+      },
+      "note": "查看当前主体，机器身份不能证明真人角色",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L263"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/system/admin/users",
+      "jwt_guard": "SystemAdmin",
+      "tenant_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "full_access_allowed": false
+      },
+      "platform_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "tenant_header": "optional"
+      },
+      "note": "平台员工查询",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L340"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/system/admin/users/create",
+      "jwt_guard": "SystemAdmin",
+      "tenant_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "full_access_allowed": false
+      },
+      "platform_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "tenant_header": "optional"
+      },
+      "note": "开户，依据注册策略处理个人空间",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L343"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/system/admin/users/status",
+      "jwt_guard": "SystemAdmin",
+      "tenant_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "full_access_allowed": false
+      },
+      "platform_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "tenant_header": "optional"
+      },
+      "note": "员工启停，另查机器凭据",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L341"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tenants",
+      "jwt_guard": "已登录且符合创建策略",
+      "tenant_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "full_access_allowed": false
+      },
+      "platform_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "system_tenants_manage"
+        ],
+        "tenant_header": "optional"
+      },
+      "note": "独立创建空间，不用于员工开户",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L80"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tenants/current",
+      "jwt_guard": "Viewer+",
+      "tenant_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "full_access_allowed": false
+      },
+      "platform_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "tenant_header": "required"
+      },
+      "note": "附件指定的当前空间核验",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L67"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tenants/:id/members",
+      "jwt_guard": "Viewer+",
+      "tenant_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "manage_members"
+        ],
+        "full_access_allowed": true
+      },
+      "platform_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "manage_members"
+        ],
+        "tenant_header": "required"
+      },
+      "note": "读取成员与实际角色",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L121"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tenants/:id/members",
+      "jwt_guard": "Owner",
+      "tenant_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "manage_members"
+        ],
+        "full_access_allowed": true
+      },
+      "platform_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "manage_members"
+        ],
+        "tenant_header": "required"
+      },
+      "note": "添加成员，Key不能授予Owner",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L122"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/tenants/:id/members/:user_id",
+      "jwt_guard": "Owner",
+      "tenant_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "manage_members"
+        ],
+        "full_access_allowed": true
+      },
+      "platform_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "manage_members"
+        ],
+        "tenant_header": "required"
+      },
+      "note": "更改角色，Key不能授予Owner",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L123"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/tenants/:id/members/:user_id",
+      "jwt_guard": "Owner",
+      "tenant_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "manage_members"
+        ],
+        "full_access_allowed": true
+      },
+      "platform_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "manage_members"
+        ],
+        "tenant_header": "required"
+      },
+      "note": "移除成员，保护最后一位有效Owner",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L124"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tenants/:id/api-keys",
+      "jwt_guard": "Owner",
+      "tenant_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "full_access_allowed": false
+      },
+      "platform_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "tenant_header": "required"
+      },
+      "note": "空间Key列表，按含密数据处理",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L106"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/tenants/:id/api-keys",
+      "jwt_guard": "Owner",
+      "tenant_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "full_access_allowed": false
+      },
+      "platform_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "tenant_header": "required"
+      },
+      "note": "项目要求签发者为该空间实际有效Owner",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L107"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/tenants/:id/api-keys/:key_id",
+      "jwt_guard": "Owner",
+      "tenant_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "full_access_allowed": false
+      },
+      "platform_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "tenant_header": "required"
+      },
+      "note": "替换配置，不轮换密钥",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L108"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/tenants/:id/api-keys/:key_id",
+      "jwt_guard": "Owner",
+      "tenant_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "full_access_allowed": false
+      },
+      "platform_key": {
+        "admission": "denied",
+        "capabilities_any": [],
+        "tenant_header": "required"
+      },
+      "note": "撤销空间Key",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go#L109"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/knowledge-bases",
+      "jwt_guard": "Viewer+",
+      "tenant_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "retrieve"
+        ],
+        "full_access_allowed": true
+      },
+      "platform_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "retrieve"
+        ],
+        "tenant_header": "required"
+      },
+      "note": "知识库列表",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_knowledge.go#L237",
+      "registration": "RegisterKnowledgeBaseRoutes",
+      "handler": "ListKnowledgeBases",
+      "handler_source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/knowledgebase.go#L620",
+      "router_file": "internal/router/routes_knowledge.go",
+      "line": 237,
+      "end_line": 237,
+      "role_guard": "Viewer",
+      "kb_guard": null,
+      "api_key_policy": "apiKeyRetrieve(apiKeyFullAccess())",
+      "previously_listed": true,
+      "operation_zh": "列当前工作空间的库，agent_id 另有分支",
+      "domain": "知识库",
+      "path_params": [],
+      "scope": "knowledge",
+      "kb_requirement": null
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/knowledge-search",
+      "jwt_guard": "Viewer+",
+      "tenant_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "retrieve"
+        ],
+        "full_access_allowed": true
+      },
+      "platform_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "retrieve"
+        ],
+        "tenant_header": "required"
+      },
+      "note": "检索，另核目标库与文档范围",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_chat.go#L167",
+      "registration": "RegisterChatRoutes",
+      "handler": "SearchKnowledge",
+      "handler_source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/session/qa.go#L938",
+      "router_file": "internal/router/routes_chat.go",
+      "line": 167,
+      "end_line": 167,
+      "role_guard": "Viewer",
+      "kb_guard": null,
+      "api_key_policy": "apiKeyRetrieve(apiKeyFullAccess())",
+      "previously_listed": true,
+      "operation_zh": "无会话检索，JSON 用 query 和 knowledge_base_ids",
+      "domain": "检索与问答",
+      "path_params": [],
+      "scope": "related",
+      "kb_requirement": null
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/shared-knowledge-bases",
+      "jwt_guard": "Viewer+",
+      "tenant_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "retrieve",
+          "manage_spaces"
+        ],
+        "full_access_allowed": true
+      },
+      "platform_key": {
+        "admission": "any_capability",
+        "capabilities_any": [
+          "retrieve",
+          "manage_spaces"
+        ],
+        "tenant_header": "required"
+      },
+      "note": "外部直接共享库，按库去重",
+      "source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_agent.go#L223",
+      "registration": "RegisterOrganizationRoutes",
+      "handler": "ListSharedKnowledgeBases",
+      "handler_source": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/organization.go#L1353",
+      "router_file": "internal/router/routes_agent.go",
+      "line": 223,
+      "end_line": 224,
+      "role_guard": "Viewer",
+      "kb_guard": null,
+      "api_key_policy": "apiKeyRetrieve(apiKeyManageSpaces(apiKeyFullAccess()))",
+      "previously_listed": false,
+      "operation_zh": "外部直接共享库，按库去重",
+      "domain": "组织与共享",
+      "path_params": [],
+      "scope": "organization_sharing",
+      "kb_requirement": null
+    }
+  ]
+}

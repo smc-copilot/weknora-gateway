@@ -1,5 +1,6 @@
 import argparse
 import getpass
+import json
 import os
 import secrets
 import sys
@@ -39,8 +40,133 @@ def execute():
     command = commands.add_parser("metrics")
     command.add_argument("start")
     command.add_argument("end")
+    command = commands.add_parser("config-check")
+    command.add_argument("--env-file", required=True)
+    command = commands.add_parser("instance-check")
+    command.add_argument("--env-file", required=True)
+    command.add_argument("--proof")
+    command.add_argument("--run-id", required=True)
+    command.add_argument("--approval-file")
+    command.add_argument("--simulate", action="store_true")
+    command.add_argument("--mapping-file")
+    command = commands.add_parser("workspace-resolve")
+    command.add_argument("--env-file", required=True)
+    command.add_argument("--run-id", required=True)
+    command.add_argument("--approval-file")
+    command.add_argument("--simulate", action="store_true")
+    command.add_argument("--mapping-file")
+    command.add_argument("--registry-file")
+    command = commands.add_parser("workspace-ensure-key")
+    command.add_argument("--env-file", required=True)
+    command.add_argument("--run-id", required=True)
+    command.add_argument("--approval-file")
+    command.add_argument("--simulate", action="store_true")
+    command.add_argument("--mapping-file")
+    command.add_argument("--registry-file", required=True)
+    command = commands.add_parser("resource-handoff")
+    command.add_argument("--env-file", required=True)
+    command.add_argument("--run-id", required=True)
+    command.add_argument("--mapping-file", required=True)
+    command.add_argument("--user-id", required=True)
+    command.add_argument("--space-name", required=True)
+    command.add_argument("--approval-file")
+    command.add_argument("--simulate", action="store_true")
+    command = commands.add_parser("space-ensure")
+    command.add_argument("--run-id", required=True)
+    command.add_argument("--approval-file")
+    command.add_argument("--mapping-file", required=True)
+    command.add_argument("--store-file", required=True)
+    command.add_argument("--simulate", action="store_true")
     a = ap.parse_args()
     name = a.command
+    if name == "config-check":
+        from .opsenv import ConfigError, check_config
+
+        try:
+            return check_config(a.env_file)
+        except ConfigError as exc:
+            raise Error(exc.code, exit_code=3) from None
+    if name == "instance-check":
+        from .instance import check_instance
+
+        email = None
+        if not sys.stdin.isatty():
+            raw = sys.stdin.buffer.read()
+            if raw.strip():
+                from .workspace import parse_email_input
+
+                try:
+                    email = parse_email_input(raw)
+                except (ValueError, json.JSONDecodeError):
+                    raise Error("WAIT_USER_EMAIL", exit_code=3) from None
+        body, code = check_instance(
+            a.env_file,
+            a.proof,
+            a.run_id,
+            a.approval_file,
+            simulate=a.simulate,
+            mapping_file=a.mapping_file,
+            email=email,
+        )
+        if code:
+            raise Error(body["code"], exit_code=code)
+        return body
+    if name in ("workspace-resolve", "workspace-ensure-key"):
+        from .workspace import ensure_workspace_key, parse_email_input, resolve_workspace
+
+        try:
+            payload = {"email": parse_email_input(sys.stdin.buffer.read())}
+        except (ValueError, json.JSONDecodeError) as exc:
+            code = "WAIT_USER_EMAIL" if str(exc) == "WAIT_USER_EMAIL" else "INPUT_INVALID"
+            raise Error(code, exit_code=3) from None
+        worker = resolve_workspace if name == "workspace-resolve" else ensure_workspace_key
+        body, code = worker(
+            a.env_file,
+            payload,
+            a.run_id,
+            a.approval_file,
+            simulate=a.simulate,
+            mapping_file=a.mapping_file,
+            registry_file=a.registry_file,
+        )
+        if code:
+            raise Error(body["code"], exit_code=code)
+        return body
+    if name == "resource-handoff":
+        from pathlib import Path
+
+        from .resource import handoff_mapping
+
+        approval = {}
+        if a.approval_file and Path(a.approval_file).is_file():
+            approval = json.loads(Path(a.approval_file).read_text(encoding="utf-8"))
+        body, code, _mapping = handoff_mapping(
+            a.env_file,
+            a.mapping_file,
+            approval,
+            a.user_id,
+            a.space_name,
+            simulate=a.simulate,
+        )
+        if code:
+            raise Error(body["code"], exit_code=code)
+        return body
+    if name == "space-ensure":
+        from pathlib import Path
+
+        from .instance import load_approval
+        from .provision import ensure_space_key
+
+        mapping = json.loads(Path(a.mapping_file).read_text(encoding="utf-8"))
+        approval = load_approval(a.approval_file, a.run_id) or {}
+        if a.approval_file and Path(a.approval_file).is_file():
+            approval = json.loads(Path(a.approval_file).read_text(encoding="utf-8"))
+        body, code = ensure_space_key(
+            mapping, a.store_file, approval, simulate=a.simulate
+        )
+        if code:
+            raise Error(body["code"], exit_code=code)
+        return body
     if name == "master":
         return secrets.token_urlsafe(48)
     if name == "tools":
@@ -95,7 +221,7 @@ def main():
     except Exception as e:
         code = e.code if isinstance(e, Error) else "INPUT_OR_STORAGE_ERROR"
         print(compact({"code": code, "type": type(e).__name__}), file=sys.stderr)
-        raise SystemExit(1) from None
+        raise SystemExit(e.details.get("exit_code", 1) if isinstance(e, Error) else 1) from None
 
 
 if __name__ == "__main__":

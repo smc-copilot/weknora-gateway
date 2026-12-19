@@ -11,9 +11,9 @@
 | 需求 | 状态 | 源码 | 差额 |
 |---|---|---|---|
 | REQ-IAM-001 可重建的授权存储 | 部分实现 | `001.sql`、`core.schema` | 已验证 001→002、失败回滚及 D0 备份恢复，生产演练待做 |
-| REQ-IAM-002 登记个人与应用 | 核心路径已有 | `admin.py` subject.sync | 无企业身份源和停用事件 |
+| REQ-IAM-002 登记个人与应用 | 部分实现 | `admin.py` subject.sync、`workspace.py` | 无企业身份源和停用事件。邮箱解析已有合成用例，真实 WeKnora 未查 |
 | REQ-IAM-003 业务 Key | 核心路径已有 | `admin.py`、`auth.resolve` | 交付落在私有文件。真实接收确认未做 |
-| REQ-IAM-004 托管空间连接 | 部分实现 | `native.registry` | D1 已验证 POSIX 文件权限。空间 Key 仍在配置文件。归属未在真实空间核对 |
+| REQ-IAM-004 托管空间连接 | 部分实现 | `native.registry`、`workspace.py` | 合成路径可在无映射时签发或复用专用 Key 并写 registry。真实签发、数据库 `connection.bind` 未做 |
 | REQ-IAM-005 生效授权 | 核心路径已有 | grants 与 `catalog` | 真实目录和限库样本未做 |
 | REQ-IAM-006 外部主体 | 核心路径已有 | tenant / direct / signed | 三种模式只在模拟上游验证 |
 | REQ-IAM-007 撤销与停用 | 核心路径已有 | `admin.py`、`auth` 过期条件 | 无真实旧会话复测 |

@@ -5,18 +5,20 @@ product: "WKG"
 stage_baseline_id: "SB-WKG"
 blueprint_ref: "BP-WKG@2.1.1"
 version: "2.2"
-status: REVIEW
+status: APPROVED_FOR_PLAN
 owner: "网关交付负责人"
 created_at: "2026-12-18"
-updated_at: "2026-12-18"
+updated_at: "2026-12-19"
 supersedes: "SB-WKG@2.1"
 related_docs: ["BP-WKG@2.1", "BP-WKG@2.1.1", "DI-WKG@2.2", "src/ v0.1.0"]
-approval_ref: null
+approval_ref: loudon
 ---
 
 # WeKnora 网关｜开发阶段基线 V2.2
 
-**在 v0.1.0 上增量开发**　｜　`SB-WKG@2.2`　｜　提交评审
+**在 v0.1.0 上增量开发**　｜　`SB-WKG@2.2`　｜　计划准入已批准
+
+P1-02、P1-04 与 D1～D2 的资源管理修订见 [SB-WKG@2.3](SB-WKG-v2.3.md)，`REVIEW`，未批准。本文保留源码现状与 D0～D6 编号。
 
 [V2.1](SB-WKG-v2.1.md) 定下的两期目标、12+10 个交付项和出口编号继续有效。本文替换其中“仓库未绑定、实现待核查”的工程事实，并加入第一阶段内部里程碑 D0～D6。
 
@@ -75,4 +77,4 @@ D2 与 D3 都依赖 D1。D4 依赖 D2 和 D3。第二阶段可以先评审接口
 
 V2.1 第 6 章的 EXIT-01-001～018、EXIT-02-001～011 和 T/M 短号继续使用。正式结论只来自 [DI-WKG@2.2](DI-WKG-v2.2.md)。本地 45 项测试可以回归，不能关闭出口。
 
-差异与缺陷：[GAP-WKG-v0.1.0](GAP-WKG-v0.1.0.md)、[DEFECT-WKG-v0.1.0](DEFECT-WKG-v0.1.0.md)。下一轮实施计划：[DEV-PLAN-D1](DEV-PLAN-D1.md)。
+差异与缺陷：[GAP-WKG-v0.1.0](GAP-WKG-v0.1.0.md)、[DEFECT-WKG-v0.1.0](DEFECT-WKG-v0.1.0.md)。当前实施计划：[DEV-PLAN-PH01](DEV-PLAN-PH01.md)。

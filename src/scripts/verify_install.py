@@ -15,6 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import httpx
+import psycopg
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
@@ -210,6 +211,12 @@ def main():
     if not raw:
         raise SystemExit("DATABASE_URL is required")
     dsn = raw.replace("postgresql+asyncpg://", "postgresql://", 1)
+    with psycopg.connect(dsn, autocommit=True) as c:
+        name = c.execute("select current_database()").fetchone()[0]
+        if name != os.environ.get("WKG_TEST_DBNAME", "wk_gateway"):
+            raise SystemExit("TEST_DB_UNSAFE")
+        c.execute("DROP SCHEMA IF EXISTS public CASCADE")
+        c.execute("CREATE SCHEMA public")
     with tempfile.TemporaryDirectory() as t:
         verify(Path(t), dsn)
 

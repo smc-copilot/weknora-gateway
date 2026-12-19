@@ -5,13 +5,13 @@
 | 任务 | [架构](docs/ARCHITECTURE.md) | 首查模块 |
 |---|---|---|
 | 接入、会话、工具 | A1 | server、tools、context |
-| 用户、Key、授权、连接 | A2 | admin、auth、native |
+| 用户、Key、授权、连接 | A2 | admin、auth、native、instance、resource |
 | 共享、检索、列表、正文 | A3 | native.catalog、read |
 | 新增、附件、网页、回执、状态 | A4 | write、files、read.read_doc |
 | 数据库、配置、审计、恢复 | A5 | core、ops、cli |
 | 新需求、进度、交付 | A6 | 只查对应条目 |
 
-改字段、错误码或上游请求，按工具名查 [接口](docs/API_CONTRACTS.md)。需求有疑义时，按 A6 找到对应 PRD，从目标 REQ 读到下一个二级标题。
+改字段、错误码或上游请求，按工具名查 [接口](docs/API_CONTRACTS.md)。需求有疑义时，按 A6 找到对应 PRD，从目标 REQ 读到下一个二级标题。资源管理冲突条款先看 `prd/WKG-PH01-Cursor-Correction-v1.2.md`。
 
 ## 改动边界
 
