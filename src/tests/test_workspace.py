@@ -423,6 +423,7 @@ def test_reuse_requires_remote_key_and_probe(tmp_path):
     env = _write_env(tmp_path / "ops.env")
     approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
     registry = tmp_path / "registry.json"
+    registry.touch(mode=0o600,exist_ok=True)
     registry.write_text(
         json.dumps(
             {
@@ -855,6 +856,7 @@ def test_f4_expired_key_is_not_reused(tmp_path):
     env = _write_env(tmp_path / "ops.env")
     approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
     registry = tmp_path / "registry.json"
+    registry.touch(mode=0o600,exist_ok=True)
     registry.write_text(
         json.dumps(
             {
@@ -891,6 +893,7 @@ def test_f5_revoked_without_scope_is_not_reused(tmp_path):
     env = _write_env(tmp_path / "ops.env")
     approval = _approval(tmp_path / "approval.json", actions=["read", "provision"], issue_scope=None)
     registry = tmp_path / "registry.json"
+    registry.touch(mode=0o600,exist_ok=True)
     registry.write_text(
         json.dumps(
             {
@@ -921,6 +924,7 @@ def test_f6_address_drift_does_not_reuse(tmp_path):
     env = _write_env(tmp_path / "ops.env")
     approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
     registry = tmp_path / "registry.json"
+    registry.touch(mode=0o600,exist_ok=True)
     registry.write_text(
         json.dumps(
             {
@@ -966,6 +970,7 @@ def test_f1_two_employees_keep_both_registry_entries(tmp_path):
     env = _write_env(tmp_path / "ops.env")
     approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
     registry = tmp_path / "registry.json"
+    registry.touch(mode=0o600,exist_ok=True)
     registry.write_text(json.dumps({"sentinel": {"purpose": "keep", "api_key": "keep"}}), encoding="utf-8")
     users = [
         {"id": "u1", "email": "a@example.com", "is_active": True, "tenant_id": 701},
@@ -1008,6 +1013,7 @@ def test_f8_missing_proof_cannot_confirm_bind(tmp_path, database, monkeypatch):
         transport=transport, simulate=True, registry_file=registry,
     )
     assert code == 0 and body["code"] == "CONNECTION_BOUND"
+    registry.touch(mode=0o600,exist_ok=True)
     registry.write_text("{}", encoding="utf-8")
     again, again_code = ensure_workspace_key(
         env, {"email": "staff@example.com"}, "run-1", approval,

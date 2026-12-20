@@ -1,5 +1,6 @@
 *
 !wkg
+!wkg/**/*.py
 !wkg/*.py
 !wkg/*.sql
 !third_party

@@ -1,0 +1,13 @@
+{
+  "approved": false,
+  "live_read": false,
+  "run_id": "REPLACE",
+  "candidate_ref": "REPLACE",
+  "environment_ref": "REPLACE",
+  "actor_ref": "workspace-operator",
+  "base_url": "https://kb.example.org",
+  "expires_at": "2000-01-01T00:00:00Z",
+  "actions": ["read"],
+  "issue_scope": {"mode": "deny"},
+  "allow_ingest": false
+}

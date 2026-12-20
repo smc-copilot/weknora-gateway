@@ -1,5 +1,8 @@
 # WeKnora Gateway 核心架构
 
+> 0.3.0rc1 代码已按协议、应用、领域、适配器、基础设施和启动组装分开。原模块路径保留兼容入口。新模块与旧路径的关系见[源码导读](../README.md)。下文保留原版本说明。
+
+
 标准 MCP 客户端用网关业务 Key 访问获授权的自有库和直接共享库。网关按连接选择 WeKnora 空间凭证，调用原生 REST API。仅在用户明确要求保存时，向可写自有库新增文档。上游负责内容、解析、索引和召回，网关负责授权、隔离、回执和审计。
 
 源码基准为 [master · a31d7a3](https://github.com/smc-copilot/weknora-gateway/tree/a31d7a35190a7f788c54e089132ef4d3f626b0b6) 的 `wkg` 0.2.0。下文描述代码行为，真实环境验证进度见 [交付索引](DI-WKG-v2.2.md)。模块路径相对 [src/wkg/](../src/wkg/)，用例名默认来自 [test_gateway.py](../src/tests/test_gateway.py)，按需选用。

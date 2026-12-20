@@ -1,5 +1,8 @@
 # WeKnora Gateway 接口速查
 
+> 0.3.0rc1 增加独立的[业务与管理 REST 契约](../src/docs/rest-v1.openapi.json)。业务 REST 与 MCP 共用授权和计费归属检查。新接入步骤见[交付入口](../README.md)。下文保留原版本说明。
+
+
 仅在改客户端、工具或上游适配时查对应小节。依据 [a31d7a3](https://github.com/smc-copilot/weknora-gateway/tree/a31d7a35190a7f788c54e089132ef4d3f626b0b6) 网关源码。下表 REST 路径表示网关发出的请求，部署版本的兼容性需要真实联调确认。
 
 ## C1 会话

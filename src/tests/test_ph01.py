@@ -49,6 +49,7 @@ def test_a_rel_001(tmp_path):
         'WEKNORA_PLATFORM_API_KEY="synthetic-test-value"\n',
         encoding="utf-8",
     )
+    doubled.chmod(0o600)
     parsed = parse_env_file(doubled)
     assert parsed["WEKNORA_ADMIN_PASSWORD"] == "sample#literal"
     assert parsed["normalized_base_url"] == "https://kb.example.invalid:8088/api/v1"
@@ -60,6 +61,7 @@ def test_a_rel_001(tmp_path):
         'WEKNORA_PLATFORM_API_KEY="synthetic-test-value"\n',
         encoding="utf-8",
     )
+    spaced.chmod(0o600)
     assert parse_env_file(spaced)["WEKNORA_ADMIN_PASSWORD"] == "a b$c ${X}"
     compose = Path("compose.yaml").read_text(encoding="utf-8")
     assert "WEKNORA_" not in compose and "env_file" not in compose

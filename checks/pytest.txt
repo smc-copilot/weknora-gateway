@@ -1,0 +1,13 @@
+waiting for server to start.... done
+server started
+........................................................................ [ 54%]
+............................................................             [100%]
+=============================== warnings summary ===============================
+fastapi/testclient.py:1
+  fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+132 passed, 1 warning in 29.28s
+waiting for server to shut down.... done
+server stopped

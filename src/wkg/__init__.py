@@ -1,3 +1,3 @@
-"""Independent WeKnora Gateway, phase 1."""
+"""WeKnora Gateway. See bootstrap for composition roots."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0rc1"

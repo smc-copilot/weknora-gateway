@@ -92,10 +92,10 @@ def test_schema_upgrades_from_version_1(database, monkeypatch):
             assert one(c, "select state from business_keys where id='key-1'")["state"] == "revoked"
             assert one(c, "select ready from wkg_schema")["ready"] is False
         upgraded = schema(True)
-        assert upgraded["version"] == 4
+        assert upgraded["version"] == 5
         assert schema(True) == upgraded
         with db() as c:
-            assert one(c, "select count(*) AS n from schema_upgrades")["n"] == 3
+            assert one(c, "select count(*) AS n from schema_upgrades")["n"] == 4
             assert one(c, "select state from business_keys where id='key-1'")["state"] == "revoked"
             assert one(c, "select ready from wkg_schema")["ready"] is False
         original = Path.read_bytes
@@ -502,7 +502,7 @@ def test_real_sdk(upstream):
                     ClientSession(r, w) as session,
                 ):
                     info = await session.initialize()
-                    assert info.serverInfo.version == "0.2.0"
+                    assert info.serverInfo.version == "0.3.0rc1"
                     assert len((await session.list_tools()).tools) == 8
                     data = await session.call_tool("list_knowledge_bases", {})
                     assert not data.isError and len(data.structuredContent["bases"]) == 2

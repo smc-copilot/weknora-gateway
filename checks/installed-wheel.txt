@@ -1,0 +1,12 @@
+waiting for server to start.... done
+server started
+{"digest":"c473b91c53950e6cd8a5e26a1334f82015d12bc6753548f6b46dd82da3fd8b73","ready":false,"version":5}
+{"ready":true}
+交付对象 test.sdk 授权 g-a73f16237650a751 凭证 ID k-a73f16237650a751-01
+仅一次密钥交付 private/delivery/k-a73f16237650a751-01.json
+确认接收后，将下列文件通过标准输入交给 wkg apply private/delivery/k-a73f16237650a751-01.ack.json
+{"id":"k-a73f16237650a751-01","op_id":"ack.k-a73f16237650a751-01","version":2}
+{"version": "2025-11-25", "tools": ["list_knowledge_bases", "search_knowledge", "list_documents", "read_document", "get_document_status", "write_knowledge", "upload_document"], "code": "OK", "complete": true, "visible_bases": 2}
+PASS installed wheel, TLS upstream fixture, MCP read/write and status, REST read and admin isolation
+waiting for server to shut down.... done
+server stopped

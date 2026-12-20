@@ -1,0 +1,13 @@
+# Optional management overlay. Keep private/app (DSN and master) read-only.
+# The vault must be private, owned by the service user and contain the intended registry.
+services:
+  gateway:
+    environment:
+      WKG_REGISTRY: /vault/registry.json
+      WKG_ADMIN_POLICY_FILE: /management/admin-policy.json
+      WKG_ADMIN_ENV_FILE: /management/instance.env
+      WKG_APPROVAL_FILE: /management/approval.json
+      WKG_RUN_ID: ${WKG_RUN_ID:-}
+    volumes:
+      - ./private/admin:/management:ro
+      - ./private/vault:/vault:rw

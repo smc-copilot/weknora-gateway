@@ -1,0 +1,134 @@
+# WeKnora Gateway 0.3.0rc1
+
+**交付日期为 2026-12-20。当前为源码与 wheel 候选包，正式发布门禁为 FAIL。**
+
+基于 [smc-copilot/weknora-gateway](https://github.com/smc-copilot/weknora-gateway/tree/a1ff3d1f9a937e8f89878bf6a67e9ca7856cc4ad) 的 `a1ff3d1f9a937e8f89878bf6a67e9ca7856cc4ad`。原生接口按 [smc-copilot/WeKnora 的参考提交](https://github.com/smc-copilot/WeKnora/tree/1ac70d7ee04e220bb1fd234caf847a00abfb7834) 适配。现场部署版本、收费与模型能力需单独核对。本地包没有提交到远端。
+
+| 我需要 | 入口 |
+|---|---|
+| 从头阅读代码 | [应用组装](src/wkg/bootstrap/http.py) · [知识业务](src/wkg/application/knowledge/service.py) · [管理分派](src/wkg/application/workspace/management.py) |
+| 接入 REST | [32 个 POST 接口的 OpenAPI 3.1 文件](src/docs/rest-v1.openapi.json) · [可运行的端到端模拟用例](src/tests/test_modules.py) |
+| 接入 MCP | [协议入口](src/wkg/interfaces/mcp/routes.py) · [8 项业务能力及参数](src/wkg/domain/contract.py) · [标准客户端](src/scripts/smoke.py) |
+| 安装和升级 | 本文第 2 节 · [依赖锁](src/requirements.lock) · [新增数据库迁移](src/wkg/005.sql) |
+| 核查测试与发布状态 | [本次验证记录](VERIFICATION.md) · [门禁输出](checks/release-gate.jsonl) |
+
+## 1. 代码边界
+
+各模块同进程部署。协议入口只处理本协议的报文、身份、取消和返回。MCP 和业务 REST 共用一套授权、选库、回执、计费归属检查与审计。管理 REST 使用独立凭证。新增入口应复用应用层，新增 WeKnora 调用应只修改对应适配器和端口。
+
+| 相对 `src/wkg/` | 实现 |
+|---|---|
+| `interfaces/mcp`、`interfaces/rest/business` | MCP 会话与工具发现、业务 REST 映射 |
+| `interfaces/rest/admin`、`interfaces/cli`、`interfaces/ops` | 管理接口、本地运维命令、健康与就绪检查 |
+| `application/knowledge`、`application/authorization` | 读写、回执查证、授权命令编排 |
+| `application/workspace`、`application/models`、`application/ports` | 邮箱解析与签发、模型下发恢复、可替换的依赖协议 |
+| `domain` | 主体与授权规则、目标选择、输入契约、空间与模型约束 |
+| `adapters/weknora/{users,tenants,credentials,models,knowledge}` | 原生用户、空间、凭证、模型和知识接口 |
+| `infrastructure` | PostgreSQL、registry、计费归属、幂等、审计与附件 |
+| `bootstrap` | 依赖组装。旧的 `wkg.server:app`、`wkg.cli` 和主要平铺模块保留兼容入口 |
+
+## 2. 安装与数据库
+
+### 2.1 安装
+
+以 Linux 和 Python 3.12 为例，在解压后的 `weknora-gateway` 根目录执行。运行依赖按锁文件从可用的 Python 软件源安装，包内未内嵌第三方依赖。以下命令不连接业务实例。
+
+```bash
+sha256sum -c SHA256SUMS
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r src/requirements.lock
+python -m pip install --no-deps dist/weknora_gateway-0.3.0rc1-py3-none-any.whl
+python -m pip check
+wkg tools
+```
+
+要从源码构建，可在装好上述锁定依赖后运行 `python -m pip wheel --no-deps --no-build-isolation -w rebuilt src`。原仓库可以直接合入源文件。交付 ZIP 另附 `integration/from-a1ff3d1.patch`，仅含源代码、配置示例、测试和文档等差异。使用补丁时从原仓库根目录先做 `git apply --check /path/to/from-a1ff3d1.patch`，核对本地修改后再 `git apply /path/to/from-a1ff3d1.patch`。不要覆盖现有 `.env`、registry 和数据文件。补丁不含 wheel，安装制品和包级校验清单随 ZIP 提供。
+
+### 2.2 服务配置
+
+使用同一服务账号。POSIX 下私有目录权限为 0700，私有文件为 0600。建议把主密钥、数据库连接串、管理策略和审批文件以只读方式挂载。只给存放 registry 的专用目录写权限，因为需要原子替换及文件锁。不要让外部用户写入这些文件，勿记录 Authorization、管理请求体、业务 Key 首次交付响应和凭证文件。
+
+| 变量 | 内容 |
+|---|---|
+| `WKG_DATABASE_URL_FILE` | 只含 PostgreSQL DSN 的私有文件。也支持 `WKG_DATABASE_URL`。不会回退读取 `DATABASE_URL` |
+| `WKG_MASTER_KEY_FILE` | 原有实例沿用原主密钥。只在新库用 `wkg master` 生成并私下保存。也支持 `WKG_MASTER_KEY` |
+| `WKG_REGISTRY` | 空间凭证文件的绝对路径。全新实例可由开通流程在已有私有目录内创建。含原生空间 Key 明文，按秘密保管 |
+| `WKG_ADMIN_POLICY_FILE` | [管理调用方策略](src/examples/admin-policy.example.json)，默认禁用。文件只存摘要和授权范围 |
+| `WKG_ADMIN_ENV_FILE` | 人工维护的 [实例环境文件](src/.env.example) 的绝对路径，读 WeKnora 四项和模型模板。该文件不自动注入服务进程 |
+| `WKG_RUN_ID`、`WKG_APPROVAL_FILE` | 对应本轮运行 ID 和 [H1 授权记录](src/examples/approval.example.json)。样例已禁用且过期 |
+| `WKG_CONFIRMED_BASE_URL`、`WKG_CA_FILE` | 可选。业务连接固定的 WeKnora 实例，以及私有 CA 证书路径 |
+
+示例只设置路径，未生成凭证或授权。
+
+```bash
+umask 077
+export WKG_DATABASE_URL_FILE=/srv/wkg/private/dsn
+export WKG_MASTER_KEY_FILE=/srv/wkg/private/master
+export WKG_REGISTRY=/srv/wkg/vault/registry.json
+export WKG_ADMIN_POLICY_FILE=/srv/wkg/private/admin-policy.json
+export WKG_ADMIN_ENV_FILE=/srv/wkg/private/instance.env
+export WKG_APPROVAL_FILE=/srv/wkg/private/approval.json
+wkg config-check --env-file "$WKG_ADMIN_ENV_FILE"
+```
+
+`config-check` 只核对实例四项的本地格式。准备实例配置、运行 ID 和授权属于现场人工步骤。没有本轮授权时停在这里，不尝试真实连接。请勿把任何真实值发送到聊天或写进仓库。
+
+### 2.3 新装和旧库升级
+
+- **新库**使用空的专用数据库和已私存的主密钥。依次执行 `wkg migrate`、`wkg schema`。新库版本应为 5。在受控环境经授权后才执行 `wkg open`。无检查点的首次开放要求审计表为空。
+- **旧库**先停流量并排空写入。旧程序执行 `wkg close`，然后 `wkg checkpoint > checkpoint.json`。保留原库一致性备份、原主密钥、旧程序、registry、检查点。停止旧进程，切换到新包，使用原主密钥和同一数据库角色依次执行 `wkg migrate`、`wkg schema`。确认版本 5、连接及历史操作，再在隔离业务流量的条件下执行 `wkg open --checkpoint checkpoint.json`。执行下节的计费核对后才能恢复付费业务。
+- **影响**　005 新建模型版本、使用归属及管理操作表。存量连接不会自动取得计费确认。检索和三种新增操作缺少匹配的归属记录会返回 `BILLING_NOT_READY`。列库、文档列表、正文和解析状态仍按原授权检查。冻结恢复改变连接版本，模型重新下发改变模型版本，都要重新确认归属。
+- **回退**　停止流量。用旧程序和升级前备份恢复到隔离数据库，核对检查点、registry 和撤权结果。已发生的远端签发、用户变更、模型轮换及业务写入必须逐项核对，恢复本地数据库无法撤销它们。不要让旧程序直接操作版本 5。
+
+受控启动命令为 `uvicorn wkg.bootstrap.http:app --host 127.0.0.1 --port 8765 --workers 1 --no-access-log --no-proxy-headers`。`GET /healthz` 为进程存活，`GET /readyz` 检查服务是否可接收请求。仅对业务网络开放 `/mcp` 和 `/api/v1/knowledge/*`。管理接口应限制在管理网络并使用受保护的传输。
+
+原 `src/compose.yaml` 默认只挂载只读业务配置。可选 [管理覆盖文件](src/compose.management.yaml) 将 `private/admin` 只读挂载并单独挂载可写 `private/vault`。启用前应核对原 registry 的路径、完整内容、权限和归属，使用同一份受控数据。用 `docker compose -f compose.yaml -f compose.management.yaml config --quiet` 检查组合配置。Compose 未在本次环境实跑。
+
+## 3. 资源管理的调用顺序
+
+已注册员工只需提供注册邮箱。历史脚本 `src/scripts/configure.py` 供人工接管既有凭证时参考，正常邮箱开通无需手填空间 ID、空间 API Key、proof_ref，也无需调用旧的 `resource-handoff`。
+
+全部为 `POST /api/v1/admin/...`，使用 `Content-Type: application/json` 和独立 `Authorization: Bearer <管理令牌>`。在安全终端用 `wkg admin-key` 一次生成新管理令牌和 SHA-256 摘要，输出重定向到新建的私有交付文件。管理系统保管 `admin_key`，服务端策略文件只填写 `sha256`。管理令牌与上游 Admin JWT 相互独立。
+
+每个管理方独立配置 `actor`、`enabled`、有时区的 `expires_at`、`actions` 和所需的 `emails`、`accounts`、`subjects`、`connections`、`apps`、`users`、`independent_spaces`。以 OpenAPI 管理操作的 `summary` 作为动作名。按需列出资源和动作，示例仅包含 `workspace.resolve`。动作和独立空间需逐项列出。新取得的连接 ID 应纳入该管理方的连接范围。
+
+| 步骤 | 管理路径 | 核实结果 |
+|---|---|---|
+| 1 | `users/create` | 只在获准创建新用户时单独调用。已注册员工直接按邮箱办理。创建后回查个人空间和 owner，生成的登录口令不通过本接口返还 |
+| 2 | `workspaces/resolve`、`workspaces/ensure` | 两者只接收 `{"email":"employee@example.org"}`。核对唯一有效用户、个人空间、owner、管理员权限、平台目标。按范围办理空间 Key，托管、探测和绑定后读回 `CONNECTION_BOUND` 与 `connection_ref` |
+| 3 | `subjects/sync`、`subjects/enable` | 同步企业稳定主体并启用。后续 `subject_id` 对应该主体，`connection_id` 使用第 2 步返回的 `connection_ref` |
+| 4 | `models/configure`、`models/status` | 接收该员工的模型供应商 Key，回查四个默认用途。`CONFIGURED` 和 `confirmed_defaults=4` 仅说明配置回读通过 |
+| 5 | `billing/confirm` | 受信管理方核对外部账户及实际配置后登记外部凭据引用。可在业务 Key 激活前完成 |
+| 6 | `grants/preview`、`grants/publish` | 按主体、连接、库范围和读写能力发布授权。空间 Key 的签发范围与应用授权分别控制 |
+| 7 | `keys/issue`、`keys/acknowledge` | 仅首次签发返回业务 Key。收到后确认激活。重放签发不会再次返回明文。`keys/rotate` 轮换的是业务 Key |
+| 8 | `billing/usage` | 按主体和连接分页读取 WKG 使用记录。返回 `WKG_ACCESS_ONLY`，金额和实际模型消耗由 LLM 网关提供 |
+
+- **授权**　涉及原生管理操作时必须有匹配的本轮 H1 记录，含 `approved`、`live_read`、`run_id`、`candidate_ref`、`environment_ref`、`expires_at`、`base_url` 与 `actions`。`read` 只允许核验。首次发空间 Key 需 `provision` 及明确的 `issue_scope`，例如 `{"mode":"selected","kb_ids":["kb-a"]}`。`all` 须显式批准。`bind` 允许绑定。需要摄入能力另设 `allow_ingest=true`。模型写入、建用户、建独立空间、改成员需逐项授权对应的 `model.configure`、`user.create`、`space.create`、`member.add`、`member.role`、`member.remove`。
+- **个人空间和独立空间**　未找到个人空间时停止。`spaces/create` 建独立空间，管理员是初始 owner。成员管理只对策略列明的独立空间开放。禁止拿独立空间冒充个人空间。
+- **版本与失败**　主体、连接、授权和业务 Key 变更提交 `op_id`、`id`、`expected_version`，新建使用 0。响应丢失先用同一操作 ID 和相同内容核对。`PROVISION_UNKNOWN`、`RECONCILE_REQUIRED`、`CONFIRM_PENDING` 时先查上游和本地结果，不要更换操作 ID 盲目重发。`resources/status` 可查 `subject`、`connection`、`grant`、`key` 及当前管理方的 `operation`。部分不明结果仍需人工对账。
+- **员工模型**　`MODEL_BASE_URL` 和四个名称取自环境文件，`MODEL_API_KEY` 在员工路径忽略。请确认实际向量维度并填写 `MODEL_EMBEDDING_DIMENSION` 或由管理系统提供 `embedding_dimension`。模板中的 HTTP 地址沿用现有示例，实际传输可能暴露供应商 Key，投用前需确认受保护的链路和 WeKnora 原生地址限制。对话与视觉同名时以一条声明视觉支持的模型承载两个默认项。实际多模态能力需另验。
+- **计费**　管理方提供稳定主体、计费账户引用 `billing_ref`、分配引用 `allocation_ref` 和外部佐证引用 `evidence_ref`。WKG 只登记受信调用方提交的引用，不会读取外部账单核实真伪。旧空间已在外部核实且尚无网关管理的模型版本时，使用 `revision=0`。新配置从 1 开始。换 Key 需要新的 `op_id`、下一版本和新的 `allocation_ref`。检测到模型配置漂移时停止消费类操作，需处理后重新核实。网关不会为每次知识请求实时扫描远端模型配置，不会给已有库重建索引，也不会在 LLM 网关发起扣费。
+- **下游边界**　下游只拿业务 Key。不可提交管理令牌、原生 API Key、空间 ID、模型 Key 或计费身份。直接共享只读，范围不完整时 DEF-002 继续拒绝。写入重试应沿用同一 `Idempotency-Key`。网页策略缺证时保持关闭。
+
+### 模型下发示例
+
+管理系统从自己的密钥管理设施注入 `api_key`。以下字段为接口形状示例，尖括号占位不能作为真实输入。假设服务端已配置实际向量维度。
+
+```json
+{
+  "email": "employee@example.org",
+  "subject_id": "staff-001",
+  "billing_ref": "acct-001",
+  "allocation_ref": "alloc-001-v1",
+  "op_id": "model-001-v1",
+  "revision": 1,
+  "api_key": "<由上游管理系统注入>"
+}
+```
+
+`billing/confirm` 使用本次实际 `connection_id` 和 `connection_version`，同一 `subject_id`、`billing_ref`、`allocation_ref`、`revision` 以及独立 `evidence_ref`。端到端请求体、调用先后和断言可直接查看 `test_full_management_business_lifecycle`。
+
+## 4. 本次交付边界
+
+管理链路针对单个 `primary` 实例和员工个人空间。自动办理空间 Key 仅接受明确的 `tenant` 身份模式，未知、direct 及 signed 的新签发保持关闭。沿用已有连接的兼容读取逻辑。原生空间 Key 的自动轮换、多实例调度、跨主机 registry 同步、已有知识库迁移、LLM 账单抓取和直接扣款均未包含。模型拓扑从同名合用改成两条独立模型或反向切换，需要另行迁移。真实效果和发布条件见 [验证记录](VERIFICATION.md)。

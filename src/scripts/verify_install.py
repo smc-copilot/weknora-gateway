@@ -15,7 +15,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import httpx
-import psycopg
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
@@ -69,7 +68,7 @@ async def manual(url, token):
         async with streamable_http_client(url, http_client=client) as (r, w, _):
             async with ClientSession(r, w) as s:
                 info = await s.initialize()
-                assert info.serverInfo.version == "0.2.0"
+                assert info.serverInfo.version == "0.3.0rc1"
                 data = await s.call_tool("write_knowledge", {"title": "t", "content": "marker"})
                 assert data.structuredContent["code"] == "ACCEPTED"
                 status = await s.call_tool("get_document_status", {"knowledge_id": "d"})
@@ -149,6 +148,10 @@ def verify(folder, dsn):
         "--default",
         "a",
     )
+    run(
+        "-c",
+        "from wkg.infrastructure.billing import confirm; confirm('test',dict(connection_id='space-proof1',connection_version=1,subject_id='test',revision=0,billing_ref='local-fixture',allocation_ref='fixture-only',evidence_ref='synthetic-offline'))",
+    )
     ack = next(folder.glob("private/delivery/*.ack.json"))
     run("-m", "wkg.cli", "apply", stdin=ack.read_bytes())
     token_file = ack.with_name(ack.name.replace(".ack.json", ".json"))
@@ -185,8 +188,16 @@ def verify(folder, dsn):
             else:
                 raise RuntimeError("server not ready")
         run(ROOT / "scripts/smoke.py", "--endpoint", url + "/mcp", "--key-file", token_file)
-        asyncio.run(manual(url + "/mcp", json.loads(token_file.read_text())["business_key"]))
-        print("PASS installed wheel, TLS upstream fixture, MCP read/write and status")
+        token = json.loads(token_file.read_text())["business_key"]
+        with httpx.Client(trust_env=False, headers={"Authorization": "Bearer " + token}) as client:
+            bases = client.post(url + "/api/v1/knowledge/bases", json={})
+            assert bases.status_code == 200 and bases.json()["code"] == "OK", bases.status_code
+            admin = client.post(url + "/api/v1/admin/resources/status", json={})
+            assert admin.status_code == 401, admin.status_code
+        asyncio.run(manual(url + "/mcp", token))
+        print(
+            "PASS installed wheel, TLS upstream fixture, MCP read/write and status, REST read and admin isolation"
+        )
     finally:
         srv.terminate()
         srv.wait(timeout=10)

@@ -106,6 +106,7 @@ def protocol_stack(database, tmp_path):
     stub.socket = context.wrap_socket(stub.socket, server_side=True)
     threading.Thread(target=stub.serve_forever, daemon=True).start()
     registry = tmp_path / "registry.json"
+    registry.touch(mode=0o600, exist_ok=False)
     registry.write_text(
         json.dumps(
             {

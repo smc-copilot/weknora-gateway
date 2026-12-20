@@ -238,6 +238,10 @@ def seed(ref="A", write=True, shared=True):
     cmd("subject.sync", s, source="iam", kind="person", external_id=uid())
     cmd("subject.enable", s, 1)
     cmd("connection.bind", c, proof_ref=ref)
+    # Synthetic per-subject attribution for this isolated fixture only.
+    from wkg.infrastructure.billing import confirm
+    confirm("test", dict(connection_id=c,connection_version=1,subject_id=s,revision=0,
+          billing_ref="fixture-"+s,allocation_ref="fixture-"+c,evidence_ref="offline-test"))
     policy = dict(
         subject_id=s,
         connection_id=c,

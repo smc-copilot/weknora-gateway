@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "weknora-gateway"
-version = "0.2.0"
-description = "Independent phase-one MCP gateway for WeKnora"
+version = "0.3.0rc1"
+description = "WeKnora Gateway for MCP, business REST and resource administration"
 license-files = ["third_party/Dispatch-LICENSE"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -26,8 +26,9 @@ test = ["pytest==9.2.0","ruff==0.17.8"]
 [project.scripts]
 wkg = "wkg.cli:main"
 
-[tool.setuptools]
-packages = ["wkg"]
+[tool.setuptools.packages.find]
+include = ["wkg", "wkg.*"]
+namespaces = false
 [tool.setuptools.package-data]
 wkg = ["*.sql"]
 

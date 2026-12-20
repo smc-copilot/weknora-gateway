@@ -20,7 +20,7 @@ services:
     restart: unless-stopped
   gateway:
     build: .
-    image: weknora-gateway:0.2.0
+    image: weknora-gateway:0.3.0rc1
     user: "${WKG_UID:-10001}:${WKG_GID:-10001}"
     read_only: true
     cap_drop: ["ALL"]

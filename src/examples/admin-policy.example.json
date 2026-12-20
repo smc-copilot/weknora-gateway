@@ -1,0 +1,18 @@
+{
+  "clients": [
+    {
+      "actor": "workspace-operator",
+      "sha256": "",
+      "enabled": false,
+      "expires_at": "2000-01-01T00:00:00Z",
+      "actions": ["workspace.resolve"],
+      "emails": ["employee@example.org"],
+      "accounts": [],
+      "subjects": [],
+      "connections": [],
+      "apps": [],
+      "users": [],
+      "independent_spaces": []
+    }
+  ]
+}
