@@ -54,7 +54,31 @@ class Workspace:
             mapped = self.storage.load_mapping(mapping_file) if mapping_file else None
             if mapped and (mapped["user_id"] != user_id or mapped["tenant_id"] != tenant_id):
                 raise WorkspaceError("BINDING_CONFLICT", user_id=user_id, tenant_id=tenant_id)
-            registry = self.storage._load_registry(registry_file)
+            source = self.storage.resolve_registry_source(registry_file)
+            if source.state not in {"LOADED", "EMPTY"}:
+                return self.policy._result(
+                    approval,
+                    run_id,
+                    "WORKSPACE_RESOLVED",
+                    0,
+                    "PASS",
+                    user_id=user_id,
+                    tenant_id=tenant_id,
+                    space_verified=True,
+                    key_status="UNKNOWN",
+                    key_id=None,
+                    connection_ref=None,
+                    stage="VERIFY_IDENTITY",
+                    consistency="UNKNOWN",
+                    reason_codes=[
+                        {
+                            "UNSET": "REGISTRY_REQUIRED",
+                            "NOT_FOUND": "REGISTRY_NOT_FOUND",
+                            "UNREADABLE": "REGISTRY_UNREADABLE",
+                        }.get(source.state, "REGISTRY_REQUIRED")
+                    ],
+                )
+            registry = source.data
             ref, item = _managed_entry(registry, tenant_id, user_id)
             issuer_ok = cross_tenant is True
             managed_ids = {str(item.get("key_id"))} if item else set()
@@ -194,6 +218,8 @@ class Workspace:
                 connection_ref=None,
             )
             permit.recheck()
+            if "bind" not in (approval.get("actions") or []):
+                return body, 0
             if item.get("candidate"):
                 active = dict(item)
                 active.pop("candidate", None)
@@ -328,6 +354,16 @@ class Workspace:
             )
             return body, 1
         permit.recheck()
+        body.update(
+            code="KEY_STORED",
+            status="PASS",
+            key_status="KEY_STORED",
+            key_id=str(data["id"]),
+            connection_ref=None,
+            stage="SPACE_INIT",
+        )
+        if "bind" not in (approval.get("actions") or []):
+            return body, 0
         active = dict(candidate)
         active.pop("candidate", None)
         self.storage._merge_registry(registry_file, {proof_ref: active}, deletes=(candidate_ref,))
@@ -342,14 +378,6 @@ class Workspace:
                 "candidate_ref": proof_ref,
             },
             simulate=simulate,
-        )
-        body.update(
-            code="KEY_STORED",
-            status="PASS",
-            key_status="KEY_STORED",
-            key_id=str(data["id"]),
-            connection_ref=None,
-            stage="SPACE_INIT",
         )
         return self.bind_connection(
             body, approval, registry_file, proof_ref, tenant_id, transport, simulate

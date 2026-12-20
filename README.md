@@ -9,7 +9,7 @@
 | PyCharm 启动和断点 | [main.py](src/wkg/main.py) · [WKG Local](.run/WKG-Local.run.xml) · 见下方步骤 |
 | 生产进程 | [server.py](src/wkg/server.py) 导出 `wkg.server:app`，[bootstrap.py](src/wkg/bootstrap.py) 组装依赖 |
 | MCP 与业务 REST | [MCP](src/wkg/interfaces/mcp.py) · [8 个工具](src/wkg/interfaces/tools.py) · [业务 REST](src/wkg/interfaces/rest.py) · [共用的知识读写入口](src/wkg/application/knowledge.py) |
-| 管理 REST | [24 个操作](src/wkg/interfaces/admin.py) · [动作分派](src/wkg/application/management.py) · [邮箱开通与空间 Key](src/wkg/application/workspace.py) · [模型配置](src/wkg/application/models.py) |
+| 管理 REST | [25 个操作](src/wkg/interfaces/admin.py) · [动作分派](src/wkg/application/management.py) · [邮箱开通与空间 Key](src/wkg/application/workspace.py) · [模型配置](src/wkg/application/models.py) |
 | 领域和原生接口 | [领域规则](src/wkg/domain/) · [应用端口](src/wkg/application/ports.py) · [WeKnora](src/wkg/weknora/) |
 | 计费、审计和数据库 | [计费归属](src/wkg/infrastructure/billing.py) · [审计](src/wkg/infrastructure/audit.py) · [数据库](src/wkg/infrastructure/database.py) · [SQL](src/wkg/migrations/) |
 | 测试和验收 | [32 条 REST 契约](docs/rest-v1.openapi.json) · [协议与资源管理用例](tests/test_modules.py) · [验证范围和门禁](VERIFICATION.md) |

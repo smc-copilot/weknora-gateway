@@ -23,7 +23,7 @@
 
 - **登记**　受控命令 `wkg apply` 进入 [application/authorization.py](../src/wkg/application/authorization.py) 的 `apply`，由 [commands.py](../src/wkg/infrastructure/commands.py) 提交。沿用操作标识和版本检查。业务 Key 签发后为 pending，确认后生效，轮换确认时撤销旧 Key。
 - **解析**　[infrastructure/identity.py](../src/wkg/infrastructure/identity.py) 的 `resolve` 按摘要查 `business_keys → grants → subjects + connections`，检查启用、过期和运行开关。[registry.py](../src/wkg/infrastructure/registry.py) 的 `bound` 按 `proof_ref` 核对 registry、实例、空间和绑定摘要。
-- **资源管理**　首次开通的外部输入是已注册员工邮箱。[application/workspace.py](../src/wkg/application/workspace.py) 用 Admin JWT 分页查用户并核验个人空间，不走 `Native`。`wkg workspace-resolve` 只读；`wkg workspace-ensure-key` 在资源写许可下签发或复用专用 Key，写入私有 registry 并探测。有 `bind` 许可时再调用 `connection.bind` 并回读数据库，成功才返回 `CONNECTION_BOUND`。`connection_ref` 只填真实连接 ID。缺邮箱记 `WAIT_USER_EMAIL`。已有映射只做一致性核对。`resource-handoff` 不再作为首次开通路径。
+- **资源管理**　首次开通的外部输入是员工邮箱。[application/workspace.py](../src/wkg/application/workspace.py) 用 Admin JWT 分页查用户并核验个人空间，不走 `Native`。`wkg workspace-resolve` 只读；`wkg workspace-ensure-key` 在资源写许可下签发或复用专用 Key，写入私有候选并探测，缺 `bind` 时不得转正。`POST /api/v1/admin/workspaces/onboard` 以 `Idempotency-Key` 编排已注册接入或获准开户，成功回读后才返回 `CONNECTION_BOUND`。`wkg workspace-audit` 只读核对本机业务链与 registry。CLI 与 `WKG_REGISTRY` 共用 [registry_source.py](../src/wkg/infrastructure/registry_source.py)。`connection_ref` 只填真实连接 ID。缺邮箱记 `WAIT_USER_EMAIL`。`resource-handoff` 不再作为首次开通路径。
 - **隔离**　`stamp` 随授权投影和凭证版本变化，用于会话、游标和复核。`domain` 由主体、应用实例、授权、连接决定，用于附件和回执。换 Key 时不要直接用新 Key ID 划分回执，否则同一操作可能重复提交。
 - **出站**　仅 `Native._request` 注入空间 Key。tenant、direct、signed 模式来自受控配置，调用方不得指定用户、上游地址或空间。
 
@@ -69,6 +69,6 @@ Python 3.12、PostgreSQL 16、psycopg 3 显式 SQL。依赖与格式见 [pyproje
 
 ## A6 何时查原文
 
-- **需求差异**　按主体、对象、动作和范围查既有实现。原文按编号定位 [01 身份](../prd/PRD-WKG-01-v1.0.md) 的 REQ-IAM、[02 读取](../prd/PRD-WKG-02-v1.0.md) 的 REQ-READ、[03 写入](../prd/PRD-WKG-03-v1.0.md) 的 REQ-WRITE、[04 运营](../prd/PRD-WKG-04-v1.0.md) 的 REQ-OPS。只取目标 REQ 和相关验收项。
+- **需求差异**　按主体、对象、动作和范围查既有实现。原文按编号定位 [01 身份](../prd/PRD-WKG-01-v1.0.md) 的 REQ-IAM、[02 读取](../prd/PRD-WKG-02-v1.0.md) 的 REQ-READ、[03 写入](../prd/PRD-WKG-03-v1.0.md) 的 REQ-WRITE、[04 运营](../prd/PRD-WKG-04-v1.0.md) 的 REQ-OPS。空间 Key 托管一致性与新员工邮箱开通查 [PRD-WKG-RM-01](../prd/PRD-WKG-Workspace-Onboarding-v1.0.md) 的 REQ-A、REQ-B、REQ-X。只取目标 REQ 和相关验收项。
 - **改变边界**　查 [蓝图](BP-WKG-v2.2.md) 的资源管理、EXCL-001 与签发规则，以及已批准 [蓝图](BP-WKG-v2.1.md) 的其余 RULE、§15 工程规范或 §17 变更治理，还有 [工程决策修订](BP-WKG-v2.1.1.md) 对应 DEC。开发以现有模块落点为准，不按蓝图的建议目录另建分层。代码与要求不一致时指出差异，未决事项不自行放宽。配置的超级管理员可用 Admin JWT 签发指定用户的空间 Key。
 - **阶段和交付**　新计划查 [准入 §7.4](SB-WKG-v2.1.md)、[里程碑 §3](SB-WKG-v2.2.md) 与 [资源管理阶段基线](SB-WKG-v2.3.md)。一期连接与读写，并包含从注册邮箱开通连接。二期才引入独立平台资源 Key 和 Portal 管理 API。现有管理 REST 已提供离线测试，现场上线需独立确认。正式验收时 [gate.py](../scripts/gate.py) 离线核对 78 项证据，缺失必须失败，禁止填空结果。

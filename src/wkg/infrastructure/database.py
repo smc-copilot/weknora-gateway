@@ -21,10 +21,76 @@ def file_mode(path):
     return os.stat(path).st_mode
 
 
+def _windows_world_readable(path):
+    import ctypes
+    from ctypes import wintypes
+
+    advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    se_file_object = 1
+    dacl_security_information = 0x00000004
+    owner_security_information = 0x00000001
+    security_descriptor = ctypes.c_void_p()
+    dacl = ctypes.c_void_p()
+    status = advapi32.GetNamedSecurityInfoW(
+        str(path),
+        se_file_object,
+        dacl_security_information | owner_security_information,
+        None,
+        None,
+        ctypes.byref(dacl),
+        None,
+        ctypes.byref(security_descriptor),
+    )
+    if status != 0 or not dacl:
+        if security_descriptor:
+            kernel32.LocalFree(security_descriptor)
+        return True
+    class ACL_SIZE_INFORMATION(ctypes.Structure):
+        _fields_ = [
+            ("AceCount", wintypes.DWORD),
+            ("AclBytesInUse", wintypes.DWORD),
+            ("AclBytesFree", wintypes.DWORD),
+        ]
+
+    info = ACL_SIZE_INFORMATION()
+    if not advapi32.GetAclInformation(dacl, ctypes.byref(info), ctypes.sizeof(info), 2):
+        kernel32.LocalFree(security_descriptor)
+        return True
+    world = {
+        "S-1-1-0",
+        "S-1-5-11",
+        "S-1-5-32-545",
+    }
+    readable = False
+    for index in range(info.AceCount):
+        ace = ctypes.c_void_p()
+        if not advapi32.GetAce(dacl, index, ctypes.byref(ace)):
+            readable = True
+            break
+        header = ctypes.cast(ace, ctypes.POINTER(wintypes.BYTE))
+        ace_type = header[0]
+        mask = ctypes.cast(ace.value + 4, ctypes.POINTER(wintypes.DWORD)).contents.value
+        sid = ctypes.c_void_p(ace.value + 8)
+        sid_text = ctypes.c_wchar_p()
+        if not advapi32.ConvertSidToStringSidW(sid, ctypes.byref(sid_text)):
+            continue
+        try:
+            identity = sid_text.value
+        finally:
+            kernel32.LocalFree(sid_text)
+        if ace_type == 0 and identity in world and mask & 0x00000001:
+            readable = True
+            break
+    kernel32.LocalFree(security_descriptor)
+    return readable
+
+
 def assert_private(path):
-    if os.name != "posix":
+    if os.name == "posix":
+        check(file_mode(path) & 0o077 == 0, "PRIVATE_FILE")
         return
-    check(file_mode(path) & 0o077 == 0, "PRIVATE_FILE")
+    check(not _windows_world_readable(path), "PRIVATE_FILE")
 
 
 def database_url(value):

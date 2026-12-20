@@ -9,6 +9,7 @@ router = APIRouter(prefix="/api/v1/admin")
 ROUTES = {
     "/workspaces/resolve": "workspace.resolve",
     "/workspaces/ensure": "workspace.ensure",
+    "/workspaces/onboard": "workspace.onboard",
     "/users/create": "user.create",
     "/spaces/create": "space.create",
     "/members/add": "member.add",
@@ -44,6 +45,11 @@ def process(req, body, cancel, action):
         actor.require("actions", action)
         check(not cancel.is_set(), "CANCELLED")
         payload = json_input(req, body)
+        if action == "workspace.onboard":
+            keys = req.headers.getlist("idempotency-key")
+            check(len(keys) == 1, "IDEMPOTENCY_REQUIRED")
+            payload = {**payload, "_idempotency_key": keys[0]}
+            check(not req.url.query, "INVALID_INPUT")
         manager.record(actor, action, rid, "AUTHORIZED", "begin")
         data = manager.run(actor, action, payload)
         failed = data.get("status") in {"FAIL", "BLOCKED"}

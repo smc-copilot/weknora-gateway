@@ -37,3 +37,29 @@ def authenticate(value):
         return Actor(actor, row)
     except (ValueError, TypeError, KeyError, UnicodeError):
         raise Error("ADMIN_DISABLED") from None
+
+
+def onboarding_target(actor, email, approval_target):
+    if actor is None:
+        return None
+    rows = actor.policy.get("onboarding_targets") or []
+    if not isinstance(rows, list):
+        return None
+    matched = []
+    allowed = {"target_ref", "employee_ref", "email", "username", "create_if_missing"}
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != allowed:
+            continue
+        if row.get("email") != email:
+            continue
+        if approval_target and row.get("target_ref") != approval_target:
+            continue
+        username = str(row.get("username") or "").strip()
+        if not (2 <= len(username) <= 50):
+            continue
+        if not row.get("target_ref") or not row.get("employee_ref"):
+            continue
+        matched.append(row)
+    if len(matched) != 1:
+        return None
+    return matched[0]

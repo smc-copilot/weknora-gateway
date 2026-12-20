@@ -1,16 +1,14 @@
 import os
-from pathlib import Path
 from urllib.parse import urlsplit
 
-from wkg.domain.common import Error, check, clean_json, ident
-from wkg.infrastructure.database import assert_private, mac
+from wkg.domain.common import Error, check, ident
+from wkg.infrastructure.database import mac
 
 
 def registry(ref, path=None):
-    path = path or os.environ["WKG_REGISTRY"]
-    check(not Path(path).is_symlink(), "PRIVATE_FILE")
-    assert_private(path)
-    manifest = clean_json(Path(path).read_bytes())
+    from wkg.infrastructure.registry_source import load_registry_data
+
+    manifest = load_registry_data(path)
     item = manifest.get(ident(ref))
     check(isinstance(item, dict), "PROOF_MISSING")
     check(not item.get("candidate"), "PROOF_MISSING")

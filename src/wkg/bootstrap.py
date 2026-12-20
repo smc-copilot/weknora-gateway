@@ -25,6 +25,7 @@ from wkg.infrastructure import (
 from wkg.infrastructure import workspace as storage
 from wkg.infrastructure.audit import audit
 from wkg.infrastructure.database import db
+from wkg.infrastructure.onboard import onboard as onboard_workspace
 from wkg.weknora import credentials, instance
 from wkg.weknora.knowledge import Native
 
@@ -72,7 +73,11 @@ def runtime(action, transport=None):
         parsed = approval.preflight(path, run, approval_file, action=action).parsed
     except WorkspaceError as exc:
         raise Error(exc.code) from None
-    return Environment(run, path, approval_file, os.getenv("WKG_REGISTRY"), parsed, transport)
+    from wkg.infrastructure.registry_source import resolve_registry_source
+
+    source = resolve_registry_source(None)
+    registry = source.path if source.state in {"LOADED", "EMPTY"} else os.getenv("WKG_REGISTRY")
+    return Environment(run, path, approval_file, registry, parsed, transport)
 
 
 def create_management(environment=runtime):
@@ -86,6 +91,7 @@ def create_management(environment=runtime):
         instance,
         SimpleNamespace(apply=apply, probe=probe),
         billing,
+        onboard_workspace,
     )
 
 

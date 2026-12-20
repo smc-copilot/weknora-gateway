@@ -19,6 +19,7 @@ class Management:
     remote: object
     commands: object
     billing: object
+    onboard: object
 
     def run(self, actor, action, data):
         actor.require("actions", action)
@@ -49,6 +50,17 @@ class Management:
             return self.commands.apply(
                 {**data, "action": action}, actor.name, guard=partial(self.resources.guard, actor)
             )
+        if action == "workspace.onboard":
+            op = data.pop("_idempotency_key", None)
+            email = parse_email_input(data)
+            actor.require("emails", email)
+            actor.require("actions", "workspace.ensure")
+            rt = self.runtime("read")
+            check(rt.registry, "REGISTRY_REQUIRED")
+            result, code = self.onboard(self.workspace, actor, email, op, rt)
+            if code and result.get("status") == "PASS":
+                result["status"] = "BLOCKED"
+            return result
         if action in ("workspace.ensure", "workspace.resolve"):
             email = parse_email_input(data)
             actor.require("emails", email)

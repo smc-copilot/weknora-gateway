@@ -7,6 +7,7 @@ from wkg.domain.workspace import INSTANCE, PURPOSE, WorkspaceError
 from wkg.infrastructure.config import parse_env_file  # noqa:F401
 from wkg.infrastructure.database import db, mac, one
 from wkg.infrastructure.mapping import load_mapping  # noqa:F401
+from wkg.infrastructure.registry_source import resolve_registry_source
 
 
 class _FileLock:
@@ -49,16 +50,12 @@ class _FileLock:
 
 
 def _load_registry(path):
-    if not path or not Path(path).is_file():
+    source = resolve_registry_source(str(path) if path else None)
+    if source.state in {"LOADED", "EMPTY"}:
+        return dict(source.data)
+    if source.state in {"UNSET", "NOT_FOUND"}:
         return {}
-    from wkg.domain.common import check, clean_json
-    from wkg.infrastructure.database import assert_private
-
-    check(not Path(path).is_symlink(), "PRIVATE_FILE")
-    assert_private(path)
-    vault = clean_json(Path(path).read_bytes())
-    check(isinstance(vault, dict), "PROOF_MISSING")
-    return vault
+    raise Error("REGISTRY_UNREADABLE")
 
 
 def _write_private(path, payload):

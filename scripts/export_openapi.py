@@ -13,6 +13,7 @@ OUT = Path(__file__).resolve().parents[1] / "docs" / "rest-v1.openapi.json"
 REQUIRED = {
     "workspace.resolve": "email",
     "workspace.ensure": "email",
+    "workspace.onboard": "email",
     "user.create": "op_id username email",
     "space.create": "op_id name",
     "member.add": "op_id tenant_id user_id email role",
@@ -119,7 +120,7 @@ def document():
                     "default": {**response, "description": "请求未成功，结果不明时先对账"},
                 },
             }
-            if name in WRITES:
+            if name in WRITES or name == "workspace.onboard":
                 operation["parameters"] = [
                     {
                         "name": "Idempotency-Key",

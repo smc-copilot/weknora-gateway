@@ -12,7 +12,8 @@
       "connections": [],
       "apps": [],
       "users": [],
-      "independent_spaces": []
+      "independent_spaces": [],
+      "onboarding_targets": []
     }
   ]
 }

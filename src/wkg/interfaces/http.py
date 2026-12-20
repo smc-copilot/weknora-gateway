@@ -134,8 +134,9 @@ def response(request_id, data, failed=False):
     headers = {"Cache-Control": "no-store", "X-Request-Id": request_id}
     if status == 401:
         headers["WWW-Authenticate"] = "Bearer"
+    complete = data["complete"] if "complete" in data else (not failed)
     return JSONResponse(
-        {"code": code, "complete": not failed, **data, "request_id": request_id},
+        {"code": code, "complete": complete, **data, "request_id": request_id},
         status_code=status,
         headers=headers,
     )

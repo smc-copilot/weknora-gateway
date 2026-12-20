@@ -733,6 +733,77 @@
         }
       }
     },
+    "/api/v1/admin/workspaces/onboard": {
+      "post": {
+        "operationId": "workspace_onboard",
+        "summary": "workspace.onboard",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "format": "email"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "description": "检查 code、complete 及具体业务状态"
+          },
+          "413": {
+            "description": "请求体超过 2 MiB"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "description": "请求未成功，结果不明时先对账"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9._-]{1,128}$"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/admin/users/create": {
       "post": {
         "operationId": "user_create",

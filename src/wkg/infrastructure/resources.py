@@ -48,6 +48,33 @@ def reserve(actor, action, body):
         return None
 
 
+def reserve_parent(actor_name, op, fingerprint):
+    with db() as c:
+        live(c)
+        lock(c, "resource:" + op)
+        row = one(c, "SELECT * FROM resource_operations WHERE op=%s", op)
+        if row:
+            check(row["actor"] == actor_name, "SCOPE_DENIED")
+            check(row["fingerprint"] == fingerprint, "IDEMPOTENCY_CONFLICT")
+            if row["status"] == "DONE":
+                return {**row["result"], "replayed": True}
+            raise Error("IN_PROGRESS")
+        c.execute(
+            "INSERT INTO resource_operations(op,actor,fingerprint,status) VALUES(%s,%s,%s,'SENDING')",
+            (op, actor_name, fingerprint),
+        )
+        return None
+
+
+def finish_parent(actor_name, op, result):
+    with db() as c:
+        c.execute(
+            """UPDATE resource_operations SET status='DONE',result=%s,updated=now()
+                WHERE op=%s AND actor=%s""",
+            (Jsonb(result), op, actor_name),
+        )
+
+
 def finish(actor, action, body, result):
     op = body["op_id"]
     with db() as c:
@@ -154,11 +181,20 @@ def status(actor, d):
         elif kind == "operation":
             row = one(
                 c,
-                "SELECT op,status FROM resource_operations WHERE op=%s AND actor=%s",
+                "SELECT op,status,result FROM resource_operations WHERE op=%s AND actor=%s",
                 obj,
                 actor.name,
             )
-            keys = "op status"
+            check(row, "NOT_FOUND")
+            result = row.get("result") or {}
+            return dict(
+                op=row["op"],
+                status=row["status"],
+                code=result.get("code"),
+                stage=result.get("stage"),
+                next_action=result.get("next_action"),
+                connection_ref=result.get("connection_ref"),
+            )
         else:
             raise Error("INVALID_INPUT")
         check(row, "NOT_FOUND")

@@ -213,6 +213,9 @@ def upstream(monkeypatch, tmp_path, database):
                     verified_write_ids=["a"],
                     fetch_policy_verified=True,
                     url_hosts=["example.com"],
+                    purpose="gateway",
+                    user_id="u-" + k.lower(),
+                    key_id="kid-" + k.lower(),
                 )
                 for k in "AB"
             }

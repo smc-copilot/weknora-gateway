@@ -173,4 +173,7 @@ def _result(approval, run_id, code, http, status, **fields):
             knowledge_write_authorized=False,
         )
     )
+    for key in ("consistency", "reason_codes", "next_action"):
+        if key in fields:
+            body[key] = fields[key]
     return body, http

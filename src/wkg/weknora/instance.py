@@ -80,6 +80,7 @@ def check_instance(
             transport=transport,
             simulate=simulate,
             mapping_file=mapping_file or os.environ.get("WKG_MAPPING_FILE"),
+            registry_file=os.environ.get("WKG_REGISTRY"),
             _permit=permit,
         )
         if resolved_code:

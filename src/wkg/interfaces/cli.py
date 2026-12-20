@@ -65,6 +65,8 @@ def execute():
     command.add_argument("--simulate", action="store_true")
     command.add_argument("--mapping-file")
     command.add_argument("--registry-file", required=True)
+    command = commands.add_parser("workspace-audit")
+    command.add_argument("--registry-file")
     command = commands.add_parser("resource-handoff")
     command.add_argument("--env-file", required=True)
     command.add_argument("--run-id", required=True)
@@ -141,6 +143,21 @@ def execute():
         )
         if code:
             err = Error(body["code"], exit_code=code)
+            err.details["body"] = body
+            raise err
+        return body
+    if name == "workspace-audit":
+        from wkg.infrastructure.custody_audit import audit_workspace
+
+        try:
+            payload = clean_json(sys.stdin.buffer.read() or b"{}")
+        except (ValueError, TypeError):
+            raise Error("INPUT_INVALID", exit_code=1) from None
+        if not isinstance(payload, dict):
+            raise Error("INPUT_INVALID", exit_code=1)
+        body, code = audit_workspace(payload, registry_file=a.registry_file)
+        if code:
+            err = Error(body.get("code") or "INPUT_INVALID", exit_code=code)
             err.details["body"] = body
             raise err
         return body

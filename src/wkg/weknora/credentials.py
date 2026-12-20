@@ -71,6 +71,15 @@ def _identity_mode(client, token, tenant_id):
 def _probe_key(parsed, token_value, transport, simulate, tenant_id):
     probe = _client(parsed, transport, simulate=simulate)
     try:
+        me = probe.get("auth/me", headers={"X-API-Key": token_value})
+        identity = me.json() if me.content else {}
+        tenant = ((identity.get("data") or {}).get("tenant") or {}).get("id")
+        if (
+            me.status_code != 200
+            or identity.get("success") is not True
+            or str(tenant) != str(tenant_id)
+        ):
+            return False
         listed = probe.get("knowledge-bases", headers={"X-API-Key": token_value})
         payload = listed.json() if listed.content else {}
         data = payload.get("data")
@@ -88,7 +97,7 @@ def _probe_key(parsed, token_value, transport, simulate, tenant_id):
             ):
                 return False
         return True
-    except (httpx.HTTPError, ValueError):
+    except (httpx.HTTPError, ValueError, TypeError, AttributeError):
         return False
     finally:
         probe.close()
@@ -143,6 +152,16 @@ def resolve(parsed, transport, simulate, email):
         keys = _list_keys(client, token, tenant)
     _platform_check(parsed, tenant, transport, simulate)
     return user, tenant, cross, keys
+
+
+def create_employee(parsed, transport, simulate, username, email):
+    from .users import create_user
+
+    with _client(parsed, transport, simulate) as client:
+        token, admin, cross = _admin_session(client, parsed)
+        created = create_user(client, token, {"username": username, "email": email})
+        _verify_space(client, token, created["tenant_id"], created["user_id"], admin, cross)
+        return created
 
 
 def inspect_keys(parsed, transport, simulate, tenant):

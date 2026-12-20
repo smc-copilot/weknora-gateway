@@ -76,6 +76,21 @@ class Directory(httpx.BaseTransport):
                         },
                     },
                 )
+            api_key = request.headers.get("x-api-key")
+            if api_key and api_key != "platform-sim":
+                if self.opts.get("probe_me_fail"):
+                    return httpx.Response(200, json={"success": False})
+                tenant = self.opts.get("probe_tenant")
+                if tenant is None and str(api_key).startswith("mock-"):
+                    tenant = str(api_key).split("-", 1)[1]
+                if tenant is None:
+                    users = self.opts.get("users") or [{"tenant_id": 701}]
+                    tenant = users[0].get("tenant_id", 701)
+                if request.headers.get("x-tenant-id"):
+                    return httpx.Response(403, json={"success": False})
+                return httpx.Response(
+                    200, json={"success": True, "data": {"tenant": {"id": int(tenant)}}}
+                )
             tenant = request.headers.get("x-tenant-id") or "1"
             if self.opts.get("platform_mismatch"):
                 tenant = "9"
@@ -246,9 +261,18 @@ def test_resolve_without_mapping_or_registry(tmp_path):
     assert body["user_id"] == "u1"
     assert body["tenant_id"] == "701"
     assert body["space_verified"] is True
-    assert body["key_status"] == "WAIT_PROVISION_APPROVAL"
+    assert body["key_status"] == "UNKNOWN"
+    assert body["consistency"] == "UNKNOWN"
+    assert "REGISTRY_NOT_FOUND" in body["reason_codes"]
     assert "operation_id" in body
     assert body["knowledge_write_authorized"] is False
+    empty = tmp_path / "registry.json"
+    empty.write_text("{}", encoding="utf-8")
+    if os.name == "posix":
+        empty.chmod(0o600)
+    body, code = _resolve(tmp_path, transport=Directory())
+    assert code == 0
+    assert body["key_status"] == "WAIT_PROVISION_APPROVAL"
     assert transport.tenant_posts == 0 and transport.user_posts == 0 and transport.key_posts == 0
     default_space = [
         call for call in transport.calls if call[1].endswith("/tenants/current") and call[3] == {}
@@ -697,6 +721,55 @@ def test_selected_scope_posts_exact_ids(tmp_path):
     assert transport.last_issue["capabilities"] == ["retrieve"]
 
 
+def test_probe_requires_space_auth_me_before_directory(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    transport = Directory(probe_me_fail=True)
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=tmp_path / "registry.json",
+    )
+    assert code == 1 and body["code"] == "WAIT_SECRET_BINDING"
+    me_calls = [
+        call
+        for call in transport.calls
+        if call[1].endswith("/auth/me") and call[2].get("x-api-key") == "space-secret"
+    ]
+    kb_after_failed_me = [
+        call
+        for call in transport.calls
+        if call[1].endswith("/knowledge-bases") and call[2].get("x-api-key") == "space-secret"
+    ]
+    assert me_calls
+    assert kb_after_failed_me == []
+
+
+def test_ensure_without_bind_keeps_candidate(tmp_path, database, monkeypatch):
+    env = _write_env(tmp_path / "ops.env")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    transport = Directory()
+    registry = tmp_path / "registry.json"
+    _bind_env(monkeypatch, registry, transport)
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=registry,
+    )
+    assert code == 0 and body["code"] == "KEY_STORED"
+    stored = json.loads(registry.read_text(encoding="utf-8"))
+    assert stored
+    assert all(item.get("candidate") is True for item in stored.values())
+
+
 def test_probe_business_failure_does_not_bind(tmp_path):
     env = _write_env(tmp_path / "ops.env")
     approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
@@ -779,6 +852,7 @@ def test_peer_unknown_does_not_block_other_employee(tmp_path):
     second = Directory(
         users=users,
         members=[{"user_id": "u2", "status": "active", "role": "owner"}],
+        probe_tenant=802,
     )
     body, code = ensure_workspace_key(
         env,
@@ -831,8 +905,9 @@ def test_two_processes_issue_once(tmp_path):
     results = [queue.get(timeout=5) for _ in range(2)]
     assert sum(item[2] for item in results) == 1
     stored = json.loads(Path(registry).read_text(encoding="utf-8"))
-    active = [item for item in stored.values() if isinstance(item, dict) and not item.get("candidate")]
-    assert len(active) == 1
+    held = [item for item in stored.values() if isinstance(item, dict) and item.get("api_key")]
+    assert len(held) == 1
+    assert held[0].get("candidate") is True
 
 
 def test_f3_probe_retry_does_not_reissue(tmp_path):
@@ -995,6 +1070,7 @@ def test_f1_two_employees_keep_both_registry_entries(tmp_path):
         transport=Directory(
             users=users,
             members=[{"user_id": "u2", "status": "active", "role": "owner"}],
+            probe_tenant=802,
         ),
         simulate=True, registry_file=registry,
     )

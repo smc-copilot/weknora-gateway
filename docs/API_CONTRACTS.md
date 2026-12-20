@@ -53,6 +53,10 @@
 
 `result.content` 同时提供文本形式。客户端不得把 HTTP 200、空列表或 ACCEPTED 单独当作已查全、写后已可检索的证据。写调用遇到断连或审计异常也要先核对回执。
 
+## C5 管理开通与核查
+
+管理 REST 仍使用独立管理 Key。`POST /api/v1/admin/workspaces/resolve` 与 `ensure` 正文只收 `email`，不会开户。`POST /api/v1/admin/workspaces/onboard` 正文只收 `email`，必须带单一 `Idempotency-Key`。开户用户名只来自管理策略 `onboarding_targets`。`complete` 仅在 `CONNECTION_BOUND` 时为 true。`POST /api/v1/admin/resources/status` 的 `kind=operation` 可按原操作号回读父操作，查询不触发续办。`wkg workspace-audit` 从标准输入读取非秘密 `business_key_id`，只做本地只读核查。
+
 ## C4 上游 REST 对照
 
 [weknora/knowledge.py](../src/wkg/weknora/knowledge.py) 构造目录、文档、分块、文本与网页请求。[weknora/knowledge.py](../src/wkg/weknora/knowledge.py) 补充检索和文件上传并统一出站。以下路径相对配置的 HTTPS 基址 `/api/v1`，不含授权复核引起的额外查询。

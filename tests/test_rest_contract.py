@@ -10,7 +10,7 @@ from scripts.export_openapi import OUT, admin, business, document
 def test_openapi_matches_routes():
     doc = json.loads(OUT.read_text(encoding="utf-8"))
     assert doc == document()
-    assert len(doc["paths"]) == 32
+    assert len(doc["paths"]) == 33
     for module, scheme in [(admin, "AdminKey"), (business, "BusinessKey")]:
         for route in module.router.routes:
             assert route.methods == {"POST"}

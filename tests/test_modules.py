@@ -67,7 +67,7 @@ def test_layer_imports():
                         assert not name.startswith("wkg.interfaces.mcp"), f
             assert '.execute("SELECT ' not in f.read_text(encoding="utf-8")
     assert set(BUSINESS.values()) == set(TOOLS)
-    assert len(ROUTES) == len(set(ROUTES.values())) == 24
+    assert len(ROUTES) == len(set(ROUTES.values())) == 25
 
 
 def auth(token):
