@@ -7,8 +7,9 @@ import secrets
 from datetime import datetime
 from pathlib import Path
 
-from wkg.core import Error, assert_private, check, clean_json, ident, now
-from wkg.domain.management import Actor
+from wkg.domain.common import Error, check, clean_json, ident, now
+from wkg.domain.grants import Actor
+from wkg.infrastructure.database import assert_private
 
 
 def generate():

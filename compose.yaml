@@ -1,0 +1,54 @@
+name: weknora-gateway
+services:
+  db:
+    image: postgres:16-bookworm
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: gateway
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_admin
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/01-database.sh:/docker-entrypoint-initdb.d/01-database.sh:ro
+    secrets:
+      - pg_admin
+      - pg_app
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d gateway"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  gateway:
+    build: .
+    image: weknora-gateway:0.3.0rc3
+    user: "${WKG_UID:-10001}:${WKG_GID:-10001}"
+    read_only: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:mode=1777,size=32m"]
+    environment:
+      WKG_DATABASE_URL_FILE: /config/dsn
+      WKG_MASTER_KEY_FILE: /config/master
+      WKG_REGISTRY: /config/registry.json
+      WKG_ACTOR: ${WKG_ACTOR:-local-operator}
+      WKG_ORIGINS: ${WKG_ORIGINS:-}
+      WKG_CA_FILE: ${WKG_CA_FILE:-}
+    ports: ["127.0.0.1:${WKG_PORT:-8765}:8080"]
+    volumes:
+      - ./private/app:/config:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+volumes:
+  pgdata:
+secrets:
+  pg_admin:
+    file: ./private/db/admin
+  pg_app:
+    file: ./private/db/app

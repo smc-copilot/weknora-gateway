@@ -2,11 +2,11 @@ import json
 import os
 from pathlib import Path
 
-from wkg.admin import apply, probe
-from wkg.core import Error, db, mac, one, uid
+from wkg.domain.common import Error, uid
 from wkg.domain.workspace import INSTANCE, PURPOSE, WorkspaceError
-from wkg.mapping import load_mapping  # noqa:F401
-from wkg.opsenv import parse_env_file  # noqa:F401
+from wkg.infrastructure.config import parse_env_file  # noqa:F401
+from wkg.infrastructure.database import db, mac, one
+from wkg.infrastructure.mapping import load_mapping  # noqa:F401
 
 
 class _FileLock:
@@ -51,7 +51,8 @@ class _FileLock:
 def _load_registry(path):
     if not path or not Path(path).is_file():
         return {}
-    from wkg.core import assert_private, check, clean_json
+    from wkg.domain.common import check, clean_json
+    from wkg.infrastructure.database import assert_private
 
     check(not Path(path).is_symlink(), "PRIVATE_FILE")
     assert_private(path)
@@ -134,7 +135,7 @@ def _save_op(registry_file, tenant_id, user_id, record, simulate=False):
     )
     if _db_available():
         with db() as c:
-            from wkg.core import lock
+            from wkg.infrastructure.database import lock
 
             lock(c, f"workspace:{INSTANCE}:{user_id}:{tenant_id}:{PURPOSE}")
             current = one(
@@ -222,7 +223,9 @@ def _runtime(registry_file, transport, simulate):
     return {"registry_file": str(registry_file), "transport": transport, "simulate": simulate}
 
 
-def _bind_connection(body, approval, registry_file, proof_ref, tenant_id, transport, simulate):
+def _bind_connection(
+    body, approval, registry_file, proof_ref, tenant_id, transport, simulate, *, apply, probe
+):
     actions = approval.get("actions") or []
     body["connection_ref"] = None
     if "bind" not in actions:

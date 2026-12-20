@@ -2,8 +2,10 @@
 
 from contextlib import contextmanager
 
-from wkg.core import audit, check, db, live, lock, one
+from wkg.domain.common import check
 from wkg.domain.contract import WRITES
+from wkg.infrastructure.audit import audit
+from wkg.infrastructure.database import db, live, lock, one
 
 
 def scope(instance, space):

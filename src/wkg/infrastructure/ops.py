@@ -2,7 +2,9 @@
 
 from datetime import datetime
 
-from wkg.core import audit, check, db, lock, mac, one, schema, verify_chain
+from wkg.domain.common import check
+from wkg.infrastructure.audit import audit, verify_chain
+from wkg.infrastructure.database import db, lock, mac, one, schema
 
 
 def gate(mode, actor, checkpoint=None):

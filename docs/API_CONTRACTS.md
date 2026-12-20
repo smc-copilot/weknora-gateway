@@ -1,13 +1,13 @@
 # WeKnora Gateway 接口速查
 
-> 0.3.0rc1 增加独立的[业务与管理 REST 契约](../src/docs/rest-v1.openapi.json)。业务 REST 与 MCP 共用授权和计费归属检查。新接入步骤见[交付入口](../README.md)。下文保留原版本说明。
+> 当前代码为 RC3。模块位置见[源码导读](../README.md)，REST 接口见[OpenAPI](rest-v1.openapi.json)。业务 REST 与 MCP 共用授权、计费归属和审计。
 
 
-仅在改客户端、工具或上游适配时查对应小节。依据 [a31d7a3](https://github.com/smc-copilot/weknora-gateway/tree/a31d7a35190a7f788c54e089132ef4d3f626b0b6) 网关源码。下表 REST 路径表示网关发出的请求，部署版本的兼容性需要真实联调确认。
+涉及协议时核对网关契约和标准客户端用例。
 
 ## C1 会话
 
-实现见 [server.py](../src/wkg/server.py)。每次请求携带 `Authorization: Bearer <网关业务Key>`。不传查询串、空间 ID、外部用户头、平台 Key 或上游 Key。
+实现见 [interfaces/mcp.py](../src/wkg/interfaces/mcp.py)。每次请求携带 `Authorization: Bearer <网关业务Key>`。不传查询串、空间 ID、外部用户头、平台 Key 或上游 Key。
 
 1. `POST /mcp`，`Content-Type: application/json`，`Accept: application/json, text/event-stream`。请求体为单个 JSON-RPC 2.0 对象，最多 2 MiB。
 2. 首次 `initialize` 不带会话 ID，传 `protocolVersion`、`clientInfo`、`capabilities`。支持 `2025-11-25`、`2025-06-18`。后续携带响应头中的 `Mcp-Session-Id` 和协商得到的 `MCP-Protocol-Version`。
@@ -15,7 +15,7 @@
 
 ## C2 八个工具
 
-[tools.py](../src/wkg/tools.py) 定义输入，未知参数拒绝。字段约束查 [tools.json](../src/docs/tools.json)。`wkg tools` 输出全部定义，`tools/list` 按身份过滤。只读可见 5 项，可写增加文本与附件两项，另满足网页策略才显示第 8 项。
+[interfaces/tools.py](../src/wkg/interfaces/tools.py) 定义输入，未知参数拒绝。字段约束查 [tools.json](tools.json)。`wkg tools` 输出全部定义，`tools/list` 按身份过滤。只读可见 5 项，可写增加文本与附件两项，另满足网页策略才显示第 8 项。
 
 | 工具 | 必填 | 可选 | 业务结果 |
 |---|---|---|---|
@@ -55,7 +55,7 @@
 
 ## C4 上游 REST 对照
 
-[dispatch.py](../src/wkg/dispatch.py) 构造目录、文档、分块、文本与网页请求。[native.py](../src/wkg/native.py) 补充检索和文件上传并统一出站。以下路径相对配置的 HTTPS 基址 `/api/v1`，不含授权复核引起的额外查询。
+[weknora/knowledge.py](../src/wkg/weknora/knowledge.py) 构造目录、文档、分块、文本与网页请求。[weknora/knowledge.py](../src/wkg/weknora/knowledge.py) 补充检索和文件上传并统一出站。以下路径相对配置的 HTTPS 基址 `/api/v1`，不含授权复核引起的额外查询。
 
 | 用途 | 请求 | 关键差异 |
 |---|---|---|
@@ -66,4 +66,4 @@
 | 分块 | GET `/chunks/{doc}` | 校验文档及库归属 |
 | 新增 | POST `/knowledge-bases/{kb}/knowledge/{kind}` | kind 为 manual、file 或 url，文件走 multipart |
 
-读取要求 HTTP 200，新增接受 2xx。两者均须 JSON 对象、`success=true` 且存在 data，再检查业务字段。改契约时核对 [调用示例](../src/examples/clients.md)、工具定义和受影响客户端，保留原缺省语义。
+读取要求 HTTP 200，新增接受 2xx。两者均须 JSON 对象、`success=true` 且存在 data，再检查业务字段。改契约时核对 [调用示例](../examples/clients.md)、工具定义和受影响客户端，保留原缺省语义。

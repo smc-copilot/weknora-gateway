@@ -1,0 +1,12 @@
+# Keep digests of source, SQL, frozen inputs and release contracts stable on Windows.
+*.py text eol=lf
+*.sql text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.lock text eol=lf
+*.sh text eol=lf
+*.yaml text eol=lf
+*.xml text eol=lf
+*.zip binary
+*.whl binary

@@ -1,8 +1,11 @@
 """Scoped resource projections and durable operation reservations."""
 
-from wkg.core import Error, Jsonb, audit, check, db, ident, live, lock, mac, one
-from wkg.domain.grants import effective, scope_spec
-from wkg.domain.management import fields
+from psycopg.types.json import Jsonb
+
+from wkg.domain.common import Error, check, ident
+from wkg.domain.grants import effective, fields, scope_spec
+from wkg.infrastructure.audit import audit
+from wkg.infrastructure.database import db, live, lock, mac, one
 
 from . import billing
 from .commands import active

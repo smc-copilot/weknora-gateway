@@ -2,7 +2,8 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from wkg.core import Error, assert_private, check, clean_json, ident, mac
+from wkg.domain.common import Error, check, clean_json, ident
+from wkg.infrastructure.database import assert_private, mac
 
 
 def registry(ref, path=None):
@@ -51,7 +52,7 @@ def confirmed_base_url(item):
     current = item["base_url"].rstrip("/")
     if not confirmed:
         return current
-    from wkg.opsenv import ConfigError, normalize_base_url
+    from wkg.infrastructure.config import ConfigError, normalize_base_url
 
     try:
         left = normalize_base_url(confirmed)

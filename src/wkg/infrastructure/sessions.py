@@ -1,7 +1,11 @@
 import time
 
-from wkg.auth import recheck, resolve
-from wkg.core import audit, check, db, live, mac, one, seal, uid, unseal  # noqa: F401
+from wkg.domain.common import check, uid
+from wkg.infrastructure.audit import audit
+from wkg.infrastructure.database import db, live, mac, one
+from wkg.infrastructure.database import seal as seal
+from wkg.infrastructure.database import unseal as unseal
+from wkg.infrastructure.identity import recheck, resolve
 
 
 def authenticate(token):

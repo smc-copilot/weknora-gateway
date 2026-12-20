@@ -1,9 +1,11 @@
 import psycopg
 
-from wkg.auth import recheck, resolve
-from wkg.core import Error, audit, check, db, lock, mac, one, uid
+from wkg.domain.common import Error, check, uid
 from wkg.domain.knowledge import choose
-from wkg.files import checked_url, consume  # noqa: F401
+from wkg.infrastructure.audit import audit
+from wkg.infrastructure.database import db, lock, mac, one
+from wkg.infrastructure.files import checked_url, consume  # noqa: F401
+from wkg.infrastructure.identity import recheck, resolve
 
 
 def _clear_rejected(c, ref, domain):
@@ -153,15 +155,3 @@ def update(p, row, mode, op, doc, actor, evidence):
             evidence=evidence if mode in ("accept", "not-sent") else None,
         )
     return {k: row[k] for k in ("op", "state", "doc", "target", "verified", "version")}
-
-
-def write(api, p, name, args, op):
-    from wkg.bootstrap.services import knowledge
-
-    return knowledge.write(api, p, name, args, op)
-
-
-def inspect_receipt(*args, **kwargs):
-    from wkg.bootstrap.services import knowledge
-
-    return knowledge.inspect(*args, **kwargs)

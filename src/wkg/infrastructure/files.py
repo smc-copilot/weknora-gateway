@@ -7,8 +7,10 @@ from urllib.parse import urlsplit, urlunsplit
 
 from defusedxml.ElementTree import fromstring
 
-from wkg.auth import resolve
-from wkg.core import Error, audit, check, crypt, db, ident, one, sha, uid
+from wkg.domain.common import Error, check, ident, uid
+from wkg.infrastructure.audit import audit
+from wkg.infrastructure.database import crypt, db, one, sha
+from wkg.infrastructure.identity import resolve
 
 LIMIT = 20 * 1024**2
 

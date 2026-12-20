@@ -4,11 +4,14 @@ import os
 from contextlib import contextmanager
 
 from dotenv import dotenv_values
+from psycopg.types.json import Jsonb
 
-from wkg.core import Jsonb, audit, check, db, live, lock, mac, one, uid
+from wkg.domain.common import check, uid
+from wkg.infrastructure.audit import audit
+from wkg.infrastructure.database import db, live, lock, mac, one
 
 from .billing import check_assignment, latest, scope
-from .opsenv import _check_file, _reject_duplicate_and_ambiguous
+from .config import _check_file, _reject_duplicate_and_ambiguous
 
 
 def template(path):

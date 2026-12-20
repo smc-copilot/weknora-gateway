@@ -1,17 +1,17 @@
 # WeKnora Gateway 开发入口
 
-> 0.3.0rc2 代码的模块映射、计费归属与升级路径见[交付入口](README.md)。新增 REST 请求参数见[业务和管理接口](src/docs/rest-v1.openapi.json)。
+> 0.3.0rc3 代码的模块映射、计费归属与升级路径见[交付入口](README.md)。新增 REST 请求参数见[业务和管理接口](docs/rest-v1.openapi.json)。
 
 
-在 `src/wkg/` 增量开发。先看任务和已有改动，保留用户工作。问题已定位时直接读相关函数和用例。需要背景时从下表选一行，按二级标题截取，信息够用即停。无需通读蓝图、阶段基线、PRD 或历史计划。
+在仓库根运行测试、构建和脚本。开发调试使用 src/wkg/main.py，服务导出 wkg.server:app。只在 src/wkg/ 下按层改动应用代码。先看任务和已有改动，保留用户工作。问题已定位时直接读相关函数和用例。需要背景时从下表选一行，按二级标题截取，信息够用即停。无需通读蓝图、阶段基线、PRD 或历史计划。
 
 | 任务 | [架构](docs/ARCHITECTURE.md) | 首查模块 |
 |---|---|---|
-| 接入、会话、工具 | A1 | server、tools、context |
-| 用户、Key、授权、连接 | A2 | admin、auth、native、instance、resource |
-| 共享、检索、列表、正文 | A3 | native.catalog、read |
-| 新增、附件、网页、回执、状态 | A4 | write、files、read.read_doc |
-| 数据库、配置、审计、恢复 | A5 | core、ops、cli |
+| 接入、会话、工具 | A1 | server、interfaces/mcp、interfaces/tools、application/knowledge |
+| 用户、Key、授权、连接 | A2 | interfaces/admin、application/workspace、weknora/credentials、infrastructure/identity |
+| 共享、检索、列表、正文 | A3 | application/read、weknora/knowledge |
+| 新增、附件、网页、回执、状态 | A4 | application/write、infrastructure/files、application/read |
+| 数据库、配置、审计、恢复 | A5 | infrastructure/database、infrastructure/audit、interfaces/cli |
 | 新需求、进度、交付 | A6 | 只查对应条目 |
 
 改字段、错误码或上游请求，按工具名查 [接口](docs/API_CONTRACTS.md)。需求有疑义时，按 A6 找到对应 PRD，从目标 REQ 读到下一个二级标题。资源管理冲突条款先看 `prd/WKG-PH01-Cursor-Correction-v1.2.md`。一期上线与验收冲突条款先看 `prd/PRD-WKG-PH01-Production-Release-v2.0.md` 附录 A。

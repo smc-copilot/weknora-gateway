@@ -8,14 +8,14 @@ stage_baseline_ref: "SB-WKG@2.2"
 review_refs: ["BP-WKG@2.2", "SB-WKG@2.3", "WKG-PH01-Cursor-Correction-v1.2", "PRD-WKG-PH01-REL@2.0"]
 version: "2.2"
 status: "OPEN"
-updated_at: "2026-12-19"
+updated_at: "2026-12-20"
 supersedes: "DI-WKG@2.1-r02"
 owner: "网关交付负责人"
 ---
 
 # WeKnora 网关｜交付索引 · V2.2
 
-> 2026-12-20 · RC2 修正 H1、只读重放和清单迁移版本，待独立核准当前规则与正式原件。真实联调、生产发布及 HO-001 均未执行。详见[本次验证记录](../VERIFICATION.md)。以下保留历史状态。
+> 2026-12-20 · RC3 基于 80b0b00 调整目录、打包和本地调试入口。数据库 005、98 条判据不变。离线进度见[验证入口](../VERIFICATION.md)。真实连接和正式放行仍待核准。以下保留历史台账。
 
 
 **D0 v0.1.0 → D1 v0.2.0 本地集成验证**　｜　[蓝图修订](BP-WKG-v2.1.1.md) · [阶段基线](SB-WKG-v2.2.md) · 资源管理 [BP-WKG@2.2](BP-WKG-v2.2.md) / [SB-WKG@2.3](SB-WKG-v2.3.md)，计划准入已批准
@@ -28,8 +28,8 @@ owner: "网关交付负责人"
 |---|---|
 | 源码 | `src/`，`wkg` 0.2.0，整合 #1～#5 并补充拒绝上传清理失败重试、权限与版本验证。远端合并和标签待核实 |
 | 远端提交 | 仓库 `smc-copilot/weknora-gateway`，分支 `master`，D0 SHA `546f770eedb3521044b7101b3ab12187c8248669`。证据来源是该提交的 Git 记录。D0 构建摘要未绑定 |
-| 上游复用 | Dispatch `a898bcbd553c03f1db96652c59b531090c7180c7`，见 `src/third_party/Dispatch-source.sha256` |
-| 记录中的自动化 | `src/docs/validation.txt`：45 通过，安装探测通过。D0 历史记录，D1 结果见第 3 节 |
+| 上游复用 | Dispatch `a898bcbd553c03f1db96652c59b531090c7180c7`，见 `third_party/Dispatch-source.sha256` |
+| 记录中的自动化 | `docs/validation.txt`：45 通过，安装探测通过。D0 历史记录，D1 结果见第 3 节 |
 | 正式验收 | 78 条定义均无 `result.json`。`scripts/gate.py` 应为 FAIL、退出码 1 |
 | 发布 | 未签收。Release Gate 失败 |
 
@@ -59,7 +59,7 @@ PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已�
 | 检查 | 结果 | 日期与范围 |
 |---|---|---|
 | 包内文件摘要 | 评估记录为 53 项一致 | 2026-12-18，评估方复测。本索引未重新计算 |
-| 原自动化 | 45 项通过 | 见 `src/docs/validation.txt`。环境为 Python 3.12.16、PostgreSQL 16.2、模拟上游 |
+| 原自动化 | 45 项通过 | 见 `docs/validation.txt`。环境为 Python 3.12.16、PostgreSQL 16.2、模拟上游 |
 | D0 行为观察 | 1 项执行完成 | 共享上传拒绝且 POST 为 0；清理后密文仍在；共享目录超时下的四条可用性结果。见缺陷单 |
 | 正式 A | 78 项缺失 | gate FAIL，退出码 1 |
 | D1 本地集成 | 54 通过，2 条依赖弃用警告 | Python 3.12.16、PostgreSQL 16.2、Linux、模拟上游。Ruff 通过 |

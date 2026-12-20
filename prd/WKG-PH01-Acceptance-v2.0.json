@@ -3,7 +3,7 @@
   "contract_ref": "PRD-WKG-PH01-REL@2.0",
   "status": "CANDIDATE_REVIEW",
   "approval_ref": null,
-  "revision": "0.3.0rc2",
+  "revision": "0.3.0rc3",
   "purpose": "expected_rules_only",
   "source_commit": "3e43bb10112c5b73e8a5bd669fa854195fcbc064",
   "source_repo": "smc-copilot/weknora-gateway",
@@ -27,23 +27,23 @@
   "named_downstream_required": false,
   "migration_sequence": [
     {
-      "path": "wkg/001.sql",
+      "path": "src/wkg/migrations/001.sql",
       "sha256": "6d8f880283ea35ef83b93f176e154d9aa389130d5be07efc4062ff0b55fea754"
     },
     {
-      "path": "wkg/002.sql",
+      "path": "src/wkg/migrations/002.sql",
       "sha256": "714c016c759dd378594770f1e79e4ad2edf1ba26ded627cc7e5f7339197cbf2d"
     },
     {
-      "path": "wkg/003.sql",
+      "path": "src/wkg/migrations/003.sql",
       "sha256": "f49760460dcb30b091480f52be3622d7221987509e1ceccaebf08f241dde4856"
     },
     {
-      "path": "wkg/004.sql",
+      "path": "src/wkg/migrations/004.sql",
       "sha256": "fa87bdb183d1f53032ac9ef6da5876fed4bf5c8cc78b581ee81fd3de449262df"
     },
     {
-      "path": "wkg/005.sql",
+      "path": "src/wkg/migrations/005.sql",
       "sha256": "c473b91c53950e6cd8a5e26a1334f82015d12bc6753548f6b46dd82da3fd8b73"
     }
   ],

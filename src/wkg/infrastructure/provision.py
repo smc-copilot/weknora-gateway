@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from wkg.instance import summary
+from wkg.infrastructure.approval import summary
 
 
 def _load(path):

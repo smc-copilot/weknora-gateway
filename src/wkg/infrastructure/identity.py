@@ -1,4 +1,5 @@
-from wkg.infrastructure.core import check, live, mac, one, uid
+from wkg.domain.common import check, uid
+from wkg.infrastructure.database import live, mac, one
 from wkg.infrastructure.registry import bound
 
 QUERY = """SELECT k.id key_id, k.app,k.version key_version,k.limits,k.read_only,

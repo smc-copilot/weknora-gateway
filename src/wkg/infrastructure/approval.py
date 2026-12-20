@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from wkg.domain.workspace import WorkspaceError
-from wkg.infrastructure.opsenv import ConfigError, normalize_base_url, parse_env_file
+from wkg.infrastructure.config import ConfigError, normalize_base_url, parse_env_file
 
 
 def _now():
