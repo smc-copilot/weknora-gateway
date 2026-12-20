@@ -158,6 +158,8 @@ def execute():
             a.user_id,
             a.space_name,
             simulate=a.simulate,
+            approval_file=a.approval_file,
+            run_id=a.run_id,
         )
         if code:
             raise Error(body["code"], exit_code=code)

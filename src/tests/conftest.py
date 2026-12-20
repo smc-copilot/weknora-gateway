@@ -4,7 +4,6 @@ import json
 import os
 import secrets
 from datetime import timedelta
-from pathlib import Path
 
 import httpx
 import pytest
@@ -14,8 +13,6 @@ from wkg.admin import apply
 from wkg.core import now, schema, uid
 from wkg.ops import gate
 from wkg.server import app
-
-
 from wkg.testdb import isolate_process_env
 
 isolate_process_env()
@@ -156,7 +153,6 @@ class Fake:
 
 @pytest.fixture(scope="session")
 def database(tmp_path_factory):
-    import psycopg
 
     from wkg.testdb import reset_public
 

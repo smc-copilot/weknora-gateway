@@ -32,15 +32,20 @@ class Workspace:
         simulate=False,
         mapping_file=None,
         registry_file=None,
+        *,
+        _permit=None,
     ):
         approval = None
         try:
-            approval = self.policy._approval_or_wait(approval_file, run_id, simulate)
+            permit = self.policy.preflight(env_file, run_id, approval_file, simulate)
+            if _permit is not None and _permit != permit:
+                raise WorkspaceError("CONFIG_DRIFT")
+            approval = permit.record
             try:
                 email = parse_email_input(payload if payload else {})
             except (ValueError, json.JSONDecodeError):
                 raise WorkspaceError("WAIT_USER_EMAIL") from None
-            parsed = self.storage.parse_env_file(env_file)
+            parsed = permit.parsed
             user_id, tenant_id, cross_tenant, keys = self.remote.resolve(
                 parsed, transport, simulate, email
             )
@@ -100,6 +105,10 @@ class Workspace:
         mapping_file=None,
         registry_file=None,
     ):
+        try:
+            permit = self.policy.preflight(env_file, run_id, approval_file, simulate)
+        except WorkspaceError as exc:
+            return self.policy._result(None, run_id, exc.code, exc.http, exc.status, **exc.fields)
         body, code = self.resolve_workspace(
             env_file,
             payload,
@@ -109,30 +118,26 @@ class Workspace:
             simulate=simulate,
             mapping_file=mapping_file,
             registry_file=registry_file,
+            _permit=permit,
         )
         if code not in (0, 3) or not body.get("space_verified"):
             return body, code
-        approval = self.policy._approval_or_wait(approval_file, run_id, simulate)
         tenant_id = body["tenant_id"]
         user_id = body["user_id"]
         if not registry_file:
             raise WorkspaceError("REGISTRY_REQUIRED")
-        lock = self.storage.target_lock(registry_file, tenant_id, user_id)
-        with lock:
-            return self._ensure_locked(
-                env_file,
-                body,
-                approval,
-                tenant_id,
-                user_id,
-                registry_file,
-                transport,
-                simulate,
-            )
+        try:
+            with self.storage.target_lock(registry_file, tenant_id, user_id):
+                permit.recheck()
+                return self._ensure_locked(
+                    permit, body, tenant_id, user_id, registry_file, transport, simulate
+                )
+        except WorkspaceError as exc:
+            body.update(code=exc.code, status=exc.status, key_status=exc.code)
+            return body, exc.http
 
-    def _ensure_locked(
-        self, env_file, body, approval, tenant_id, user_id, registry_file, transport, simulate
-    ):
+    def _ensure_locked(self, permit, body, tenant_id, user_id, registry_file, transport, simulate):
+        approval, parsed = permit.record, permit.parsed
         existing = self.storage._load_op(registry_file, tenant_id, user_id, simulate=simulate)
         if existing and existing.get("stage") in ("PROVISION_UNKNOWN", "ISSUING"):
             body["code"] = "PROVISION_UNKNOWN"
@@ -142,7 +147,6 @@ class Workspace:
             return body, 1
         registry = self.storage._load_registry(registry_file)
         ref, item = _managed_entry(registry, tenant_id, user_id, include_candidate=True)
-        parsed = self.storage.parse_env_file(env_file)
         if item:
             if item.get("candidate") and not set(approval.get("actions", [])) & {"provision", "bind"}:
                 body.update(code="WAIT_PROVISION_APPROVAL", status="BLOCKED")
@@ -188,6 +192,7 @@ class Workspace:
                 key_id=item.get("key_id"),
                 connection_ref=None,
             )
+            permit.recheck()
             if item.get("candidate"):
                 active = dict(item)
                 active.pop("candidate", None)
@@ -211,7 +216,6 @@ class Workspace:
                 key_status="KEY_RECONCILIATION_REQUIRED",
             )
             return body, 3
-        parsed = self.storage.parse_env_file(env_file)
         remote, mode, cross = self.remote.inspect_keys(parsed, transport, simulate, tenant_id)
         managed_ids = set()
         unknown = [row for row in remote if row["id"] not in managed_ids]
@@ -236,6 +240,7 @@ class Workspace:
         except WorkspaceError as exc:
             body.update(code=exc.code, status="BLOCKED", key_status=exc.code)
             return body, 3
+        permit.recheck()
         operation_id = uid()
         body["operation_id"] = operation_id
         try:
@@ -252,7 +257,14 @@ class Workspace:
 
         try:
             code, data = self.remote.issue(
-                parsed, transport, simulate, tenant_id, user_id, _capabilities(approval), kb_ids
+                parsed,
+                transport,
+                simulate,
+                tenant_id,
+                user_id,
+                _capabilities(approval),
+                kb_ids,
+                before_post=permit.recheck,
             )
         except WorkspaceError as exc:
             # Preflight failed before sending the issuance request.
@@ -291,19 +303,21 @@ class Workspace:
             candidate=True,
         )
         self.storage._merge_registry(registry_file, {candidate_ref: candidate})
+        # A successful POST must not be left ISSUING if authorization changes during delivery.
+        self.storage._save_op(
+            registry_file,
+            tenant_id,
+            user_id,
+            {
+                "operation_id": operation_id,
+                "stage": "KEY_STORED",
+                "key_id": str(data["id"]),
+                "candidate_ref": candidate_ref,
+            },
+            simulate=simulate,
+        )
+        permit.recheck()
         if not self.remote._probe_key(parsed, token_value, transport, simulate, tenant_id):
-            self.storage._save_op(
-                registry_file,
-                tenant_id,
-                user_id,
-                {
-                    "operation_id": operation_id,
-                    "stage": "KEY_STORED",
-                    "key_id": str(data["id"]),
-                    "candidate_ref": candidate_ref,
-                },
-                simulate=simulate,
-            )
             body.update(
                 code="WAIT_SECRET_BINDING",
                 status="FAIL",
@@ -312,6 +326,7 @@ class Workspace:
                 connection_ref=None,
             )
             return body, 1
+        permit.recheck()
         active = dict(candidate)
         active.pop("candidate", None)
         self.storage._merge_registry(registry_file, {proof_ref: active}, deletes=(candidate_ref,))

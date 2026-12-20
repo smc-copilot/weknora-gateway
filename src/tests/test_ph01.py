@@ -310,6 +310,7 @@ def test_simulated_identity_and_failures(tmp_path):
     approval = tmp_path / "approval.json"
     approval.write_text(
         '{"run_id":"run-1","approved":true,"actions":["read"],'
+        '"base_url":"https://kb.example","expires_at":"2099-01-01T00:00:00Z",'
         '"environment_ref":"test","candidate_ref":"c1","space_ref":"1",'
         '"proof_ref":"proof1","space_key_proved":true}',
         encoding="utf-8",
@@ -333,6 +334,7 @@ def test_simulated_identity_and_failures(tmp_path):
     bare = tmp_path / "bare.json"
     bare.write_text(
         '{"run_id":"run-1","approved":true,"actions":["read"],'
+        '"base_url":"https://kb.example","expires_at":"2099-01-01T00:00:00Z",'
         '"environment_ref":"test","candidate_ref":"c1"}',
         encoding="utf-8",
     )

@@ -7,6 +7,7 @@ services:
       WKG_ADMIN_POLICY_FILE: /management/admin-policy.json
       WKG_ADMIN_ENV_FILE: /management/instance.env
       WKG_APPROVAL_FILE: /management/approval.json
+      WKG_CANDIDATE_DIGEST: ${WKG_CANDIDATE_DIGEST:-}
       WKG_RUN_ID: ${WKG_RUN_ID:-}
     volumes:
       - ./private/admin:/management:ro

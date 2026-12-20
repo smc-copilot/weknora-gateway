@@ -502,7 +502,7 @@ def test_real_sdk(upstream):
                     ClientSession(r, w) as session,
                 ):
                     info = await session.initialize()
-                    assert info.serverInfo.version == "0.3.0rc1"
+                    assert info.serverInfo.version == "0.3.0rc2"
                     assert len((await session.list_tools()).tools) == 8
                     data = await session.call_tool("list_knowledge_bases", {})
                     assert not data.isError and len(data.structuredContent["bases"]) == 2

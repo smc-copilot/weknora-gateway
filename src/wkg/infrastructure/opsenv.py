@@ -1,5 +1,6 @@
 """Read-only WeKnora instance configuration. Never logs secret values."""
 
+import io
 import os
 import re
 import stat
@@ -38,10 +39,17 @@ class ConfigError(Exception):
 
 def normalize_base_url(value):
     raw = value.strip().rstrip("/")
-    parts = urlsplit(raw)
+    try:
+        parts = urlsplit(raw)
+        port = parts.port
+    except ValueError:
+        raise ConfigError("CONFIG_INVALID", rule="url") from None
     if (
         parts.scheme != "https"
         or not parts.hostname
+        or port == 0
+        or any(ord(c) < 33 or c in "\\?#@" for c in raw)
+        or parts.netloc.endswith(":")
         or parts.username
         or parts.password
         or parts.query
@@ -55,8 +63,10 @@ def normalize_base_url(value):
     if not path.endswith("/api/v1"):
         path = path + "/api/v1"
     host = parts.hostname
-    if parts.port:
-        host = f"{host}:{parts.port}"
+    if ":" in host:
+        host = f"[{host}]"
+    if port:
+        host = f"{host}:{port}"
     return f"https://{host}{path}"
 
 
@@ -104,7 +114,7 @@ def parse_env_file(path):
     text = _check_file(path)
     _reject_duplicate_and_ambiguous(text)
     found = {}
-    with Path(path).open(encoding="utf-8") as handle:
+    with io.StringIO(text) as handle:
         for item in parse_stream(handle):
             if item.error:
                 raise ConfigError("CONFIG_INVALID", rule="syntax")

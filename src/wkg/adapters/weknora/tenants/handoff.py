@@ -4,9 +4,9 @@ import httpx
 
 from wkg.domain.common import Error
 from wkg.domain.workspace import WorkspaceError
+from wkg.infrastructure.approval import preflight
 from wkg.instance import summary
 from wkg.mapping import load_mapping, save_mapping
-from wkg.opsenv import parse_env_file
 
 from ..credentials.identity import _admin_session, _client
 from ..users.directory import _list_users
@@ -21,6 +21,9 @@ def handoff_mapping(
     space_name,
     transport=None,
     simulate=False,
+    *,
+    approval_file=None,
+    run_id=None,
 ):
     existing = load_mapping(mapping_file)
     if existing and existing.get("granted"):
@@ -39,7 +42,13 @@ def handoff_mapping(
         return summary(status="PASS", code="MAPPING_SAVED", stage="RESOURCE"), 0, mapping
     if approval.get("approved") is not True or approval.get("live_read") is not True:
         return summary(status="BLOCKED", code="WAIT_MANUAL_CONFIG", stage="RESOURCE"), 3, None
-    parsed = parse_env_file(env_file)
+    try:
+        permit = preflight(env_file, run_id, approval_file, action="resource")
+        if permit.record != approval:
+            raise WorkspaceError("CONFIG_DRIFT")
+        parsed = permit.parsed
+    except WorkspaceError as exc:
+        return summary(status=exc.status, code=exc.code, stage="RESOURCE"), exc.http, None
     try:
         with _client(parsed, transport) as client:
             token, admin, cross = _admin_session(client, parsed)
@@ -52,7 +61,9 @@ def handoff_mapping(
             ]
             if len(matches) != 1:
                 return summary(status="BLOCKED", code="USER_NOT_FOUND", stage="RESOURCE"), 3, None
+            permit.recheck()
             space = create_space(client, token, admin, {"name": space_name})
+            permit.recheck()
             change_member(
                 client,
                 token,

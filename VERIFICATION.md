@@ -1,25 +1,48 @@
-# 0.3.0rc1 交付验证
+# WeKnora Gateway 0.3.0rc2 验证入口
 
-**2026-12-20 · 离线回归通过 · 正式发布门禁 FAIL**
+**2026-12-20 · b6741a8 增量修复 · 本地回归通过，正式候选门禁未放行，真实连接停在 H1。** 原 `checks/` 中的记录属于 RC1。本次候选摘要、测试结果与原始诊断见增量包 `verification/`，不要归入正式证据。
 
-| 检查 | 结果 | 适用范围 |
-|---|---|---|
-| 环境 | Linux，Python 3.12.16，PostgreSQL 16.2 | 独立临时集群和可销毁数据库，合成身份、凭证和内容 |
-| 源码回归 | [132 passed，0 跳过，1 warning](checks/pytest.txt) | `src/tests/test_*.py`。Starlette TestClient 对 httpx 的弃用提示。未计入正式验收重放 |
-| 旧库升级 | 通过 | 在合成 004 库保留冻结连接、待对账操作，新增归属表为空，重复迁移不改变 schema。未读取线上数据 |
-| 安装包 | [通过](checks/installed-wheel.txt) | 已安装 wheel，源目录外启动 Uvicorn，临时 TLS 原生服务、标准 MCP SDK 读写与状态、REST 列库、业务令牌访问管理接口获 401 |
-| 依赖与静态检查 | 通过 | `pip check`，锁文件版本比对，Ruff 检查及格式检查覆盖 `wkg`、新增测试、OpenAPI 导出和安装验证脚本 |
-| 接口与用例 | 通过 | 两套 REST 认证域、32 条路由及输入 schema 与源文件核对。OpenAPI 响应使用公共封装，详细业务字段见端到端测试 |
-| 候选门禁 | [退出 1](checks/release-gate.jsonl) | 原 78 项和增量 18 项均缺正式证据。未修改原门禁、重放器、历史验收清单或冻结输入 |
-| 现场 | 未执行 | 未连接真实 WeKnora、真实 LLM 网关或运行库。未验证实际供应商地址、向量维度、视觉能力、账单、轮换计费及 Docker 容器启动 |
+| 项目 | RC2 实测范围 |
+|---|---|
+| 测试 | 253 个用例通过，零跳过。含既有 132 项、H1 及签发期间授权变化 76 项、门禁和清单 45 项。1 条 Starlette TestClient 弃用提示 |
+| 安装 | Python 3.12/Linux，wheel 安装验证、回环 TLS 模拟上游、标准 SDK 读写与状态、业务 REST、管理隔离通过 |
+| 迁移 | PostgreSQL 16.2 隔离集群。空库及 1、2、4 到 5，4 版本备份在另一空库恢复，撤权、冻结、未决操作与检查点保留。RC1 到 RC2 无新增 SQL |
+| H1 | 缺有效期或批准 URL 与配置不同时，管理员登录前退出 3。锁后、POST 前复核。若 POST 已成功而许可变化，凭证留在候选区，未激活，续办先核对和探测再复用 |
+| 现场 | 未访问运行库、真实 WeKnora 或 LLM 网关。未做真实账户、空间、模型和扣费验证。正式签署及 HO-001 未完成 |
 
-## 能复现的行为
+## 固定候选
 
-- `test_simultaneous_ensure_two_staff` 使用两个并发请求分别为甲和乙办理，各自只出现一个签发 POST 和一条连接。`test_two_processes_issue_once` 另测进程间互斥。
-- `test_cross_protocol_concurrent` 检查 MCP 和 REST 同一写入并发时，上游收到一次新增。`test_rest_rejections` 检查文本、附件、网页向共享目标发出的新增次数为零。
-- `test_unmatched_usage_route_stops_dispatch` 核对未确认归属时检索和新增均未出站。`test_unmanaged_account_cannot_be_reassigned` 检查存量归属引用的跨主体复用被拒。
-- `test_full_management_business_lifecycle` 涵盖员工空间、主体、模型、授权、业务 Key 交付、计费归属、换 Key 后重新确认、冻结恢复与撤权。`test_partial_recovery_rotation_and_drift` 等覆盖模型创建回包丢失、重试、轮换和远端漂移。
-- 模拟配置已能确认四个默认字段。回读配置与用户实际消费分开判定。使用记录不包含扣费金额，也不应作为扣费或上线凭据。
+在干净的 Git 工作树中，从 `src/` 执行。先在仓库外生成 wheel 或使用交付的 wheel。`WKG_WHEEL` 和 `NEW_MANIFEST` 是实际文件路径，输出文件不能已存在。
+
+```bash
+python scripts/candidate.py --wheel "$WKG_WHEEL" --out "$NEW_MANIFEST"
+```
+
+脚本检查源码与 wheel 内部文件、SQL 顺序与摘要、锁文件、四卷快照、PRD 登记摘要和 98 条清单规则。候选清单以规范 JSON 输出。`WKG_CANDIDATE_DIGEST` 是该清单的 SHA-256，与 wheel 字节摘要、Git 提交号分别登记。Git 提交、制品或受控输入变更后要重新固定。文件路径放入 `WKG_CANDIDATE_MANIFEST`，摘要由部署方独立固定。不要从审批记录或待验结果反向取值。此动作没有授予任何现场权限。
+
+## 合成配置采集
+
+在已安装本候选 wheel 的 Linux 环境执行。目标必须是新的隔离目录。
+
+```bash
+python scripts/collect_evidence.py --out "$NEW_OBSERVATION_DIR"
+```
+
+- 001 的 `modes=2` 按已安装 wheel 的 console_scripts 入口和模块入口分别观测。三类地址 × 三种引号 × 两轮 × 两入口共 36 次调用，另观察业务进程导入时的环境投影。每一组地址与入口要全部匹配，得到 6 组。此解释随 RC2 待核准。
+- 002 运行 §21 的 12 个单变量异常和单独的链接场景。用子进程观察实际退出码、脱敏输出、网络和命令探针。每轮只写新的 observation.json 和 measurements.json。禁止覆盖、自动签署和把这两项外推为 96 项验收通过。
+- 该工具专用于这两项的离线采集。其他场景的原件由对应获准的测试执行器提供。已有现场记录不自动转换为正式验收原件。
+
+## 只读重放与独立复核
+
+`WKG_EVIDENCE_ROOT` 指向隔离的正式归档根。每个 `result.json` 路径以 `prd/WKG-PH01-Acceptance-v2.0.json` 为准。关联、状态、来源、命令、判据和附件字段按 PRD §24 执行。命令只比对，不执行。
+
+1. 每项附件清单至少含同目录的 `observation.json`，含 case_id、run_id、environment、candidate_digest、provenance、before、after、actual、refs。pre_digest/post_digest 分别是 before/after 规范 JSON 的 SHA-256。原件与结果实际值一致。迁移引用强制取受控序列 5、[5,5]。001/002 还要有已安装 wheel 摘要与逐次 runs。协议项附带对应的 protocol_consumer 和脱敏轨迹，019/020 另核验生产引用和双接收原件。
+2. 独立复核人确认当前清单、制品与原件后，由受控发布流程提供 `reviewed-index.json`，放在正式归档根。字段为 approved、approval_ref、rules_sha256、candidate_digest 和 results。results 是验收 ID 到已复核 result.json 原始字节 SHA-256 的映射。索引文件本身的 SHA-256 通过独立受控渠道设置为 `WKG_REVIEW_INDEX_SHA256`。采集器和重放器均不会写索引或产生批准。权限依赖部署方保护这些受控输入，程序未实现外部审批系统。
+3. 分别执行 `python scripts/gate.py`、`python scripts/release_gate.py --stage candidate`，以及后续按阶段执行 `--stage live`、`--stage handover`。门槛分别为 78、96、97、98。单条 pytest 重放也要求已有原件。缺件、未核准、摘要漂移和拒绝样本不放行，退出 1。错误参数或内部错误退出 2。
+
+## 真实实例停点
+
+下列测试均不需要真实凭证。只有在责任人于目标机配置实例四字段、批准本轮候选、目标、有效期及允许动作后才安排只读核验。写操作独立批准。禁止用运行库跑测试或把生产值发到聊天。
 
 ## 复跑
 
@@ -38,7 +61,7 @@
 
 ```bash
 python -m pip install pytest==9.2.0 ruff==0.17.8
-python -m scripts.export_openapi
+ruff check --no-cache wkg scripts tests
 python -m pytest -q -p no:cacheprovider --tb=short tests/test_*.py
 python scripts/verify_install.py
 python scripts/release_gate.py --stage candidate

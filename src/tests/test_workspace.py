@@ -2,6 +2,7 @@
 
 import json
 import os
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -32,6 +33,11 @@ def _approval(path, actions=None, **extra):
         actions=actions or ["read"],
         environment_ref="test",
         candidate_ref="c1",
+        base_url="https://kb.example",
+        expires_at=(datetime.now(UTC) + timedelta(hours=1)).isoformat(),
+        approval_ref="test-only",
+        config_version="test-1",
+        target_ref="test-instance",
         live_read=False,
         actor_ref="tester",
         issue_scope={"mode": "all"},

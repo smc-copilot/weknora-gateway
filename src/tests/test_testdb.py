@@ -5,7 +5,7 @@ import os
 import pytest
 
 from wkg.testdb import TestDbUnsafe as IsolatedDbError
-from wkg.testdb import isolated_dsn, isolate_process_env, reset_public
+from wkg.testdb import isolate_process_env, isolated_dsn, reset_public
 
 
 def test_runtime_dsn_is_not_accepted(monkeypatch):

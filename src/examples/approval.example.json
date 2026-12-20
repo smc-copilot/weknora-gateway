@@ -7,7 +7,14 @@
   "actor_ref": "workspace-operator",
   "base_url": "https://kb.example.org",
   "expires_at": "2000-01-01T00:00:00Z",
-  "actions": ["read"],
-  "issue_scope": {"mode": "deny"},
-  "allow_ingest": false
+  "actions": [
+    "read"
+  ],
+  "issue_scope": {
+    "mode": "deny"
+  },
+  "allow_ingest": false,
+  "approval_ref": "REPLACE",
+  "target_ref": "REPLACE",
+  "config_version": "REPLACE"
 }

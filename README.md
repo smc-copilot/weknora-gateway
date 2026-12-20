@@ -1,8 +1,8 @@
-# WeKnora Gateway 0.3.0rc1
+# WeKnora Gateway 0.3.0rc2
 
 **交付日期为 2026-12-20。当前为源码与 wheel 候选包，正式发布门禁为 FAIL。**
 
-基于 [smc-copilot/weknora-gateway](https://github.com/smc-copilot/weknora-gateway/tree/a1ff3d1f9a937e8f89878bf6a67e9ca7856cc4ad) 的 `a1ff3d1f9a937e8f89878bf6a67e9ca7856cc4ad`。原生接口按 [smc-copilot/WeKnora 的参考提交](https://github.com/smc-copilot/WeKnora/tree/1ac70d7ee04e220bb1fd234caf847a00abfb7834) 适配。现场部署版本、收费与模型能力需单独核对。本地包没有提交到远端。
+基于 [smc-copilot/weknora-gateway](https://github.com/smc-copilot/weknora-gateway/tree/b6741a88f4fb97df5ebb035fcac76cde8e2270d1) 的 `b6741a88f4fb97df5ebb035fcac76cde8e2270d1`。原生接口按 [smc-copilot/WeKnora 的参考提交](https://github.com/smc-copilot/WeKnora/tree/1ac70d7ee04e220bb1fd234caf847a00abfb7834) 适配。现场部署版本、收费与模型能力需单独核对。本地包没有提交到远端。
 
 | 我需要 | 入口 |
 |---|---|
@@ -10,7 +10,7 @@
 | 接入 REST | [32 个 POST 接口的 OpenAPI 3.1 文件](src/docs/rest-v1.openapi.json) · [可运行的端到端模拟用例](src/tests/test_modules.py) |
 | 接入 MCP | [协议入口](src/wkg/interfaces/mcp/routes.py) · [8 项业务能力及参数](src/wkg/domain/contract.py) · [标准客户端](src/scripts/smoke.py) |
 | 安装和升级 | 本文第 2 节 · [依赖锁](src/requirements.lock) · [新增数据库迁移](src/wkg/005.sql) |
-| 核查测试与发布状态 | [本次验证记录](VERIFICATION.md) · [门禁输出](checks/release-gate.jsonl) |
+| 核查测试与发布状态 | [RC2 验证、证据与候选清单](VERIFICATION.md) |
 
 ## 1. 代码边界
 
@@ -31,19 +31,24 @@
 
 ### 2.1 安装
 
-以 Linux 和 Python 3.12 为例，在解压后的 `weknora-gateway` 根目录执行。运行依赖按锁文件从可用的 Python 软件源安装，包内未内嵌第三方依赖。以下命令不连接业务实例。
+在 Linux 和 Python 3.12 下执行。命令从仓库根目录运行。部署选择 wheel，依赖由锁文件提供。
 
 ```bash
-sha256sum -c SHA256SUMS
+(cd src && sha256sum -c SHA256SUMS)
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r src/requirements.lock
-python -m pip install --no-deps dist/weknora_gateway-0.3.0rc1-py3-none-any.whl
+```
+
+使用交付 ZIP 时先在解压目录校验 `sha256sum -c SHA256SUMS`，然后安装其中的 `dist/weknora_gateway-0.3.0rc2-py3-none-any.whl`。从 Git 仓库独立构建时可执行 `python -m pip wheel --no-deps -w dist src`。安装时指定实际 wheel 路径。
+
+```bash
+python -m pip install --no-deps "$WKG_WHEEL"
 python -m pip check
 wkg tools
 ```
 
-要从源码构建，可在装好上述锁定依赖后运行 `python -m pip wheel --no-deps --no-build-isolation -w rebuilt src`。原仓库可以直接合入源文件。交付 ZIP 另附 `integration/from-a1ff3d1.patch`，仅含源代码、配置示例、测试和文档等差异。使用补丁时从原仓库根目录先做 `git apply --check /path/to/from-a1ff3d1.patch`，核对本地修改后再 `git apply /path/to/from-a1ff3d1.patch`。不要覆盖现有 `.env`、registry 和数据文件。补丁不含 wheel，安装制品和包级校验清单随 ZIP 提供。
+RC2 基于 `b6741a8`。交付包的 `integration/from-b6741a8.patch` 为增量差异，应用前执行 `git apply --check`。单独合入补丁或重建制品后要按最终提交与制品重新固定候选。保留原 .env、registry 和数据库。RC1 到 RC2 沿用 005，无新增 DDL。
 
 ### 2.2 服务配置
 
@@ -57,6 +62,7 @@ wkg tools
 | `WKG_ADMIN_POLICY_FILE` | [管理调用方策略](src/examples/admin-policy.example.json)，默认禁用。文件只存摘要和授权范围 |
 | `WKG_ADMIN_ENV_FILE` | 人工维护的 [实例环境文件](src/.env.example) 的绝对路径，读 WeKnora 四项和模型模板。该文件不自动注入服务进程 |
 | `WKG_RUN_ID`、`WKG_APPROVAL_FILE` | 对应本轮运行 ID 和 [H1 授权记录](src/examples/approval.example.json)。样例已禁用且过期 |
+| `WKG_CANDIDATE_DIGEST` | 管理进程由部署方固定的候选清单摘要。与 H1 文件中的 `candidate_ref` 严格相等，禁止从请求或该文件反填。业务端不用设置 |
 | `WKG_CONFIRMED_BASE_URL`、`WKG_CA_FILE` | 可选。业务连接固定的 WeKnora 实例，以及私有 CA 证书路径 |
 
 示例只设置路径，未生成凭证或授权。
@@ -104,7 +110,7 @@ wkg config-check --env-file "$WKG_ADMIN_ENV_FILE"
 | 7 | `keys/issue`、`keys/acknowledge` | 仅首次签发返回业务 Key。收到后确认激活。重放签发不会再次返回明文。`keys/rotate` 轮换的是业务 Key |
 | 8 | `billing/usage` | 按主体和连接分页读取 WKG 使用记录。返回 `WKG_ACCESS_ONLY`，金额和实际模型消耗由 LLM 网关提供 |
 
-- **授权**　涉及原生管理操作时必须有匹配的本轮 H1 记录，含 `approved`、`live_read`、`run_id`、`candidate_ref`、`environment_ref`、`expires_at`、`base_url` 与 `actions`。`read` 只允许核验。首次发空间 Key 需 `provision` 及明确的 `issue_scope`，例如 `{"mode":"selected","kb_ids":["kb-a"]}`。`all` 须显式批准。`bind` 允许绑定。需要摄入能力另设 `allow_ingest=true`。模型写入、建用户、建独立空间、改成员需逐项授权对应的 `model.configure`、`user.create`、`space.create`、`member.add`、`member.role`、`member.remove`。
+- **授权**　涉及原生管理操作时必须有匹配的本轮 H1 记录，含 `approved`、`live_read`、`run_id`、`candidate_ref`、`environment_ref`、`actor_ref`、`approval_ref`、`target_ref`、`config_version`、UTC `expires_at`、`base_url` 与非重复 `actions`。`read` 只允许核验。首次发空间 Key 需 `provision` 及明确的 `issue_scope`，例如 `{"mode":"selected","kb_ids":["kb-a"]}`。`all` 须显式批准。`bind` 允许绑定。需要摄入能力另设 `allow_ingest=true`。模型写入、建用户、建独立空间、改成员需逐项授权对应的 `model.configure`、`user.create`、`space.create`、`member.add`、`member.role`、`member.remove`。
 - **个人空间和独立空间**　未找到个人空间时停止。`spaces/create` 建独立空间，管理员是初始 owner。成员管理只对策略列明的独立空间开放。禁止拿独立空间冒充个人空间。
 - **版本与失败**　主体、连接、授权和业务 Key 变更提交 `op_id`、`id`、`expected_version`，新建使用 0。响应丢失先用同一操作 ID 和相同内容核对。`PROVISION_UNKNOWN`、`RECONCILE_REQUIRED`、`CONFIRM_PENDING` 时先查上游和本地结果，不要更换操作 ID 盲目重发。`resources/status` 可查 `subject`、`connection`、`grant`、`key` 及当前管理方的 `operation`。部分不明结果仍需人工对账。
 - **员工模型**　`MODEL_BASE_URL` 和四个名称取自环境文件，`MODEL_API_KEY` 在员工路径忽略。请确认实际向量维度并填写 `MODEL_EMBEDDING_DIMENSION` 或由管理系统提供 `embedding_dimension`。模板中的 HTTP 地址沿用现有示例，实际传输可能暴露供应商 Key，投用前需确认受保护的链路和 WeKnora 原生地址限制。对话与视觉同名时以一条声明视觉支持的模型承载两个默认项。实际多模态能力需另验。

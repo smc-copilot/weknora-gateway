@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "WeKnora Gateway REST",
-    "version": "0.3.0rc1"
+    "version": "0.3.0rc2"
   },
   "paths": {
     "/api/v1/knowledge/bases": {

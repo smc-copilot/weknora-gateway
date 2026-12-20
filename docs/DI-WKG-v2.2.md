@@ -15,7 +15,7 @@ owner: "网关交付负责人"
 
 # WeKnora 网关｜交付索引 · V2.2
 
-> 2026-12-20 的 0.3.0rc1 为本地交付候选。132 项隔离回归通过，正式证据缺失，真实联调和上线未执行。详见[本次验证记录](../VERIFICATION.md)。以下状态仍按原各版记录。
+> 2026-12-20 · RC2 修正 H1、只读重放和清单迁移版本，待独立核准当前规则与正式原件。真实联调、生产发布及 HO-001 均未执行。详见[本次验证记录](../VERIFICATION.md)。以下保留历史状态。
 
 
 **D0 v0.1.0 → D1 v0.2.0 本地集成验证**　｜　[蓝图修订](BP-WKG-v2.1.1.md) · [阶段基线](SB-WKG-v2.2.md) · 资源管理 [BP-WKG@2.2](BP-WKG-v2.2.md) / [SB-WKG@2.3](SB-WKG-v2.3.md)，计划准入已批准
@@ -33,7 +33,7 @@ owner: "网关交付负责人"
 | 正式验收 | 78 条定义均无 `result.json`。`scripts/gate.py` 应为 FAIL、退出码 1 |
 | 发布 | 未签收。Release Gate 失败 |
 
-PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。资源管理 [BP-WKG@2.2](BP-WKG-v2.2.md)、[SB-WKG@2.3](SB-WKG-v2.3.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。[一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。当前计划是 `docs/DEV-PLAN-PH01.md`。上线依据为 `PRD-WKG-PH01-REL@2.0` 与验收清单 v2.0，计划准入已批准，`approval_ref: loudon`。D4 改为标准 MCP 客户端验收。计划准入不授权实调或发布。真实 WeKnora 仍停在 H1。
+PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。资源管理 [BP-WKG@2.2](BP-WKG-v2.2.md)、[SB-WKG@2.3](SB-WKG-v2.3.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。[一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。当前计划是 `docs/DEV-PLAN-PH01.md`。原计划准入为 `PRD-WKG-PH01-REL@2.0` 与历史清单 v2.0。RC2 的修订清单处于 CANDIDATE_REVIEW。D4 改为标准 MCP 客户端验收。计划准入不授权实调或发布。真实 WeKnora 仍停在 H1。
 
 ## 2. 第一阶段功能状态
 

@@ -2076,4 +2076,4 @@ python scripts/release_gate.py --stage handover
 | A-OPS-017 | REQ-OPS-006 | 缺测、缺证或人工上传替代 |
 | A-OPS-018 | REQ-OPS-006 | 合并途中中断或证据摘要不符 |
 
-配套清单文件为 WKG-PH01-Acceptance-v2.0.json，SHA-256 为 `4fcb8733af9d48becf5635cfd0f4e31ca593079416784753ad1f345ddb3a5874`。该文件提供预期断言，不包含任何运行结果。清单计划准入已批准，`approval_ref: loudon`。
+当前候选 WKG-PH01-Acceptance-v2.0.json 的 SHA-256 为 `5505d41e37b8c43118cb0f74aea398588be5b23508982a629be463744a2e5886`。RC2 沿用 98 条原始断言，按附录 A 固定迁移 001 至 005 与各文件摘要，N=5，重复迁移预期 [5,5]。清单处于 CANDIDATE_REVIEW，原计划准入仅适用于计划。正式判定须由责任人独立核准当前清单和迁移序列，不能继承历史签署。

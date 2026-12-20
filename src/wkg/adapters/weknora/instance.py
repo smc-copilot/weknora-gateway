@@ -5,8 +5,8 @@ import os
 import httpx
 
 from wkg.core import compact
-from wkg.infrastructure.approval import load_approval, summary
-from wkg.opsenv import ConfigError, parse_env_file
+from wkg.domain.workspace import WorkspaceError
+from wkg.infrastructure.approval import load_approval, preflight, summary  # noqa: F401
 
 from .credentials.identity import _client
 
@@ -21,30 +21,11 @@ def check_instance(
     mapping_file=None,
     email=None,
 ):
-    approval = load_approval(approval_file or os.environ.get("WKG_APPROVAL_FILE"), run_id)
-    if not approval:
-        return summary(run_id=run_id, status="BLOCKED", code="WAIT_MANUAL_CONFIG"), 3
     try:
-        parsed = parse_env_file(env_file)
-    except ConfigError as exc:
-        return summary(
-            run_id=run_id,
-            environment_ref=approval.get("environment_ref"),
-            candidate_ref=approval.get("candidate_ref"),
-            status="FAIL",
-            code=exc.code,
-            missing_fields=exc.missing,
-        ), 3
-    if not approval.get("candidate_ref") or not approval.get("environment_ref"):
-        return summary(run_id=run_id, status="BLOCKED", code="SCOPE_NOT_APPROVED"), 3
-    if not simulate and not approval.get("live_read"):
-        return summary(
-            run_id=run_id,
-            environment_ref=approval.get("environment_ref"),
-            candidate_ref=approval.get("candidate_ref"),
-            status="BLOCKED",
-            code="WAIT_MANUAL_CONFIG",
-        ), 3
+        permit = preflight(env_file, run_id, approval_file, simulate)
+    except WorkspaceError as exc:
+        return summary(run_id=run_id, status=exc.status, code=exc.code, **exc.fields), exc.http
+    approval, parsed = permit.record, permit.parsed
     if simulate and transport is None:
         return summary(
             run_id=run_id,
@@ -94,10 +75,12 @@ def check_instance(
             transport=transport,
             simulate=simulate,
             mapping_file=mapping_file or os.environ.get("WKG_MAPPING_FILE"),
+            _permit=permit,
         )
         if resolved_code:
             return resolved, resolved_code
         space = str(resolved.get("tenant_id") or "")
+        permit.recheck()
         platform = _client(parsed, transport, simulate)
         try:
             plat = platform.get(
@@ -126,6 +109,8 @@ def check_instance(
             status="PASS",
             code="ADMIN_PLATFORM_OK",
         ), 0
+    except WorkspaceError as exc:
+        return summary(run_id=run_id, status=exc.status, code=exc.code), exc.http
     except httpx.HTTPError:
         return _fail(approval, run_id, "UPSTREAM_CONTRACT_MISMATCH"), 1
     finally:

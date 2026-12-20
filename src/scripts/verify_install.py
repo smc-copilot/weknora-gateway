@@ -68,7 +68,7 @@ async def manual(url, token):
         async with streamable_http_client(url, http_client=client) as (r, w, _):
             async with ClientSession(r, w) as s:
                 info = await s.initialize()
-                assert info.serverInfo.version == "0.3.0rc1"
+                assert info.serverInfo.version == "0.3.0rc2"
                 data = await s.call_tool("write_knowledge", {"title": "t", "content": "marker"})
                 assert data.structuredContent["code"] == "ACCEPTED"
                 status = await s.call_tool("get_document_status", {"knowledge_id": "d"})

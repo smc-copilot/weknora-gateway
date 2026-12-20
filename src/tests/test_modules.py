@@ -297,6 +297,7 @@ def manager(database, monkeypatch, tmp_path):
             "member.remove",
         ],
         live_read=True,
+        candidate_ref="a" * 64,
         base_url="https://kb.example",
         expires_at=(now() + timedelta(hours=1)).isoformat(),
     )
@@ -321,6 +322,7 @@ def manager(database, monkeypatch, tmp_path):
     for k, v in dict(
         WKG_APPROVAL_FILE=approval,
         WKG_RUN_ID="run-1",
+        WKG_CANDIDATE_DIGEST="a" * 64,
         WKG_ADMIN_ENV_FILE=env,
         WKG_REGISTRY=tmp_path / "registry.json",
         WKG_ADMIN_POLICY_FILE=policy,

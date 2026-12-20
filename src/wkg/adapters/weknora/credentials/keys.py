@@ -90,7 +90,7 @@ def _probe_key(parsed, token_value, transport, simulate, tenant_id):
         probe.close()
 
 
-def issue(parsed, transport, simulate, tenant_id, user_id, caps, kb_ids):
+def issue(parsed, transport, simulate, tenant_id, user_id, caps, kb_ids, *, before_post):
     from wkg.adapters.weknora.tenants.members import _verify_space
 
     try:
@@ -99,6 +99,7 @@ def issue(parsed, transport, simulate, tenant_id, user_id, caps, kb_ids):
             if not cross:
                 return "ADMIN_KEY_DENIED", {}
             _verify_space(client, token, tenant_id, user_id, admin_id, cross)
+            before_post()
             created = client.post(
                 f"tenants/{tenant_id}/api-keys",
                 headers={"Authorization": "Bearer " + token, "X-Tenant-ID": tenant_id},
