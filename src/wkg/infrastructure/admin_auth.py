@@ -19,6 +19,16 @@ def generate():
 
 def authenticate(value):
     check(value.startswith("wkga_") and 45 <= len(value) < 128, "UNAUTHORIZED")
+    return _load(hashlib.sha256(value.encode()).hexdigest())
+
+
+def refresh(actor):
+    current = _load(actor.policy["sha256"])
+    check(current.name == actor.name, "SCOPE_DENIED")
+    return current
+
+
+def _load(tag):
     path = os.environ.get("WKG_ADMIN_POLICY_FILE")
     check(path, "ADMIN_DISABLED")
     file = Path(path)
@@ -26,7 +36,6 @@ def authenticate(value):
     assert_private(file)
     try:
         rows = clean_json(file.read_bytes())["clients"]
-        tag = hashlib.sha256(value.encode()).hexdigest()
         selected = [row for row in rows if hmac.compare_digest(row["sha256"], tag)]
         check(len(selected) == 1, "UNAUTHORIZED")
         row = selected[0]
@@ -54,12 +63,20 @@ def onboarding_target(actor, email, approval_target):
             continue
         if approval_target and row.get("target_ref") != approval_target:
             continue
-        username = str(row.get("username") or "").strip()
+        if not isinstance(row.get("username"), str):
+            return None
+        username = row["username"].strip()
         if not (2 <= len(username) <= 50):
             continue
-        if not row.get("target_ref") or not row.get("employee_ref"):
-            continue
-        matched.append(row)
+        if (
+            not all(
+                isinstance(row[k], str) and row[k].strip() and row[k].isprintable()
+                for k in ("target_ref", "employee_ref")
+            )
+            or not username.isprintable()
+        ):
+            return None
+        matched.append({**row, "username": username})
     if len(matched) != 1:
         return None
     return matched[0]

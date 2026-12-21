@@ -86,7 +86,7 @@ def json_input(request, body):
         raise Error("INVALID_INPUT") from None
 
 
-def response(request_id, data, failed=False):
+def response(request_id, data, failed=False, *, onboarding=False):
     code = data.get("code", "OK")
     status = 200
     if failed:
@@ -111,6 +111,7 @@ def response(request_id, data, failed=False):
             or code.endswith("_UNKNOWN")
             or code
             in {
+                "IN_PROGRESS",
                 "BILLING_NOT_READY",
                 "BILLING_MISMATCH",
                 "SCOPE_INCOMPLETE",
@@ -131,6 +132,17 @@ def response(request_id, data, failed=False):
             "WAIT_MANUAL_CONFIG",
         }:
             status = 503
+    if onboarding and failed:
+        if code in {"IN_PROGRESS", "CONFIRM_PENDING"}:
+            status = 202
+        elif code in {"USER_CREATE_UNKNOWN", "PROVISION_UNKNOWN", "RECONCILE_REQUIRED"}:
+            status = 409
+        elif status in (400, 404) and code not in {
+            "INVALID_INPUT",
+            "INPUT_INVALID",
+            "IDEMPOTENCY_REQUIRED",
+        }:
+            status = 409
     headers = {"Cache-Control": "no-store", "X-Request-Id": request_id}
     if status == 401:
         headers["WWW-Authenticate"] = "Bearer"

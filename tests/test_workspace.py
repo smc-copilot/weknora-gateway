@@ -604,8 +604,9 @@ def test_unrelated_remote_keys_do_not_block_provision(tmp_path):
         simulate=True,
         registry_file=registry,
     )
-    assert code == 3 and body["code"] == "KEY_RECONCILIATION_REQUIRED"
-    assert transport.key_posts == 0
+    assert code == 0 and body["code"] == "KEY_STORED"
+    assert transport.key_posts == 1
+    assert transport.last_issue["name"] == "gateway"
 
 
 def test_ensure_without_bind_does_not_write_connection(tmp_path, database, monkeypatch):
@@ -1106,3 +1107,107 @@ def test_f8_missing_proof_cannot_confirm_bind(tmp_path, database, monkeypatch):
     with db() as c:
         rows = c.execute("SELECT enabled FROM connections WHERE space_ref='701'").fetchall()
     assert rows
+
+
+def _named_key(**extra):
+    row = {
+        "id": "k-named",
+        "name": "wkgateway",
+        "scope_type": "tenant",
+        "capabilities": ["retrieve"],
+        "knowledge_base_ids": [],
+        "full_access": False,
+        "api_key": "space-secret",
+    }
+    row.update(extra)
+    return row
+
+
+def test_unrelated_remote_key_does_not_block_named_issue(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    env.write_text(env.read_text(encoding="utf-8") + "WEKNORA_API_KEY_NAME=wkgateway\n", encoding="utf-8")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    transport = Directory(
+        keys=[
+            {
+                "id": "k-octop",
+                "name": "octop",
+                "scope_type": "tenant",
+                "capabilities": ["retrieve", "chat", "read_agents"],
+                "knowledge_base_ids": [],
+                "full_access": False,
+                "api_key": "other-secret",
+            }
+        ]
+    )
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=tmp_path / "registry.json",
+    )
+    assert code == 0 and body["code"] == "KEY_STORED"
+    assert transport.key_posts == 1
+    assert transport.last_issue["name"] == "wkgateway"
+
+
+def test_named_remote_key_is_imported_without_reissue(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    env.write_text(env.read_text(encoding="utf-8") + "WEKNORA_API_KEY_NAME=wkgateway\n", encoding="utf-8")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    registry = tmp_path / "registry.json"
+    transport = Directory(keys=[_named_key()])
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=registry,
+    )
+    assert code == 0 and body["code"] == "KEY_STORED"
+    assert transport.key_posts == 0
+    stored = json.loads(registry.read_text(encoding="utf-8"))
+    item = next(iter(stored.values()))
+    assert item["key_id"] == "k-named"
+    assert item["api_key"] == "space-secret"
+
+
+def test_duplicate_named_remote_keys_require_reconciliation(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    env.write_text(env.read_text(encoding="utf-8") + "WEKNORA_API_KEY_NAME=wkgateway\n", encoding="utf-8")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    transport = Directory(keys=[_named_key(), _named_key(id="k-named-2", api_key="space-secret-2")])
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=tmp_path / "registry.json",
+    )
+    assert code == 3 and body["code"] == "KEY_RECONCILIATION_REQUIRED"
+    assert transport.key_posts == 0
+
+
+def test_named_remote_key_without_secret_requires_reconciliation(tmp_path):
+    env = _write_env(tmp_path / "ops.env")
+    env.write_text(env.read_text(encoding="utf-8") + "WEKNORA_API_KEY_NAME=wkgateway\n", encoding="utf-8")
+    approval = _approval(tmp_path / "approval.json", actions=["read", "provision"])
+    transport = Directory(keys=[_named_key(api_key="")])
+    body, code = ensure_workspace_key(
+        env,
+        {"email": "staff@example.com"},
+        "run-1",
+        approval,
+        transport=transport,
+        simulate=True,
+        registry_file=tmp_path / "registry.json",
+    )
+    assert code == 3 and body["code"] == "KEY_RECONCILIATION_REQUIRED"
+    assert transport.key_posts == 0

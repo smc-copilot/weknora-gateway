@@ -98,8 +98,14 @@ def test_workspace_audit_is_read_only_and_matches_seeded_chain(
 ):
     from conftest import seed
 
+    # Keep the positive fixture unique without deleting other cases' connections.
+    from wkg.domain.common import uid
     from wkg.infrastructure.custody_audit import audit_workspace
 
+    file = Path(os.environ["WKG_REGISTRY"])
+    item = json.loads(file.read_bytes())["A"]
+    item["instance_id"] = uid()
+    file.write_text(json.dumps({"A": item}), encoding="utf-8")
     account = seed("A")
     monkeypatch.setenv("WKG_REGISTRY", os.environ["WKG_REGISTRY"])
     before = Path(os.environ["WKG_REGISTRY"]).read_bytes()

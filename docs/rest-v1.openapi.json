@@ -41,27 +41,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/list_knowledge_basesResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -126,27 +196,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/search_knowledgeResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -214,27 +354,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/list_documentsResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -296,27 +506,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/read_documentResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -355,27 +635,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/get_document_statusResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -427,27 +777,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/write_knowledgeResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/WriteError"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -455,6 +875,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
+            "description": "唯一请求头。同一业务意图沿用原号，受理未知时先查询。",
             "schema": {
               "type": "string",
               "pattern": "^[a-zA-Z0-9._-]{1,128}$"
@@ -501,27 +922,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/upload_documentResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/WriteError"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -529,6 +1020,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
+            "description": "唯一请求头。同一业务意图沿用原号，受理未知时先查询。",
             "schema": {
               "type": "string",
               "pattern": "^[a-zA-Z0-9._-]{1,128}$"
@@ -577,27 +1069,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/import_urlResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/WriteError"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteError"
+                }
+              }
+            }
           }
         },
         "parameters": [
@@ -605,6 +1167,7 @@
             "name": "Idempotency-Key",
             "in": "header",
             "required": false,
+            "description": "唯一请求头。同一业务意图沿用原号，受理未知时先查询。",
             "schema": {
               "type": "string",
               "pattern": "^[a-zA-Z0-9._-]{1,128}$"
@@ -648,27 +1211,153 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/workspace_resolveResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -708,27 +1397,153 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/workspace_ensureResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/WorkspaceResult"
+                    }
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -768,37 +1583,167 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/workspace_onboardResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "202": {
+            "description": "办理中或待回读，查询原操作号",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/OnboardBlocked"
+                    },
+                    {
+                      "properties": {
+                        "code": {
+                          "enum": [
+                            "IN_PROGRESS",
+                            "CONFIRM_PENDING"
+                          ]
+                        }
+                      }
+                    }
+                  ]
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "400": {
+            "description": "参数或协议字段无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OnboardBlocked"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OnboardBlocked"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OnboardBlocked"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OnboardBlocked"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OnboardBlocked"
+                    }
+                  ]
+                }
+              }
+            }
           }
         },
         "parameters": [
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "required": false,
+            "required": true,
+            "description": "唯一请求头。同一业务意图沿用原号，受理未知时先查询。",
             "schema": {
               "type": "string",
-              "pattern": "^[a-zA-Z0-9._-]{1,128}$"
+              "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
             }
           }
         ]
@@ -850,27 +1795,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/user_createResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -915,27 +1930,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/space_createResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1000,27 +2085,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/member_addResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1089,27 +2244,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/member_roleResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1168,27 +2393,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/member_removeResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1267,27 +2562,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/model_configureResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1327,27 +2692,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/model_statusResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1416,27 +2851,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/billing_confirmResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1489,27 +2994,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/billing_usageResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1597,27 +3172,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/grant_previewResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1667,27 +3312,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/resource_statusResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1757,27 +3472,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/subject_syncResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1826,27 +3611,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/subject_enableResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1895,27 +3750,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/subject_disableResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -1964,27 +3889,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/connection_freezeResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -2033,27 +4028,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/connection_resumeResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -2169,27 +4234,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/grant_publishResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -2238,27 +4373,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/grant_revokeResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -2341,27 +4546,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/key_issueResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -2422,27 +4697,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/key_rotateResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -2496,27 +4841,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/key_acknowledgeResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -2565,27 +4980,97 @@
         },
         "responses": {
           "200": {
+            "description": "检查业务结果及完整性",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/key_revokeResult"
                 }
               }
-            },
-            "description": "检查 code、complete 及具体业务状态"
+            }
           },
           "413": {
-            "description": "请求体超过 2 MiB"
+            "description": "请求体超过 2 MiB，无响应体"
           },
-          "default": {
+          "400": {
+            "description": "参数或协议字段无效",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Result"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
-            },
-            "description": "请求未成功，结果不明时先对账"
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -2605,27 +5090,3102 @@
       }
     },
     "schemas": {
-      "Result": {
+      "Error": {
         "type": "object",
-        "required": [
-          "request_id",
-          "complete",
-          "code"
-        ],
         "properties": {
           "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "not": {
+              "enum": [
+                "OK",
+                "ACCEPTED",
+                "NO_MATCH",
+                "NO_AVAILABLE_KB",
+                "SUBMISSION_UNKNOWN",
+                "SUBMISSION_REJECTED"
+              ]
+            }
+          },
+          "complete": {
+            "const": false
+          },
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,128}$"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete"
+        ],
+        "additionalProperties": false
+      },
+      "WriteError": {
+        "type": "object",
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1,
+                "not": {
+                  "enum": [
+                    "OK",
+                    "ACCEPTED",
+                    "NO_MATCH",
+                    "NO_AVAILABLE_KB",
+                    "SUBMISSION_UNKNOWN",
+                    "SUBMISSION_REJECTED"
+                  ]
+                }
+              },
+              "complete": {
+                "const": false
+              },
+              "operation_id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9._-]{1,128}$"
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "enum": [
+                  "SUBMISSION_UNKNOWN"
+                ]
+              },
+              "complete": {
+                "const": false
+              },
+              "operation_id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9._-]{1,128}$"
+              },
+              "submission": {
+                "const": "UNKNOWN"
+              },
+              "knowledge_base_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete",
+              "operation_id",
+              "submission"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "enum": [
+                  "SUBMISSION_REJECTED"
+                ]
+              },
+              "complete": {
+                "const": false
+              },
+              "operation_id": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9._-]{1,128}$"
+              },
+              "submission": {
+                "const": "REJECTED"
+              },
+              "knowledge_base_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete",
+              "operation_id",
+              "submission"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "OnboardBlocked": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "not": {
+              "const": "CONNECTION_BOUND"
+            }
+          },
+          "complete": {
+            "const": false
+          },
+          "operation_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "enum": [
+              "PRECHECK",
+              "LOOKUP",
+              "CREATE_USER",
+              "VERIFY_SPACE",
+              "CHECK_KEY",
+              "ISSUE",
+              "PROBE",
+              "BIND",
+              "CONFIRM",
+              "CONFIRMED"
+            ]
+          },
+          "user_status": {
+            "enum": [
+              "UNKNOWN",
+              "EXISTING",
+              "CREATED"
+            ]
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tenant_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "space_verified": {
+            "type": "boolean"
+          },
+          "key_status": {
+            "enum": [
+              "UNKNOWN",
+              "ABSENT",
+              "CANDIDATE",
+              "ISSUED",
+              "REUSED",
+              "CONFLICT"
+            ]
+          },
+          "connection_ref": {
+            "type": "null"
+          },
+          "connection_version": {
+            "type": "null"
+          },
+          "consistency": {
+            "enum": [
+              "NOT_CHECKED",
+              "LOCAL_MATCH",
+              "CONSISTENT",
+              "INCONSISTENT",
+              "UNKNOWN"
+            ]
+          },
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "next_action": {
+            "enum": [
+              "NONE",
+              "CHECK_CONFIG",
+              "WAIT_APPROVAL",
+              "VERIFY_IDENTITY",
+              "RECONCILE",
+              "RETRY_PROBE",
+              "READ_BACK"
+            ]
+          },
+          "knowledge_write_authorized": {
+            "const": false
+          },
+          "status": {
+            "enum": [
+              "FAIL",
+              "BLOCKED"
+            ]
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "operation_id",
+          "stage",
+          "user_status",
+          "user_id",
+          "tenant_id",
+          "space_verified",
+          "key_status",
+          "connection_ref",
+          "connection_version",
+          "consistency",
+          "reason_codes",
+          "next_action",
+          "knowledge_write_authorized",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "WorkspaceResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
             "type": "string",
             "minLength": 1
           },
           "complete": {
             "type": "boolean"
           },
+          "schema_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "run_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "environment_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "candidate_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "PASS",
+              "BLOCKED",
+              "FAIL"
+            ]
+          },
+          "missing_fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "checked_at": {
+            "type": "string",
+            "minLength": 1
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tenant_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "space_verified": {
+            "type": "boolean"
+          },
+          "key_status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "key_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "connection_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "operation_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "knowledge_write_authorized": {
+            "const": false
+          },
+          "connection_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "consistency": {
+            "enum": [
+              "NOT_CHECKED",
+              "LOCAL_MATCH",
+              "CONSISTENT",
+              "INCONSISTENT",
+              "UNKNOWN"
+            ]
+          },
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "next_action": {
+            "enum": [
+              "NONE",
+              "CHECK_CONFIG",
+              "WAIT_APPROVAL",
+              "VERIFY_IDENTITY",
+              "RECONCILE",
+              "RETRY_PROBE",
+              "READ_BACK"
+            ]
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "schema_version",
+          "run_id",
+          "environment_ref",
+          "candidate_ref",
+          "stage",
+          "status",
+          "missing_fields",
+          "checked_at",
+          "user_id",
+          "tenant_id",
+          "space_verified",
+          "key_status",
+          "key_id",
+          "connection_ref",
+          "operation_id",
+          "knowledge_write_authorized"
+        ],
+        "additionalProperties": false
+      },
+      "list_knowledge_basesResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK",
+              "NO_AVAILABLE_KB",
+              "SCOPE_INCOMPLETE"
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "own",
+              "shared"
+            ],
+            "default": "all"
+          },
+          "bases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "source": {
+                  "enum": [
+                    "own",
+                    "shared"
+                  ]
+                },
+                "writable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "type",
+                "source",
+                "writable"
+              ],
+              "additionalProperties": false,
+              "if": {
+                "properties": {
+                  "source": {
+                    "const": "shared"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "writable": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "scope",
+          "bases"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "code": {
+              "const": "SCOPE_INCOMPLETE"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "complete": {
+              "const": false
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "complete": {
+              "const": true
+            }
+          }
+        }
+      },
+      "search_knowledgeResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK",
+              "NO_MATCH",
+              "NO_AVAILABLE_KB"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "own",
+              "shared"
+            ],
+            "default": "all"
+          },
+          "hits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "knowledge_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "knowledge_base_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "source": {
+                  "enum": [
+                    "own",
+                    "shared"
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "chunk_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "chunk_index": {
+                  "type": "integer"
+                },
+                "start_at": {
+                  "type": "integer"
+                },
+                "end_at": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "knowledge_id",
+                "knowledge_base_id",
+                "source",
+                "title",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "scope",
+          "hits"
+        ],
+        "additionalProperties": false
+      },
+      "list_documentsResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK",
+              "NO_AVAILABLE_KB",
+              "SCOPE_INCOMPLETE"
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "own",
+              "shared"
+            ],
+            "default": "all"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "knowledge_base_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                    },
+                    "source": {
+                      "enum": [
+                        "own",
+                        "shared"
+                      ]
+                    },
+                    "page": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "knowledge_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "parse_status": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "knowledge_id",
+                          "title",
+                          "parse_status"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    },
+                    "code": {
+                      "const": "OK"
+                    }
+                  },
+                  "required": [
+                    "knowledge_base_id",
+                    "source",
+                    "page",
+                    "documents",
+                    "has_more",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "knowledge_base_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                    },
+                    "documents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "knowledge_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "parse_status": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "knowledge_id",
+                          "title",
+                          "parse_status"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 0
+                    },
+                    "has_more": {
+                      "type": "null"
+                    },
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "not": {
+                        "const": "OK"
+                      }
+                    }
+                  },
+                  "required": [
+                    "knowledge_base_id",
+                    "documents",
+                    "has_more",
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "null 表示末页。续页保留原筛选条件。"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "scope",
+          "pages",
+          "next_cursor"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "code": {
+              "const": "SCOPE_INCOMPLETE"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "complete": {
+              "const": false
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "complete": {
+              "const": true
+            }
+          }
+        }
+      },
+      "read_documentResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "knowledge_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "knowledge_base_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "source": {
+            "enum": [
+              "own",
+              "shared"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "chunks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "chunk_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "chunk_index": {
+                  "type": "integer"
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "chunk_id",
+                "chunk_index",
+                "offset",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "null 表示末页。续页保留原筛选条件。"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "knowledge_id",
+          "knowledge_base_id",
+          "source",
+          "title",
+          "chunks",
+          "truncated",
+          "next_cursor"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "properties": {
+            "truncated": {
+              "const": true
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "next_cursor": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "next_cursor": {
+              "type": "null"
+            }
+          }
+        }
+      },
+      "get_document_statusResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "knowledge_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "knowledge_base_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "source": {
+            "enum": [
+              "own",
+              "shared"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "parse_status": {
+            "enum": [
+              "PROCESSING",
+              "PARSED",
+              "FAILED",
+              "DELETING",
+              "UNRECOGNIZED"
+            ]
+          },
+          "native_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "enum": [
+              null,
+              "UPSTREAM_PARSE_FAILED"
+            ]
+          },
+          "retrieval_verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "knowledge_id",
+          "knowledge_base_id",
+          "source",
+          "title",
+          "parse_status",
+          "native_status",
+          "reason",
+          "retrieval_verified"
+        ],
+        "additionalProperties": false
+      },
+      "write_knowledgeResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "ACCEPTED"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,128}$"
+          },
+          "knowledge_base_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "knowledge_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "submission": {
+            "const": "ACCEPTED"
+          },
+          "retrieval_verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "operation_id",
+          "knowledge_base_id",
+          "knowledge_id",
+          "submission",
+          "retrieval_verified"
+        ],
+        "additionalProperties": false
+      },
+      "upload_documentResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "ACCEPTED"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,128}$"
+          },
+          "knowledge_base_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "knowledge_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "submission": {
+            "const": "ACCEPTED"
+          },
+          "retrieval_verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "operation_id",
+          "knowledge_base_id",
+          "knowledge_id",
+          "submission",
+          "retrieval_verified"
+        ],
+        "additionalProperties": false
+      },
+      "import_urlResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "ACCEPTED"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9._-]{1,128}$"
+          },
+          "knowledge_base_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "knowledge_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "submission": {
+            "const": "ACCEPTED"
+          },
+          "retrieval_verified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "operation_id",
+          "knowledge_base_id",
+          "knowledge_id",
+          "submission",
+          "retrieval_verified"
+        ],
+        "additionalProperties": false
+      },
+      "workspace_resolveResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
           "code": {
             "type": "string",
             "minLength": 1
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "schema_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "run_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "environment_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "candidate_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "PASS",
+              "BLOCKED",
+              "FAIL"
+            ]
+          },
+          "missing_fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "checked_at": {
+            "type": "string",
+            "minLength": 1
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tenant_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "space_verified": {
+            "type": "boolean"
+          },
+          "key_status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "key_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "connection_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "operation_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "knowledge_write_authorized": {
+            "const": false
+          },
+          "connection_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "consistency": {
+            "enum": [
+              "NOT_CHECKED",
+              "LOCAL_MATCH",
+              "CONSISTENT",
+              "INCONSISTENT",
+              "UNKNOWN"
+            ]
+          },
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "next_action": {
+            "enum": [
+              "NONE",
+              "CHECK_CONFIG",
+              "WAIT_APPROVAL",
+              "VERIFY_IDENTITY",
+              "RECONCILE",
+              "RETRY_PROBE",
+              "READ_BACK"
+            ]
           }
         },
-        "additionalProperties": true
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "schema_version",
+          "run_id",
+          "environment_ref",
+          "candidate_ref",
+          "stage",
+          "status",
+          "missing_fields",
+          "checked_at",
+          "user_id",
+          "tenant_id",
+          "space_verified",
+          "key_status",
+          "key_id",
+          "connection_ref",
+          "operation_id",
+          "knowledge_write_authorized"
+        ],
+        "additionalProperties": false
+      },
+      "workspace_ensureResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "schema_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "run_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "environment_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "candidate_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "PASS",
+              "BLOCKED",
+              "FAIL"
+            ]
+          },
+          "missing_fields": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "checked_at": {
+            "type": "string",
+            "minLength": 1
+          },
+          "user_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tenant_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "space_verified": {
+            "type": "boolean"
+          },
+          "key_status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "key_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "connection_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "operation_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "knowledge_write_authorized": {
+            "const": false
+          },
+          "connection_version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "consistency": {
+            "enum": [
+              "NOT_CHECKED",
+              "LOCAL_MATCH",
+              "CONSISTENT",
+              "INCONSISTENT",
+              "UNKNOWN"
+            ]
+          },
+          "reason_codes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "next_action": {
+            "enum": [
+              "NONE",
+              "CHECK_CONFIG",
+              "WAIT_APPROVAL",
+              "VERIFY_IDENTITY",
+              "RECONCILE",
+              "RETRY_PROBE",
+              "READ_BACK"
+            ]
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "schema_version",
+          "run_id",
+          "environment_ref",
+          "candidate_ref",
+          "stage",
+          "status",
+          "missing_fields",
+          "checked_at",
+          "user_id",
+          "tenant_id",
+          "space_verified",
+          "key_status",
+          "key_id",
+          "connection_ref",
+          "operation_id",
+          "knowledge_write_authorized"
+        ],
+        "additionalProperties": false
+      },
+      "workspace_onboardResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "CONNECTION_BOUND"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "stage": {
+            "const": "CONFIRMED"
+          },
+          "user_status": {
+            "enum": [
+              "EXISTING",
+              "CREATED"
+            ]
+          },
+          "user_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "tenant_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "space_verified": {
+            "const": true
+          },
+          "key_status": {
+            "enum": [
+              "ISSUED",
+              "REUSED"
+            ]
+          },
+          "connection_ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "connection_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "consistency": {
+            "const": "CONSISTENT"
+          },
+          "reason_codes": {
+            "type": "array",
+            "maxItems": 0
+          },
+          "next_action": {
+            "const": "NONE"
+          },
+          "knowledge_write_authorized": {
+            "const": false
+          },
+          "status": {
+            "const": "PASS"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "operation_id",
+          "stage",
+          "user_status",
+          "user_id",
+          "tenant_id",
+          "space_verified",
+          "key_status",
+          "connection_ref",
+          "connection_version",
+          "consistency",
+          "reason_codes",
+          "next_action",
+          "knowledge_write_authorized",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "user_createResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "USER_CREATED",
+              "USER_EXISTS"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "user_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "tenant_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "stage": {
+            "enum": [
+              "PRECHECK",
+              "LOOKUP",
+              "CREATE_USER",
+              "VERIFY_SPACE",
+              "CHECK_KEY",
+              "ISSUE",
+              "PROBE",
+              "BIND",
+              "CONFIRM",
+              "CONFIRMED"
+            ]
+          },
+          "next_action": {
+            "enum": [
+              "NONE",
+              "CHECK_CONFIG",
+              "WAIT_APPROVAL",
+              "VERIFY_IDENTITY",
+              "RECONCILE",
+              "RETRY_PROBE",
+              "READ_BACK"
+            ]
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "op_id",
+          "user_id",
+          "tenant_id",
+          "stage",
+          "next_action"
+        ],
+        "additionalProperties": false
+      },
+      "space_createResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "SPACE_CREATED"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "tenant_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "owner_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "op_id",
+          "tenant_id",
+          "owner_id"
+        ],
+        "additionalProperties": false
+      },
+      "member_addResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "MEMBERSHIP_CONFIRMED"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "tenant_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "user_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "op_id",
+          "tenant_id",
+          "user_id",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "member_roleResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "MEMBERSHIP_CONFIRMED"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "tenant_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "user_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "op_id",
+          "tenant_id",
+          "user_id",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "member_removeResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "MEMBERSHIP_CONFIRMED"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "tenant_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "user_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "op_id",
+          "tenant_id",
+          "user_id",
+          "role"
+        ],
+        "additionalProperties": false
+      },
+      "model_configureResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "CONFIGURED",
+              "CONFIGURING",
+              "DRIFT"
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "allocation_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "billing_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "subject_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "model_ids": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "confirmed_defaults": {
+            "enum": [
+              0,
+              4
+            ]
+          },
+          "pending_create": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "billing_status": {
+            "const": "SEPARATE_CHECK"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "revision",
+          "operation_id",
+          "allocation_ref",
+          "billing_ref",
+          "subject_id",
+          "model_ids",
+          "confirmed_defaults",
+          "pending_create",
+          "billing_status"
+        ],
+        "additionalProperties": false
+      },
+      "model_statusResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "CONFIGURED",
+              "CONFIGURING",
+              "DRIFT"
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "allocation_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "billing_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "subject_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "model_ids": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "confirmed_defaults": {
+            "enum": [
+              0,
+              4
+            ]
+          },
+          "pending_create": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "billing_status": {
+            "const": "SEPARATE_CHECK"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "revision",
+          "operation_id",
+          "allocation_ref",
+          "billing_ref",
+          "subject_id",
+          "model_ids",
+          "confirmed_defaults",
+          "pending_create",
+          "billing_status"
+        ],
+        "additionalProperties": false
+      },
+      "billing_confirmResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "ATTRIBUTION_RECORDED"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "billing_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "allocation_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "subject_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "connection_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "connection_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "evidence_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "billing_ref",
+          "allocation_ref",
+          "subject_id",
+          "connection_id",
+          "connection_version",
+          "revision",
+          "evidence_ref",
+          "replayed"
+        ],
+        "additionalProperties": false
+      },
+      "billing_usageResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "source": {
+            "const": "WKG_ACCESS_ONLY"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "seq": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "ts": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "action": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "code": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "app": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "subject_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "instance_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "connection_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "space_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "billing_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "billing_revision": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "allocation_ref": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "request_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "operation_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "protocol": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "seq",
+                "ts",
+                "action",
+                "code",
+                "app",
+                "subject_id",
+                "instance_id",
+                "connection_id",
+                "space_ref",
+                "billing_ref",
+                "billing_revision",
+                "allocation_ref",
+                "request_id",
+                "operation_id",
+                "protocol"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "after": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "source",
+          "items",
+          "after"
+        ],
+        "additionalProperties": false
+      },
+      "grant_previewResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "bases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "source": {
+                  "enum": [
+                    "own",
+                    "shared"
+                  ]
+                },
+                "writable": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "type",
+                "source",
+                "writable"
+              ],
+              "additionalProperties": false,
+              "if": {
+                "properties": {
+                  "source": {
+                    "const": "shared"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "writable": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "bases"
+        ],
+        "additionalProperties": false
+      },
+      "resource_statusResult": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "enum": [
+                  "OK"
+                ]
+              },
+              "complete": {
+                "const": true
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "kind": {
+                "enum": [
+                  "person",
+                  "application"
+                ]
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete",
+              "id",
+              "kind",
+              "source",
+              "enabled",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "enum": [
+                  "OK"
+                ]
+              },
+              "complete": {
+                "const": true
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "instance_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "space_ref": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete",
+              "id",
+              "instance_id",
+              "space_ref",
+              "enabled",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "enum": [
+                  "OK"
+                ]
+              },
+              "complete": {
+                "const": true
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "subject_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "connection_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "allowed": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                }
+              },
+              "allow_write": {
+                "type": "boolean"
+              },
+              "allow_shared_read": {
+                "type": "boolean"
+              },
+              "default_kb": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete",
+              "id",
+              "subject_id",
+              "connection_id",
+              "enabled",
+              "version",
+              "allowed",
+              "allow_write",
+              "allow_shared_read",
+              "default_kb"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "enum": [
+                  "OK"
+                ]
+              },
+              "complete": {
+                "const": true
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "grant_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "app": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "state": {
+                "enum": [
+                  "pending",
+                  "active",
+                  "revoked"
+                ]
+              },
+              "read_only": {
+                "type": "boolean"
+              },
+              "limits": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                }
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete",
+              "id",
+              "grant_id",
+              "app",
+              "state",
+              "read_only",
+              "limits",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "complete": {
+                "type": "boolean"
+              },
+              "op": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "operation_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "status": {
+                "type": "string",
+                "minLength": 1
+              },
+              "stage": {
+                "enum": [
+                  "PRECHECK",
+                  "LOOKUP",
+                  "CREATE_USER",
+                  "VERIFY_SPACE",
+                  "CHECK_KEY",
+                  "ISSUE",
+                  "PROBE",
+                  "BIND",
+                  "CONFIRM",
+                  "CONFIRMED"
+                ]
+              },
+              "next_action": {
+                "enum": [
+                  "NONE",
+                  "CHECK_CONFIG",
+                  "WAIT_APPROVAL",
+                  "VERIFY_IDENTITY",
+                  "RECONCILE",
+                  "RETRY_PROBE",
+                  "READ_BACK"
+                ]
+              },
+              "connection_ref": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "connection_version": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "child_stage": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "child_operation_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete",
+              "op",
+              "operation_id",
+              "status",
+              "stage",
+              "next_action",
+              "connection_ref",
+              "connection_version",
+              "child_stage",
+              "child_operation_id"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "subject_syncResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "id",
+          "op_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "subject_enableResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "id",
+          "op_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "subject_disableResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "id",
+          "op_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "connection_freezeResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "id",
+          "op_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "connection_resumeResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "id",
+          "op_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "grant_publishResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "id",
+          "op_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "grant_revokeResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "id",
+          "op_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "key_issueResult": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "enum": [
+                  "OK"
+                ]
+              },
+              "complete": {
+                "const": true
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "op_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "business_key": {
+                "type": "string",
+                "minLength": 1,
+                "readOnly": true
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete",
+              "id",
+              "op_id",
+              "version",
+              "business_key"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "enum": [
+                  "OK"
+                ]
+              },
+              "complete": {
+                "const": true
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "op_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "replayed": {
+                "const": true
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete",
+              "id",
+              "op_id",
+              "version",
+              "replayed"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "key_rotateResult": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "enum": [
+                  "OK"
+                ]
+              },
+              "complete": {
+                "const": true
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "op_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "business_key": {
+                "type": "string",
+                "minLength": 1,
+                "readOnly": true
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete",
+              "id",
+              "op_id",
+              "version",
+              "business_key"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "request_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "code": {
+                "enum": [
+                  "OK"
+                ]
+              },
+              "complete": {
+                "const": true
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "op_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "replayed": {
+                "const": true
+              }
+            },
+            "required": [
+              "request_id",
+              "code",
+              "complete",
+              "id",
+              "op_id",
+              "version",
+              "replayed"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "key_acknowledgeResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "id",
+          "op_id",
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "key_revokeResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "OK"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "op_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "id",
+          "op_id",
+          "version"
+        ],
+        "additionalProperties": false
       }
     }
   }

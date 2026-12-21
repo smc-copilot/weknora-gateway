@@ -176,7 +176,30 @@ def hide_runtime_db_unless_needed(request):
             with db() as c:
                 if one(c, "select to_regclass('public.workspace_ops') AS t")["t"]:
                     c.execute("DELETE FROM workspace_ops")
-        yield
+        # Each synthetic directory starts empty. Remove only this case's own primary
+        # bindings and operation records, preserving the rest of the session fixture.
+        isolated = "database" in request.fixturenames and (
+            "onboard_client" in request.fixturenames
+            or request.module.__name__.split(".")[-1] == "test_workspace"
+        )
+        if not isolated:
+            yield
+            return
+        with db() as c:
+            keep = [r["op"] for r in c.execute("SELECT op FROM resource_operations")]
+            original = [r["id"] for r in c.execute("SELECT id FROM connections")]
+        try:
+            yield
+        finally:
+            with db() as c:
+                c.execute("DELETE FROM resource_operations WHERE NOT (op = ANY(%s))", (keep,))
+                c.execute(
+                    """DELETE FROM connections WHERE instance_id='primary' AND NOT(id=ANY(%s))
+                         AND id IN (SELECT connection_id FROM workspace_ops)
+                         AND NOT EXISTS (SELECT 1 FROM grants WHERE connection_id=connections.id)
+                         AND NOT EXISTS (SELECT 1 FROM usage_routes WHERE connection_id=connections.id)""",
+                    (original,),
+                )
         return
     saved = {
         key: os.environ.pop(key)
@@ -240,8 +263,19 @@ def seed(ref="A", write=True, shared=True):
     cmd("connection.bind", c, proof_ref=ref)
     # Synthetic per-subject attribution for this isolated fixture only.
     from wkg.infrastructure.billing import confirm
-    confirm("test", dict(connection_id=c,connection_version=1,subject_id=s,revision=0,
-          billing_ref="fixture-"+s,allocation_ref="fixture-"+c,evidence_ref="offline-test"))
+
+    confirm(
+        "test",
+        dict(
+            connection_id=c,
+            connection_version=1,
+            subject_id=s,
+            revision=0,
+            billing_ref="fixture-" + s,
+            allocation_ref="fixture-" + c,
+            evidence_ref="offline-test",
+        ),
+    )
     policy = dict(
         subject_id=s,
         connection_id=c,

@@ -1,9 +1,12 @@
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
-from wkg.domain.common import Error, uid
-from wkg.domain.workspace import INSTANCE, PURPOSE, WorkspaceError
+import psycopg
+
+from wkg.domain.common import Error, check, uid
+from wkg.domain.workspace import INSTANCE, PURPOSE, WorkspaceError, _issue_scope
 from wkg.infrastructure.config import parse_env_file  # noqa:F401
 from wkg.infrastructure.database import db, mac, one
 from wkg.infrastructure.mapping import load_mapping  # noqa:F401
@@ -72,13 +75,16 @@ def _write_private(path, payload):
     finally:
         os.close(fd)
     tmp.replace(target)
-    if os.name == "posix":
-        target.chmod(0o600)
+    from wkg.infrastructure.database import restrict_private
+
+    restrict_private(target)
 
 
-def _merge_registry(path, updates, deletes=()):
+def _merge_registry(path, updates, deletes=(), *, previous_entry=None):
     with _FileLock(str(path) + ".lock"):
         current = _load_registry(path)
+        if previous_entry is not None and current.get(previous_entry[0]) != previous_entry[1]:
+            raise WorkspaceError("BINDING_CONFLICT")
         for key in deletes:
             current.pop(key, None)
         for ref, item in updates.items():
@@ -88,6 +94,80 @@ def _merge_registry(path, updates, deletes=()):
         current.update(updates)
         _write_private(path, current)
         return current
+
+
+def issuance_tag(item):
+    return mac(
+        "workspace-issuance-v1",
+        [
+            item.get(k)
+            for k in (
+                "instance_id",
+                "base_url",
+                "user_id",
+                "space_ref",
+                "purpose",
+                "identity_mode",
+                "key_id",
+                "secret_version",
+                "api_key",
+            )
+        ],
+    )
+
+
+def paired(item, op):
+    if not op or op["key_id"] != item.get("key_id"):
+        return False
+    return op.get("remote_ref") == issuance_tag(item) if _db_available() else True
+
+
+def verified_connection(ref, item, op):
+    if not _db_available() or not op or op["stage"] != "CONFIRMED" or not paired(item, op):
+        return False
+    with db() as c:
+        c.execute("SET TRANSACTION READ ONLY")
+        rows = c.execute(
+            "SELECT * FROM connections WHERE instance_id=%s AND space_ref=%s",
+            (INSTANCE, item["space_ref"]),
+        ).fetchall()
+        return (
+            len(rows) == 1
+            and rows[0]["id"] == op["connection_id"]
+            and rows[0]["enabled"]
+            and rows[0]["proof_ref"] == ref
+            and rows[0]["binding"] == mac("resource", item)
+        )
+
+
+def target_exists(tenant_id):
+    if has_connection(tenant_id):
+        return True
+    if not _db_available():
+        return False
+    with db() as c:
+        return bool(
+            one(
+                c,
+                "SELECT 1 FROM workspace_ops WHERE instance_id=%s AND space_ref=%s",
+                INSTANCE,
+                tenant_id,
+            )
+        )
+
+
+def has_connection(tenant_id):
+    if not _db_available():
+        return False
+    with db() as c:
+        return bool(
+            one(
+                c,
+                "SELECT 1 FROM connections WHERE instance_id=%s AND space_ref=%s",
+                INSTANCE,
+                tenant_id,
+            )
+        )
 
 
 def _op_sidecar(registry_file, tenant_id, user_id):
@@ -221,94 +301,146 @@ def _runtime(registry_file, transport, simulate):
 
 
 def _bind_connection(
-    body, approval, registry_file, proof_ref, tenant_id, transport, simulate, *, apply, probe
+    body,
+    approval,
+    registry_file,
+    proof_ref,
+    tenant_id,
+    transport,
+    simulate,
+    *,
+    apply,
+    probe,
+    paired_item,
+    recheck,
+    operation_id,
+    finalize=None,
 ):
-    actions = approval.get("actions") or []
     body["connection_ref"] = None
-    if "bind" not in actions:
-        return body, 0
-    actor = approval.get("actor_ref") or "workspace"
     runtime = _runtime(registry_file, transport, simulate)
     try:
-        registry = _load_registry(registry_file)
-        item = registry.get(proof_ref)
-        if not item or item.get("candidate"):
-            body.update(code="WAIT_SECRET_BINDING", status="FAIL", connection_ref=None)
-            return body, 1
-        binding = mac("resource", item)
-
-        probe(
+        original = _load_registry(registry_file).get(proof_ref)
+        check(original == paired_item and not original.get("candidate"), "BINDING_CONFLICT")
+        binding = mac("resource", original)
+        visible = probe(
             dict(
                 proof_ref=proof_ref,
                 binding=binding,
                 instance_id=INSTANCE,
                 space_ref=tenant_id,
-                subject_id=item.get("subject_id"),
+                subject_id=original.get("subject_id"),
             ),
             runtime=runtime,
         )
-        runtime["probed"] = True
+        allowed = _issue_scope(approval)
+        check(not allowed or set(visible) <= set(allowed), "SCOPE_INCOMPLETE")
+        recheck()
         with db() as c:
-            old = one(
-                c,
-                "SELECT * FROM connections WHERE proof_ref=%s OR (instance_id=%s AND space_ref=%s)",
-                proof_ref,
-                INSTANCE,
-                tenant_id,
-            )
-        if old and not old["enabled"]:
-            body.update(code="BINDING_CONFLICT", status="BLOCKED", connection_ref=None)
-            return body, 3
+            rows = c.execute(
+                """SELECT * FROM connections WHERE proof_ref=%s OR
+                        (instance_id=%s AND space_ref=%s)""",
+                (proof_ref, INSTANCE, tenant_id),
+            ).fetchall()
+            child = one(c, "SELECT * FROM workspace_ops WHERE operation_id=%s", operation_id)
+        check(len(rows) <= 1 and child and paired(original, child), "BINDING_CONFLICT")
+        old = rows[0] if rows else None
         if old:
+            check(
+                old["enabled"]
+                and old["binding"] == binding
+                and old["proof_ref"] == proof_ref
+                and child["connection_id"] == old["id"],
+                "BINDING_CONFLICT",
+            )
             connection_id = old["id"]
+            version = old["version"]
         else:
+            check(not child["connection_id"] and child["stage"] == "KEY_STORED", "BINDING_CONFLICT")
             connection_id = os.environ.get("WKG_CONNECTION_ID") or uid()
+            version = 1
+            recheck(connection_id)
+            runtime.update(
+                probed=True, workspace_op=operation_id, expected_binding=binding, recheck=recheck
+            )
             apply(
-                {
-                    "op_id": body.get("operation_id") or uid(),
-                    "action": "connection.bind",
-                    "id": connection_id,
-                    "expected_version": 0,
-                    "proof_ref": proof_ref,
-                },
-                actor,
+                dict(
+                    op_id=operation_id,
+                    action="connection.bind",
+                    id=connection_id,
+                    expected_version=0,
+                    proof_ref=proof_ref,
+                ),
+                approval.get("actor_ref") or "workspace",
                 runtime=runtime,
             )
-        try:
-            with db() as c:
-                row = one(c, "SELECT * FROM connections WHERE id=%s", connection_id)
-                registry = _load_registry(registry_file)
-                item = registry.get(proof_ref)
-                expected = mac("resource", item) if item else None
-        except Error:
-            body.update(code="CONFIRM_PENDING", status="BLOCKED", connection_ref=None)
-            return body, 3
-        if (
-            not row
-            or not item
-            or not expected
-            or row["enabled"] is not True
-            or row["proof_ref"] != proof_ref
-            or row["space_ref"] != tenant_id
-            or row["instance_id"] != INSTANCE
-            or row["binding"] != expected
-        ):
-            body.update(code="WAIT_SECRET_BINDING", status="FAIL", connection_ref=None)
-            return body, 1
+        # The command transaction records COMMITTED. Only a fresh read can confirm this version.
+        recheck(connection_id)
+        with db() as c:
+            row = one(c, "SELECT * FROM connections WHERE id=%s FOR SHARE", connection_id)
+            verified = _load_registry(registry_file).get(proof_ref)
+            check(
+                row
+                and row["enabled"]
+                and row["version"] == version
+                and row["instance_id"] == INSTANCE
+                and row["space_ref"] == tenant_id
+                and row["proof_ref"] == proof_ref
+                and row["binding"] == binding
+                and verified == original,
+                "BINDING_CONFLICT",
+            )
+            confirmed = c.execute(
+                """UPDATE workspace_ops SET stage='CONFIRMED',updated=now(),version=version+1
+                 WHERE operation_id=%s AND connection_id=%s AND candidate_ref=%s AND remote_ref=%s
+                 AND stage='COMMITTED'""",
+                (operation_id, connection_id, proof_ref, issuance_tag(original)),
+            )
+            if not confirmed.rowcount:
+                check(
+                    one(
+                        c,
+                        """SELECT 1 FROM workspace_ops WHERE operation_id=%s AND connection_id=%s
+                      AND candidate_ref=%s AND remote_ref=%s AND stage='CONFIRMED'""",
+                        operation_id,
+                        connection_id,
+                        proof_ref,
+                        issuance_tag(original),
+                    ),
+                    "BINDING_CONFLICT",
+                )
+            if finalize:
+                finalize(c, operation_id, connection_id, version, body["key_status"])
         body.update(
             code="CONNECTION_BOUND",
             status="PASS",
-            connection_ref=row["id"],
+            connection_ref=connection_id,
+            connection_version=version,
             stage="CONNECTION_BOUND",
         )
         return body, 0
+    except (psycopg.Error, OSError):
+        body.update(code="CONFIRM_PENDING", status="BLOCKED", stage="CONFIRM", connection_ref=None)
+        return body, 3
     except Error as exc:
-        if str(exc) == "SIMULATION_TRANSPORT_REQUIRED":
-            body.update(code="SIMULATION_TRANSPORT_REQUIRED", status="BLOCKED", connection_ref=None)
+        if exc.code in ("BINDING_CONFLICT", "VERSION_CONFLICT", "UNAUTHORIZED", "SCOPE_DENIED"):
+            body.update(code=exc.code, status="BLOCKED", connection_ref=None)
+            return body, 3
+        if exc.code == "SIMULATION_TRANSPORT_REQUIRED":
+            body.update(code=exc.code, status="BLOCKED")
             return body, 3
         body.update(code="WAIT_SECRET_BINDING", status="FAIL", connection_ref=None)
         return body, 1
 
 
+@contextmanager
 def target_lock(registry_file, tenant_id, user_id):
-    return _FileLock(str(registry_file) + f".{tenant_id}.{user_id}.lock")
+    # Lock the space, not only the user. Different owners of a space must not race.
+    if _db_available():
+        from wkg.infrastructure.database import lock
+
+        with db() as c:
+            lock(c, f"key-issuance:{INSTANCE}:{tenant_id}")
+            yield
+    else:
+        with _FileLock(str(registry_file) + f".{tenant_id}.lock"):
+            yield

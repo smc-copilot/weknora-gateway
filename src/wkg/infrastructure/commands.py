@@ -54,6 +54,30 @@ def change(c, d, old, n, runtime, probe):
         inst, space = ident(item["instance_id"]), ident(item["space_ref"])
         check(not old or (old["instance_id"] == inst and old["space_ref"] == space), "SPACE_MISMATCH")
         binding = mac("resource", item)
+        if (runtime or {}).get("workspace_op"):
+            from .database import live
+
+            live(c)
+            runtime["recheck"]()
+            check(
+                binding == runtime["expected_binding"]
+                and not one(
+                    c,
+                    "SELECT 1 FROM connections WHERE proof_ref=%s OR (instance_id=%s AND space_ref=%s)",
+                    ref,
+                    inst,
+                    space,
+                ),
+                "BINDING_CONFLICT",
+            )
+            changed = c.execute(
+                """UPDATE workspace_ops SET stage='COMMITTED',connection_id=%s,
+                 candidate_ref=%s,updated=now(),version=version+1
+                 WHERE operation_id=%s AND instance_id=%s AND user_id=%s AND space_ref=%s
+                 AND key_id=%s AND stage='KEY_STORED' AND connection_id IS NULL""",
+                (id, ref, runtime["workspace_op"], inst, item["user_id"], space, item["key_id"]),
+            )
+            check(changed.rowcount == 1, "BINDING_CONFLICT")
         if not (runtime or {}).get("probed"):
             probe(
                 dict(

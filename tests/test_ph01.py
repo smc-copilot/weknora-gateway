@@ -39,6 +39,11 @@ def test_a_rel_001(tmp_path):
     assert first["code"] == "CONFIG_VALID"
     parsed = parse_env_file(path)
     assert parsed["normalized_base_url"] == "https://kb.example/api/v1"
+    assert parsed["WEKNORA_API_KEY_NAME"] == "gateway"
+    named = tmp_path / "named.env"
+    named.write_text(path.read_text(encoding="utf-8") + "WEKNORA_API_KEY_NAME=wkgateway\n", encoding="utf-8")
+    named.chmod(0o600)
+    assert parse_env_file(named)["WEKNORA_API_KEY_NAME"] == "wkgateway"
     quoted = _write_env(tmp_path / "quoted.env", WEKNORA_ADMIN_PASSWORD="'p$ ss'")
     assert parse_env_file(quoted)["WEKNORA_ADMIN_PASSWORD"] == "p$ ss"
     doubled = tmp_path / "double.env"

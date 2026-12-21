@@ -7,8 +7,10 @@ from wkg.domain.grants import effective, fields, scope_spec
 from wkg.infrastructure.audit import audit
 from wkg.infrastructure.database import db, live, lock, mac, one
 
-from . import billing
+from . import admin_auth, billing
 from .commands import active
+from .enrollment import create_account as create_account
+from .enrollment import email_tag, status_view
 
 
 def log(actor, action, rid, code, stage, data=None):
@@ -29,6 +31,29 @@ def log(actor, action, rid, code, stage, data=None):
         )
 
 
+def authorize_ensure(actor, email, connection_id=None):
+    from wkg.domain.workspace import WorkspaceError
+
+    try:
+        current = admin_auth.refresh(actor)
+        current.require("actions", "workspace.ensure")
+        current.require("emails", email)
+        if connection_id:
+            current.require("connections", connection_id)
+        check(current.policy == actor.policy, "SCOPE_DENIED")
+    except Error:
+        raise WorkspaceError("SCOPE_DENIED") from None
+
+
+def _control(action, body):
+    return dict(
+        action=action,
+        tenant=body.get("tenant_id"),
+        user=body.get("user_id"),
+        email=email_tag(body["email"]) if "email" in body else None,
+    )
+
+
 def reserve(actor, action, body):
     op = body["op_id"]
     fingerprint = mac("admin-action", [actor.name, action, body])
@@ -39,40 +64,13 @@ def reserve(actor, action, body):
         if row:
             check(row["fingerprint"] == fingerprint, "IDEMPOTENCY_CONFLICT")
             check(row["status"] == "DONE", "RECONCILE_REQUIRED")
-            return {**row["result"], "replayed": True}
+            return {k: v for k, v in row["result"].items() if k != "_control"} | {"replayed": True}
         c.execute(
-            "INSERT INTO resource_operations(op,actor,fingerprint,status) VALUES(%s,%s,%s,'SENDING')",
-            (op, actor.name, fingerprint),
+            "INSERT INTO resource_operations(op,actor,fingerprint,status,result) VALUES(%s,%s,%s,'SENDING',%s)",
+            (op, actor.name, fingerprint, Jsonb({"_control": _control(action, body)})),
         )
         audit(c, action, "SENDING", operation_id=op, actor=actor.name)
         return None
-
-
-def reserve_parent(actor_name, op, fingerprint):
-    with db() as c:
-        live(c)
-        lock(c, "resource:" + op)
-        row = one(c, "SELECT * FROM resource_operations WHERE op=%s", op)
-        if row:
-            check(row["actor"] == actor_name, "SCOPE_DENIED")
-            check(row["fingerprint"] == fingerprint, "IDEMPOTENCY_CONFLICT")
-            if row["status"] == "DONE":
-                return {**row["result"], "replayed": True}
-            raise Error("IN_PROGRESS")
-        c.execute(
-            "INSERT INTO resource_operations(op,actor,fingerprint,status) VALUES(%s,%s,%s,'SENDING')",
-            (op, actor_name, fingerprint),
-        )
-        return None
-
-
-def finish_parent(actor_name, op, result):
-    with db() as c:
-        c.execute(
-            """UPDATE resource_operations SET status='DONE',result=%s,updated=now()
-                WHERE op=%s AND actor=%s""",
-            (Jsonb(result), op, actor_name),
-        )
 
 
 def finish(actor, action, body, result):
@@ -82,7 +80,7 @@ def finish(actor, action, body, result):
             c.execute(
                 """UPDATE resource_operations SET status='DONE',result=%s,updated=now()
                     WHERE op=%s AND actor=%s AND status='SENDING'""",
-                (Jsonb(result), op, actor.name),
+                (Jsonb({**result, "_control": _control(action, body)}), op, actor.name),
             ).rowcount
             == 1,
             "RECONCILE_REQUIRED",
@@ -186,15 +184,7 @@ def status(actor, d):
                 actor.name,
             )
             check(row, "NOT_FOUND")
-            result = row.get("result") or {}
-            return dict(
-                op=row["op"],
-                status=row["status"],
-                code=result.get("code"),
-                stage=result.get("stage"),
-                next_action=result.get("next_action"),
-                connection_ref=result.get("connection_ref"),
-            )
+            return status_view(actor, c, row)
         else:
             raise Error("INVALID_INPUT")
         check(row, "NOT_FOUND")

@@ -100,42 +100,86 @@ def admin_schema(name):
 
 
 def document():
-    response = {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Result"}}}}
+    from scripts.admin_results import ADMIN, WAIT, WORKSPACE
+    from wkg.domain.results import ERROR, SUCCESS, WRITE_ERROR
+
     paths = {}
+    schemas = {
+        "Error": ERROR,
+        "WriteError": WRITE_ERROR,
+        "OnboardBlocked": WAIT,
+        "WorkspaceResult": WORKSPACE,
+    }
+
+    def ref(name):
+        return {"$ref": "#/components/schemas/" + name}
+
+    def answer(description, schema):
+        return {"description": description, "content": {"application/json": {"schema": schema}}}
+
+    errors = {
+        "400": "参数或协议字段无效",
+        "401": "缺少有效凭证",
+        "403": "未获授权或策略拒绝",
+        "404": "对象不存在",
+        "409": "冲突、未决或条件未满足，先核对原操作",
+        "502": "上游响应异常",
+        "503": "运行条件、审计或依赖不可用",
+        "default": "失败，检查 code 与 complete",
+    }
     for mod, scheme in [(business, "BusinessKey"), (admin, "AdminKey")]:
         for path, name in mod.ROUTES.items():
-            schema = TOOLS[name]["inputSchema"] if mod is business else admin_schema(name)
+            is_business = mod is business
+            request = TOOLS[name]["inputSchema"] if is_business else admin_schema(name)
+            key = name.replace(".", "_")
+            result_name = key + "Result"
+            schemas[result_name] = SUCCESS[name] if is_business else ADMIN[name]
+            responses = {
+                "200": answer("检查业务结果及完整性", ref(result_name)),
+                "413": {"description": "请求体超过 2 MiB，无响应体"},
+            }
+            if name == "workspace.onboard":
+                responses["202"] = answer(
+                    "办理中或待回读，查询原操作号",
+                    {
+                        "allOf": [
+                            ref("OnboardBlocked"),
+                            {"properties": {"code": {"enum": ["IN_PROGRESS", "CONFIRM_PENDING"]}}},
+                        ]
+                    },
+                )
+            for http, description in errors.items():
+                failure = ref("WriteError" if name in WRITES else "Error")
+                if name == "workspace.onboard" and http not in ("400", "401", "403"):
+                    failure = {"oneOf": [failure, ref("OnboardBlocked")]}
+                elif name in ("workspace.resolve", "workspace.ensure"):
+                    failure = {"oneOf": [failure, ref("WorkspaceResult")]}
+                responses[http] = answer(description, failure)
             operation = {
-                "operationId": name.replace(".", "_"),
-                "summary": TOOLS[name]["description"] if mod is business else name,
-                "tags": ["knowledge" if mod is business else "admin"],
+                "operationId": key,
+                "summary": TOOLS[name]["description"] if is_business else name,
+                "tags": ["knowledge" if is_business else "admin"],
                 "security": [{scheme: []}],
                 "requestBody": {
                     "required": True,
-                    "content": {"application/json": {"schema": schema}},
+                    "content": {"application/json": {"schema": request}},
                 },
-                "responses": {
-                    "200": {**response, "description": "检查 code、complete 及具体业务状态"},
-                    "413": {"description": "请求体超过 2 MiB"},
-                    "default": {**response, "description": "请求未成功，结果不明时先对账"},
-                },
+                "responses": responses,
             }
             if name in WRITES or name == "workspace.onboard":
+                onboarding = name == "workspace.onboard"
                 operation["parameters"] = [
                     {
                         "name": "Idempotency-Key",
                         "in": "header",
-                        "required": False,
-                        "schema": {"type": "string", "pattern": "^[a-zA-Z0-9._-]{1,128}$"},
+                        "required": onboarding,
+                        "description": "唯一请求头。同一业务意图沿用原号，受理未知时先查询。",
+                        "schema": ID
+                        if onboarding
+                        else {"type": "string", "pattern": "^[a-zA-Z0-9._-]{1,128}$"},
                     }
                 ]
             paths[mod.router.prefix + path] = {"post": operation}
-    result = {
-        "type": "object",
-        "required": ["request_id", "complete", "code"],
-        "properties": {"request_id": TEXT, "complete": {"type": "boolean"}, "code": TEXT},
-        "additionalProperties": True,
-    }
     security = {
         k: {"type": "http", "scheme": "bearer", "bearerFormat": s}
         for k, s in (("BusinessKey", "wkg_"), ("AdminKey", "wkga_"))
@@ -144,9 +188,12 @@ def document():
         "openapi": "3.1.0",
         "info": {"title": "WeKnora Gateway REST", "version": __version__},
         "paths": paths,
-        "components": {"securitySchemes": security, "schemas": {"Result": result}},
+        "components": {"securitySchemes": security, "schemas": schemas},
     }
 
 
 if __name__ == "__main__":
-    OUT.write_text(json.dumps(document(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    from wkg.interfaces.tools import TOOLS as public_tools
+
+    for path, data in ((OUT, document()), (OUT.with_name("tools.json"), list(public_tools.values()))):
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

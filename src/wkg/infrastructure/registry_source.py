@@ -16,6 +16,7 @@ class RegistrySource:
     origin: str
     state: str
     data: dict
+    error: str | None = None
 
 
 def _same_file(left, right):
@@ -28,7 +29,13 @@ def _same_file(left, right):
 def resolve_registry_source(cli_path=None):
     env_path = os.environ.get("WKG_REGISTRY") or None
     cli = str(cli_path) if cli_path else None
-    if cli and env_path and Path(cli).exists() and Path(env_path).exists() and not _same_file(cli, env_path):
+    if (
+        cli
+        and env_path
+        and Path(cli).exists()
+        and Path(env_path).exists()
+        and not _same_file(cli, env_path)
+    ):
         raise Error("REGISTRY_SOURCE_CONFLICT")
     if cli:
         path, origin = cli, "CLI"
@@ -47,9 +54,7 @@ def resolve_registry_source(cli_path=None):
     except Error as exc:
         if exc.code == "REGISTRY_SOURCE_CONFLICT":
             raise
-        if exc.code in {"PRIVATE_FILE", "REGISTRY_INVALID"}:
-            return RegistrySource(path, origin, "UNREADABLE", {})
-        return RegistrySource(path, origin, "UNREADABLE", {})
+        return RegistrySource(path, origin, "UNREADABLE", {}, exc.code)
     except (OSError, ValueError, TypeError, UnicodeError):
         return RegistrySource(path, origin, "UNREADABLE", {})
     state = "EMPTY" if payload == {} else "LOADED"
@@ -62,6 +67,8 @@ def load_registry_data(cli_path=None, *, missing_ok=False):
         return source.data
     if missing_ok and source.state in {"UNSET", "NOT_FOUND"}:
         return {}
+    if source.error == "PRIVATE_FILE":
+        raise Error("PRIVATE_FILE")
     if source.state == "UNSET":
         raise Error("REGISTRY_REQUIRED")
     if source.state == "NOT_FOUND":

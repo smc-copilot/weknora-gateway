@@ -55,7 +55,9 @@
 
 ## C5 管理开通与核查
 
-管理 REST 仍使用独立管理 Key。`POST /api/v1/admin/workspaces/resolve` 与 `ensure` 正文只收 `email`，不会开户。`POST /api/v1/admin/workspaces/onboard` 正文只收 `email`，必须带单一 `Idempotency-Key`。开户用户名只来自管理策略 `onboarding_targets`。`complete` 仅在 `CONNECTION_BOUND` 时为 true。`POST /api/v1/admin/resources/status` 的 `kind=operation` 可按原操作号回读父操作，查询不触发续办。`wkg workspace-audit` 从标准输入读取非秘密 `business_key_id`，只做本地只读核查。
+[开通权限、办理与续办、下游八项结果合同、附件和回执交接](RM01-Integration.md)列出接口双方的处理责任。管理开通须同时授予 `workspace.onboard`、`workspace.ensure`、目标邮箱和连接范围，获准创建缺失用户另需 `user.create` 和可信目标。
+
+管理 REST 仍使用独立管理 Key。`POST /api/v1/admin/workspaces/resolve` 与 `ensure` 正文只收 `email`，不会开户。`POST /api/v1/admin/workspaces/onboard` 正文只收 `email`，必须带单一 `Idempotency-Key`。开户用户名只来自管理策略 `onboarding_targets`。空间 Key 名称来自实例环境文件 `WEKNORA_API_KEY_NAME`：同名查回托管，否则新建。`complete` 仅在 `CONNECTION_BOUND` 时为 true。`POST /api/v1/admin/resources/status` 的 `kind=operation` 可按原操作号回读父操作，查询不触发续办。`wkg workspace-audit` 从标准输入读取非秘密 `business_key_id`，只做本地只读核查。
 
 ## C4 上游 REST 对照
 

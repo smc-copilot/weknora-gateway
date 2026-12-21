@@ -64,7 +64,7 @@ def execute():
     command.add_argument("--approval-file")
     command.add_argument("--simulate", action="store_true")
     command.add_argument("--mapping-file")
-    command.add_argument("--registry-file", required=True)
+    command.add_argument("--registry-file", default=os.getenv("WKG_REGISTRY"))
     command = commands.add_parser("workspace-audit")
     command.add_argument("--registry-file")
     command = commands.add_parser("resource-handoff")

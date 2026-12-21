@@ -15,6 +15,8 @@ FIELDS = (
     "WEKNORA_ADMIN_PASSWORD",
     "WEKNORA_PLATFORM_API_KEY",
 )
+OPTIONAL_FIELDS = ("WEKNORA_API_KEY_NAME",)
+DEFAULT_API_KEY_NAME = "gateway"
 PLACEHOLDERS = {
     "",
     "USER",
@@ -121,7 +123,7 @@ def parse_env_file(path):
             if not item.key:
                 continue
             if item.key.startswith("WEKNORA_"):
-                if item.key not in FIELDS:
+                if item.key not in FIELDS and item.key not in OPTIONAL_FIELDS:
                     raise ConfigError("CONFIG_INVALID", rule="unknown")
                 found[item.key] = "" if item.value is None else item.value
     missing = [key for key in FIELDS if key not in found or found[key] == ""]
@@ -134,6 +136,20 @@ def parse_env_file(path):
         marker = found[key].strip().upper()
         if marker in PLACEHOLDERS or found[key].upper() in PLACEHOLDERS:
             raise ConfigError("CONFIG_INVALID", [key], "placeholder")
+    key_name = (found.get("WEKNORA_API_KEY_NAME") or DEFAULT_API_KEY_NAME).strip()
+    env_name = os.environ.get("WEKNORA_API_KEY_NAME")
+    if env_name is not None and env_name != found.get("WEKNORA_API_KEY_NAME", env_name):
+        raise ConfigError("CONFIG_INVALID", ["WEKNORA_API_KEY_NAME"], "conflict")
+    if (
+        not key_name
+        or key_name != key_name.strip()
+        or not key_name.isprintable()
+        or any(ch.isspace() for ch in key_name)
+        or len(key_name) > 64
+        or key_name.upper() in PLACEHOLDERS
+    ):
+        raise ConfigError("CONFIG_INVALID", ["WEKNORA_API_KEY_NAME"], "name")
+    found["WEKNORA_API_KEY_NAME"] = key_name
     if not EMAIL.fullmatch(found["WEKNORA_ADMIN_USERNAME"]):
         raise ConfigError("CONFIG_INVALID", ["WEKNORA_ADMIN_USERNAME"], "email")
     found["normalized_base_url"] = normalize_base_url(found["WEKNORA_BASE_URL"])

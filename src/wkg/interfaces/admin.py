@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Request
 
-from wkg.domain.common import Error, check, uid
+from wkg.domain.common import Error, check, ident, uid
 from wkg.interfaces.http import bearer, json_input, response, stream
 
 router = APIRouter(prefix="/api/v1/admin")
@@ -48,11 +48,12 @@ def process(req, body, cancel, action):
         if action == "workspace.onboard":
             keys = req.headers.getlist("idempotency-key")
             check(len(keys) == 1, "IDEMPOTENCY_REQUIRED")
-            payload = {**payload, "_idempotency_key": keys[0]}
+            check(set(payload) == {"email"}, "INVALID_INPUT")
+            payload = {**payload, "_idempotency_key": ident(keys[0])}
             check(not req.url.query, "INVALID_INPUT")
         manager.record(actor, action, rid, "AUTHORIZED", "begin")
         data = manager.run(actor, action, payload)
-        failed = data.get("status") in {"FAIL", "BLOCKED"}
+        failed = action != "resource.status" and data.get("status") in {"FAIL", "BLOCKED"}
     except Error as exc:
         data = {"code": exc.code}
         failed = True
@@ -66,7 +67,7 @@ def process(req, body, cancel, action):
         manager.record(actor, action, rid, data.get("code", "OK"), "end", data)
     except Exception:
         return response(rid, {"code": "AUDIT_UNAVAILABLE"}, True)
-    return response(rid, data, failed)
+    return response(rid, data, failed, onboarding=action == "workspace.onboard")
 
 
 def endpoint_for(action):

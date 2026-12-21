@@ -12,6 +12,9 @@ from wkg.domain.workspace import (
     _issue_scope,
     _managed_entry,
     _remote_matches,
+    api_key_name,
+    import_secret,
+    named_keys,
     parse_email_input,
 )
 
@@ -35,6 +38,7 @@ class Workspace:
         registry_file=None,
         *,
         _permit=None,
+        expected_username=None,
     ):
         approval = None
         try:
@@ -48,7 +52,7 @@ class Workspace:
                 raise WorkspaceError("WAIT_USER_EMAIL") from None
             parsed = permit.parsed
             user_id, tenant_id, cross_tenant, keys = self.remote.resolve(
-                parsed, transport, simulate, email
+                parsed, transport, simulate, email, expected_username=expected_username
             )
             ident(user_id)
             mapped = self.storage.load_mapping(mapping_file) if mapping_file else None
@@ -82,13 +86,61 @@ class Workspace:
             ref, item = _managed_entry(registry, tenant_id, user_id)
             issuer_ok = cross_tenant is True
             managed_ids = {str(item.get("key_id"))} if item else set()
-            unknown = [row for row in keys if row["id"] not in managed_ids]
+            wanted = api_key_name(parsed)
+            named = named_keys(keys, wanted)
+            unknown = [row for row in named if row["id"] not in managed_ids]
+            consistency = "UNKNOWN"
+            reasons = []
             if item:
-                key_status = "KEY_PRESENT"
                 key_id = item.get("key_id")
+                matched = next((x for x in keys if x["id"] == str(key_id)), None)
+                key_status = "KEY_PRESENT"
+                if (
+                    not matched
+                    or not _remote_matches(item, matched, approval)
+                    or item.get("instance_id") != INSTANCE
+                    or item.get("base_url", "").rstrip("/") != parsed["normalized_base_url"]
+                ):
+                    key_status = "KEY_RECONCILIATION_REQUIRED"
+                    reasons = [key_status]
+                elif _permit is None and self.storage._db_available():
+                    op = self.storage._load_op(registry_file, tenant_id, user_id, simulate)
+                    if not self.storage.verified_connection(ref, item, op):
+                        key_status = "KEY_RECONCILIATION_REQUIRED"
+                        reasons = [key_status]
+                    else:
+                        permit.recheck()
+                        remote, mode, _ = self.remote.inspect_keys(
+                            parsed, transport, simulate, tenant_id
+                        )
+                        row = next((x for x in remote if x["id"] == str(key_id)), None)
+                        if (
+                            item.get("identity_mode") == mode
+                            and _remote_matches(item, row, approval)
+                            and self.remote._probe_key(
+                                parsed,
+                                item["api_key"],
+                                transport,
+                                simulate,
+                                tenant_id,
+                                _issue_scope(approval),
+                            )
+                            and self.storage._load_registry(source.path) == registry
+                            and self.storage.verified_connection(ref, item, op)
+                        ):
+                            consistency = "CONSISTENT"
+                        else:
+                            key_status = "KEY_RECONCILIATION_REQUIRED"
+                            reasons = [key_status]
             elif unknown:
-                key_status = "KEY_RECONCILIATION_REQUIRED"
-                key_id = None
+                ready = (
+                    len(named) == 1
+                    and not named[0].get("revoked")
+                    and import_secret(named[0])
+                    and _remote_matches({"key_id": named[0]["id"]}, named[0], approval)
+                )
+                key_status = "WAIT_PROVISION_APPROVAL" if ready else "KEY_RECONCILIATION_REQUIRED"
+                key_id = named[0]["id"] if ready else None
             elif not issuer_ok:
                 key_status = "WAIT_OWNER"
                 key_id = None
@@ -105,6 +157,8 @@ class Workspace:
                 tenant_id=tenant_id,
                 space_verified=True,
                 key_status=key_status,
+                consistency=consistency,
+                reason_codes=reasons,
                 key_id=key_id,
                 connection_ref=None,
                 stage="VERIFY_IDENTITY",
@@ -129,11 +183,18 @@ class Workspace:
         simulate=False,
         mapping_file=None,
         registry_file=None,
+        *,
+        expected_target=None,
+        expected_permit=None,
+        authorize=None,
+        finalize=None,
     ):
         try:
             permit = self.policy.preflight(env_file, run_id, approval_file, simulate)
         except WorkspaceError as exc:
             return self.policy._result(None, run_id, exc.code, exc.http, exc.status, **exc.fields)
+        if expected_permit is not None and expected_permit != permit:
+            raise WorkspaceError("CONFIG_DRIFT")
         body, code = self.resolve_workspace(
             env_file,
             payload,
@@ -149,139 +210,129 @@ class Workspace:
             return body, code
         tenant_id = body["tenant_id"]
         user_id = body["user_id"]
+        if expected_target and (user_id, tenant_id) != expected_target:
+            raise WorkspaceError("IDENTITY_CONFLICT")
+        registry_file = self.storage.resolve_registry_source(registry_file).path
         if not registry_file:
             raise WorkspaceError("REGISTRY_REQUIRED")
+
+        def recheck(connection_id=None):
+            permit.recheck()
+            if authorize:
+                authorize(connection_id)
+
         try:
             with self.storage.target_lock(registry_file, tenant_id, user_id):
-                permit.recheck()
+                recheck()
                 return self._ensure_locked(
-                    permit, body, tenant_id, user_id, registry_file, transport, simulate
+                    permit,
+                    body,
+                    tenant_id,
+                    user_id,
+                    registry_file,
+                    transport,
+                    simulate,
+                    recheck,
+                    finalize,
+                    parse_email_input(payload),
                 )
         except WorkspaceError as exc:
             body.update(code=exc.code, status=exc.status, key_status=exc.code)
             return body, exc.http
 
-    def _ensure_locked(self, permit, body, tenant_id, user_id, registry_file, transport, simulate):
+    def _ensure_locked(
+        self,
+        permit,
+        body,
+        tenant_id,
+        user_id,
+        registry_file,
+        transport,
+        simulate,
+        recheck,
+        finalize,
+        email,
+    ):
         approval, parsed = permit.record, permit.parsed
-        existing = self.storage._load_op(registry_file, tenant_id, user_id, simulate=simulate)
-        if existing and existing.get("stage") in ("PROVISION_UNKNOWN", "ISSUING"):
-            body["code"] = "PROVISION_UNKNOWN"
-            body["status"] = "FAIL"
-            body["key_status"] = "PROVISION_UNKNOWN"
-            body["operation_id"] = existing.get("operation_id")
-            return body, 1
-        registry = self.storage._load_registry(registry_file)
+        actions = approval["actions"]
+        store = self.storage
+        existing = store._load_op(registry_file, tenant_id, user_id, simulate=simulate)
+        if existing:
+            body["operation_id"] = existing["operation_id"]
+            if existing["stage"] in ("PROVISION_UNKNOWN", "ISSUING"):
+                raise WorkspaceError("PROVISION_UNKNOWN", status="FAIL", http=1)
+        registry = store._load_registry(registry_file)
         ref, item = _managed_entry(registry, tenant_id, user_id, include_candidate=True)
+        entries = [
+            v
+            for v in registry.values()
+            if isinstance(v, dict)
+            and str(v.get("space_ref")) == tenant_id
+            and v.get("instance_id") == INSTANCE
+        ]
         if item:
-            if item.get("candidate") and not set(approval.get("actions", [])) & {"provision", "bind"}:
-                body.update(code="WAIT_PROVISION_APPROVAL", status="BLOCKED")
-                return body, 3
             if (
-                not item.get("base_url")
-                or item["base_url"].rstrip("/") != parsed["normalized_base_url"]
+                len(entries) != 1
                 or item.get("instance_id") != INSTANCE
+                or item.get("base_url", "").rstrip("/") != parsed["normalized_base_url"]
+                or not store.paired(item, existing)
             ):
-                body.update(
-                    code="KEY_RECONCILIATION_REQUIRED",
-                    status="BLOCKED",
-                    key_status="KEY_RECONCILIATION_REQUIRED",
-                )
-                return body, 3
-            remote, mode, _ = self.remote.inspect_keys(parsed, transport, simulate, tenant_id)
-            if item.get("identity_mode") != mode:
-                body.update(code="KEY_RECONCILIATION_REQUIRED", status="BLOCKED")
-                return body, 3
-            remote_row = next((row for row in remote if row["id"] == str(item.get("key_id"))), None)
-            if remote_row is None or not _remote_matches(item, remote_row, approval):
-                body.update(
-                    code="KEY_RECONCILIATION_REQUIRED",
-                    status="BLOCKED",
-                    key_status="KEY_RECONCILIATION_REQUIRED",
-                )
-                return body, 3
-            if not self.remote._probe_key(
-                parsed, item.get("api_key"), transport, simulate, tenant_id
-            ):
-                body.update(
-                    code="WAIT_SECRET_BINDING",
-                    status="FAIL",
-                    key_status="KEY_STORED",
-                    key_id=item.get("key_id"),
-                    connection_ref=None,
-                )
-                return body, 1
-            body.update(
-                code="KEY_REUSED",
-                status="PASS",
-                key_status="KEY_REUSED",
-                key_id=item.get("key_id"),
-                connection_ref=None,
+                raise WorkspaceError("KEY_RECONCILIATION_REQUIRED")
+            if item.get("candidate") and not set(actions) & {"bind", "provision"}:
+                raise WorkspaceError("WAIT_PROVISION_APPROVAL")
+            return self._verify_and_bind(
+                permit, body, registry_file, ref, item, transport, simulate, recheck, False, finalize
             )
-            permit.recheck()
-            if "bind" not in (approval.get("actions") or []):
-                return body, 0
-            if item.get("candidate"):
-                active = dict(item)
-                active.pop("candidate", None)
-                proof_ref = f"proof-{tenant_id}"
-                self.storage._merge_registry(registry_file, {proof_ref: active}, deletes=(ref,))
-                ref = proof_ref
-            return self.bind_connection(
-                body, approval, registry_file, ref, tenant_id, transport, simulate
-            )
-        if body.get("key_status") == "KEY_RECONCILIATION_REQUIRED":
-            body["code"] = "KEY_RECONCILIATION_REQUIRED"
-            return body, 3
-        if any(
-            str(record.get("space_ref")) == tenant_id and record.get("instance_id") == INSTANCE
-            for record in registry.values()
-            if isinstance(record, dict)
+        if (
+            entries
+            or existing
+            or body.get("key_status") == "KEY_RECONCILIATION_REQUIRED"
+            or store.target_exists(tenant_id)
         ):
-            body.update(
-                code="KEY_RECONCILIATION_REQUIRED",
-                status="BLOCKED",
-                key_status="KEY_RECONCILIATION_REQUIRED",
-            )
-            return body, 3
+            raise WorkspaceError("KEY_RECONCILIATION_REQUIRED")
         remote, mode, cross = self.remote.inspect_keys(parsed, transport, simulate, tenant_id)
-        managed_ids = set()
-        unknown = [row for row in remote if row["id"] not in managed_ids]
-        if unknown:
-            body.update(
-                code="KEY_RECONCILIATION_REQUIRED",
-                status="BLOCKED",
-                key_status="KEY_RECONCILIATION_REQUIRED",
-            )
-            return body, 3
-        if body.get("key_status") == "WAIT_OWNER" or not cross:
-            body.update(code="WAIT_OWNER", status="BLOCKED")
-            return body, 3
-        actions = approval.get("actions") or []
-        if "provision" not in actions:
-            body["code"] = "WAIT_PROVISION_APPROVAL"
-            body["status"] = "BLOCKED"
-            body["key_status"] = "WAIT_PROVISION_APPROVAL"
-            return body, 3
-        try:
-            kb_ids = _issue_scope(approval)
-        except WorkspaceError as exc:
-            body.update(code=exc.code, status="BLOCKED", key_status=exc.code)
-            return body, 3
-        permit.recheck()
-        operation_id = uid()
-        body["operation_id"] = operation_id
-        try:
-            self.storage._save_op(
+        named = named_keys(remote, api_key_name(parsed))
+        if named:
+            if "provision" not in actions:
+                raise WorkspaceError("WAIT_PROVISION_APPROVAL")
+            if len(named) != 1 or named[0].get("revoked"):
+                raise WorkspaceError("KEY_RECONCILIATION_REQUIRED")
+            secret = import_secret(named[0])
+            if not secret or not _remote_matches({"key_id": named[0]["id"]}, named[0], approval):
+                raise WorkspaceError("KEY_RECONCILIATION_REQUIRED")
+            return self._store_candidate(
+                permit,
+                body,
                 registry_file,
                 tenant_id,
                 user_id,
-                {"operation_id": operation_id, "stage": "ISSUING"},
+                mode,
+                named[0]["id"],
+                secret,
+                transport,
+                simulate,
+                recheck,
+                finalize,
+                imported=True,
+            )
+        if body.get("key_status") == "WAIT_OWNER" or not cross:
+            raise WorkspaceError("WAIT_OWNER")
+        if "provision" not in actions:
+            raise WorkspaceError("WAIT_PROVISION_APPROVAL")
+        kb_ids = _issue_scope(approval)
+        recheck()
+        op = uid()
+        body.update(operation_id=op, stage="ISSUE")
+        try:
+            store._save_op(
+                registry_file,
+                tenant_id,
+                user_id,
+                dict(operation_id=op, stage="ISSUING"),
                 simulate=simulate,
             )
         except Exception:
-            body.update(code="PROVISION_UNKNOWN", status="FAIL", key_status="PROVISION_UNKNOWN")
-            return body, 1
-
+            raise WorkspaceError("PROVISION_UNKNOWN", status="FAIL", http=1) from None
         try:
             code, data = self.remote.issue(
                 parsed,
@@ -291,94 +342,161 @@ class Workspace:
                 user_id,
                 _capabilities(approval),
                 kb_ids,
-                before_post=permit.recheck,
+                before_post=recheck,
+                email=email,
             )
-        except WorkspaceError as exc:
-            # Preflight failed before sending the issuance request.
-            self.storage._clear_op(registry_file, tenant_id, user_id, simulate=simulate)
-            body.update(code=exc.code, status=exc.status, key_status=exc.code)
-            return body, exc.http
+        except WorkspaceError:
+            # Only a definite error before POST releases the dispatch reservation.
+            store._clear_op(registry_file, tenant_id, user_id, simulate=simulate)
+            raise
         if code != "ISSUED":
             if code == "ADMIN_KEY_DENIED":
-                self.storage._clear_op(registry_file, tenant_id, user_id, simulate=simulate)
+                store._clear_op(registry_file, tenant_id, user_id, simulate=simulate)
             else:
-                self.storage._save_op(
+                store._save_op(
                     registry_file,
                     tenant_id,
                     user_id,
-                    {"operation_id": operation_id, "stage": code},
+                    dict(operation_id=op, stage=code),
                     simulate=simulate,
                 )
-            body.update(code=code, status="FAIL", key_status=code)
-            return body, 1
-        token_value = data["token"]
-        proof_ref = f"proof-{tenant_id}"
-        candidate_ref = f"cand-{operation_id}"
-        candidate = dict(
+            raise WorkspaceError(code, status="FAIL", http=1)
+        return self._store_candidate(
+            permit,
+            body,
+            registry_file,
+            tenant_id,
+            user_id,
+            mode,
+            data["id"],
+            data["token"],
+            transport,
+            simulate,
+            recheck,
+            finalize,
+            operation_id=op,
+        )
+
+    def _store_candidate(
+        self,
+        permit,
+        body,
+        registry_file,
+        tenant_id,
+        user_id,
+        mode,
+        key_id,
+        secret,
+        transport,
+        simulate,
+        recheck,
+        finalize,
+        *,
+        operation_id=None,
+        imported=False,
+    ):
+        store = self.storage
+        parsed = permit.parsed
+        op = operation_id or uid()
+        body.update(operation_id=op, stage="IMPORT" if imported else "ISSUE")
+        if imported:
+            try:
+                store._save_op(
+                    registry_file,
+                    tenant_id,
+                    user_id,
+                    dict(operation_id=op, stage="ISSUING"),
+                    simulate=simulate,
+                )
+            except Exception:
+                raise WorkspaceError("PROVISION_UNKNOWN", status="FAIL", http=1) from None
+        ref = f"cand-{op}"
+        item = dict(
             instance_id=INSTANCE,
             space_ref=tenant_id,
             identity_mode=mode,
             base_url=parsed["normalized_base_url"],
-            api_key=token_value,
+            api_key=secret,
             secret_version=1,
             verified_write_ids=[],
             url_hosts=[],
             fetch_policy_verified=False,
             purpose=PURPOSE,
             user_id=user_id,
-            key_id=str(data["id"]),
+            key_id=str(key_id),
             candidate=True,
         )
-        self.storage._merge_registry(registry_file, {candidate_ref: candidate})
-        # A successful POST must not be left ISSUING if authorization changes during delivery.
-        self.storage._save_op(
-            registry_file,
-            tenant_id,
-            user_id,
-            {
-                "operation_id": operation_id,
-                "stage": "KEY_STORED",
-                "key_id": str(data["id"]),
-                "candidate_ref": candidate_ref,
-            },
-            simulate=simulate,
+        try:
+            store._merge_registry(registry_file, {ref: item})
+            store._save_op(
+                registry_file,
+                tenant_id,
+                user_id,
+                dict(
+                    operation_id=op,
+                    stage="KEY_STORED",
+                    key_id=item["key_id"],
+                    candidate_ref=ref,
+                    remote_ref=store.issuance_tag(item) if store._db_available() else None,
+                ),
+                simulate=simulate,
+            )
+        except Exception:
+            raise WorkspaceError("PROVISION_UNKNOWN", status="FAIL", http=1) from None
+        return self._verify_and_bind(
+            permit, body, registry_file, ref, item, transport, simulate, recheck, True, finalize
         )
-        permit.recheck()
-        if not self.remote._probe_key(parsed, token_value, transport, simulate, tenant_id):
+
+    def _verify_and_bind(
+        self, permit, body, path, ref, item, transport, simulate, recheck, fresh, finalize
+    ):
+        approval, parsed = permit.record, permit.parsed
+        tenant = item["space_ref"]
+        recheck()
+        body.update(stage="CHECK_KEY", key_id=item["key_id"])
+        remote, mode, _ = self.remote.inspect_keys(parsed, transport, simulate, tenant)
+        row = next((r for r in remote if r["id"] == item["key_id"]), None)
+        if mode != item.get("identity_mode") or not _remote_matches(item, row, approval):
+            raise WorkspaceError("KEY_RECONCILIATION_REQUIRED")
+        recheck()
+        body["stage"] = "PROBE"
+        if not self.remote._probe_key(
+            parsed, item["api_key"], transport, simulate, tenant, _issue_scope(approval)
+        ):
             body.update(
                 code="WAIT_SECRET_BINDING",
                 status="FAIL",
                 key_status="KEY_STORED",
-                key_id=str(data["id"]),
                 connection_ref=None,
             )
             return body, 1
-        permit.recheck()
-        body.update(
-            code="KEY_STORED",
-            status="PASS",
-            key_status="KEY_STORED",
-            key_id=str(data["id"]),
-            connection_ref=None,
-            stage="SPACE_INIT",
-        )
-        if "bind" not in (approval.get("actions") or []):
+        recheck()
+        state = "KEY_STORED" if fresh else "KEY_REUSED"
+        body.update(code=state, status="PASS", key_status=state, connection_ref=None)
+        if "bind" not in approval["actions"]:
             return body, 0
-        active = dict(candidate)
-        active.pop("candidate", None)
-        self.storage._merge_registry(registry_file, {proof_ref: active}, deletes=(candidate_ref,))
-        self.storage._save_op(
-            registry_file,
-            tenant_id,
-            user_id,
-            {
-                "operation_id": operation_id,
-                "stage": "KEY_STORED",
-                "key_id": str(data["id"]),
-                "candidate_ref": proof_ref,
-            },
-            simulate=simulate,
-        )
+        body["stage"] = "BIND"
+        if item.get("candidate"):
+            if self.storage.has_connection(tenant):
+                raise WorkspaceError("BINDING_CONFLICT")
+            recheck()
+            active = dict(item)
+            del active["candidate"]
+            proof = f"proof-{tenant}"
+            self.storage._merge_registry(
+                path, {proof: active}, deletes=(ref,), previous_entry=(ref, item)
+            )
+            ref, item = proof, active
         return self.bind_connection(
-            body, approval, registry_file, proof_ref, tenant_id, transport, simulate
+            body,
+            approval,
+            path,
+            ref,
+            tenant,
+            transport,
+            simulate,
+            paired_item=item,
+            recheck=recheck,
+            operation_id=body["operation_id"],
+            finalize=finalize,
         )

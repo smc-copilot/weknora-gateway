@@ -12,7 +12,7 @@
 | 管理 REST | [25 个操作](src/wkg/interfaces/admin.py) · [动作分派](src/wkg/application/management.py) · [邮箱开通与空间 Key](src/wkg/application/workspace.py) · [模型配置](src/wkg/application/models.py) |
 | 领域和原生接口 | [领域规则](src/wkg/domain/) · [应用端口](src/wkg/application/ports.py) · [WeKnora](src/wkg/weknora/) |
 | 计费、审计和数据库 | [计费归属](src/wkg/infrastructure/billing.py) · [审计](src/wkg/infrastructure/audit.py) · [数据库](src/wkg/infrastructure/database.py) · [SQL](src/wkg/migrations/) |
-| 测试和验收 | [32 条 REST 契约](docs/rest-v1.openapi.json) · [协议与资源管理用例](tests/test_modules.py) · [验证范围和门禁](VERIFICATION.md) |
+| 测试和验收 | [33 条 REST 契约](docs/rest-v1.openapi.json) · [协议与资源管理用例](tests/test_modules.py) · [验证范围和门禁](VERIFICATION.md) |
 
 应用进程保持单体。业务 REST 和 MCP 共用授权、选库、回执、计费归属和审计。管理 REST 有独立的凭证及授权范围。下游应用只使用网关业务 Key。直接共享只读，DEF-002 沿用拒绝。LLM 网关负责实际计费。
 
@@ -90,7 +90,7 @@ wkg tools
 | `WKG_MASTER_KEY_FILE` | 原有实例沿用原主密钥。只在新库用 `wkg master` 生成并私下保存。也支持 `WKG_MASTER_KEY` |
 | `WKG_REGISTRY` | 空间凭证文件的绝对路径。全新实例可由开通流程在已有私有目录内创建。含原生空间 Key 明文，按秘密保管 |
 | `WKG_ADMIN_POLICY_FILE` | [管理调用方策略](examples/admin-policy.example.json)，默认禁用。文件只存摘要和授权范围 |
-| `WKG_ADMIN_ENV_FILE` | 人工维护的 [实例环境文件](.env.example) 的绝对路径，读 WeKnora 四项和模型模板。该文件不自动注入服务进程 |
+| `WKG_ADMIN_ENV_FILE` | 人工维护的 [实例环境文件](.env.example) 的绝对路径，读 WeKnora 四项、可选 `WEKNORA_API_KEY_NAME` 和模型模板。该文件不自动注入服务进程 |
 | `WKG_RUN_ID`、`WKG_APPROVAL_FILE` | 对应本轮运行 ID 和 [H1 授权记录](examples/approval.example.json)。样例已禁用且过期 |
 | `WKG_CANDIDATE_DIGEST` | 管理进程由部署方固定的候选清单摘要。与 H1 文件中的 `candidate_ref` 严格相等，禁止从请求或该文件反填。业务端不用设置 |
 | `WKG_CONFIRMED_BASE_URL`、`WKG_CA_FILE` | 可选。业务连接固定的 WeKnora 实例，以及私有 CA 证书路径 |
@@ -122,6 +122,8 @@ wkg config-check --env-file "$WKG_ADMIN_ENV_FILE"
 项目根目录中的 `compose.yaml` 默认只挂载只读业务配置。可选 [管理覆盖文件](compose.management.yaml) 将 `private/admin` 只读挂载并单独挂载可写 `private/vault`。启用前应核对原 registry 的路径、完整内容、权限和归属，使用同一份受控数据。用 `docker compose -f compose.yaml -f compose.management.yaml config --quiet` 检查组合配置。Compose 未在本次环境实跑。
 
 ## 3. 资源管理的调用顺序
+
+新员工或现有员工可按[RM-01 开通和下游接入说明](docs/RM01-Integration.md)使用 `workspaces/onboard`，一次完成下表步骤 1 和 2。请求只提交员工邮箱及唯一操作号，管理方须具备 `workspace.onboard`、`workspace.ensure`、相应邮箱和连接权限。缺用户时另需受信开户记录、`user.create` 及本轮许可。成功后从步骤 3 继续。按原操作号调用 `resources/status` 只读查询。
 
 已注册员工只需提供注册邮箱。历史脚本 `scripts/configure.py` 供人工接管既有凭证时参考，正常邮箱开通无需手填空间 ID、空间 API Key、proof_ref，也无需调用旧的 `resource-handoff`。
 

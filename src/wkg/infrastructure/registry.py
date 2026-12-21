@@ -11,7 +11,7 @@ def registry(ref, path=None):
     manifest = load_registry_data(path)
     item = manifest.get(ident(ref))
     check(isinstance(item, dict), "PROOF_MISSING")
-    check(not item.get("candidate"), "PROOF_MISSING")
+    check(item.get("candidate", False) is False, "PROOF_MISSING")
     u = urlsplit(item["base_url"])
     check(
         u.scheme == "https"
@@ -25,7 +25,8 @@ def registry(ref, path=None):
     )
     check(
         item.get("identity_mode") in ("tenant", "direct", "signed")
-        and item.get("secret_version", 0) > 0
+        and type(item.get("secret_version")) is int
+        and item["secret_version"] > 0
         and item.get("space_ref")
         and item.get("instance_id"),
         "PROOF_MISSING",

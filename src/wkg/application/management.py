@@ -68,7 +68,10 @@ class Management:
             work = self.workspace.resolve_workspace
             if action == "workspace.ensure":
                 check(rt.registry, "REGISTRY_REQUIRED")
-                work = self.workspace.ensure_workspace_key
+                work = partial(
+                    self.workspace.ensure_workspace_key,
+                    authorize=partial(self.resources.authorize_ensure, actor, email),
+                )
             result, code = work(
                 rt.path,
                 {"email": email},
@@ -77,6 +80,8 @@ class Management:
                 registry_file=rt.registry,
                 transport=rt.transport,
             )
+            if result.get("code") == "SCOPE_DENIED":
+                raise Error("SCOPE_DENIED")
             if code and result["status"] == "PASS":
                 result["status"] = "BLOCKED"
             return result
@@ -140,6 +145,8 @@ class Management:
             actor.require("users", ident(d["user_id"]))
             if "role" in d:
                 check(d["role"] in ("viewer", "contributor", "admin", "owner"))
+        if action == "user.create":
+            return self.resources.create_account(actor, d, self.runtime, self.remote)
         rt = self.runtime(action)
         prior = self.resources.reserve(actor, action, d)
         if prior:

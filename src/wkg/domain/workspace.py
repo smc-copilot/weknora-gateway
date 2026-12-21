@@ -5,6 +5,23 @@ PURPOSE = "gateway"
 INSTANCE = "primary"
 
 
+def api_key_name(parsed):
+    name = (parsed or {}).get("WEKNORA_API_KEY_NAME") or PURPOSE
+    return name.strip() if isinstance(name, str) and name.strip() else PURPOSE
+
+
+def named_keys(keys, name):
+    return [row for row in keys if isinstance(row, dict) and row.get("name") == name]
+
+
+def import_secret(row):
+    for field in ("api_key", "token"):
+        value = row.get(field) if isinstance(row, dict) else None
+        if isinstance(value, str) and value and value.isascii() and value.isprintable():
+            return value
+    return None
+
+
 class WorkspaceError(Exception):
     def __init__(self, code, status="BLOCKED", http=3, **fields):
         self.code = code
@@ -79,6 +96,10 @@ def _issue_scope(approval):
     if not isinstance(scope, dict) or not scope.get("mode"):
         raise WorkspaceError("ISSUE_SCOPE_MISSING")
     mode = scope.get("mode")
+    if set(scope) - ({"mode", "kb_ids"} if mode == "selected" else {"mode"}):
+        raise WorkspaceError("ISSUE_SCOPE_INVALID")
+    if type(approval.get("allow_ingest", False)) is not bool:
+        raise WorkspaceError("ISSUE_SCOPE_INVALID")
     if mode == "deny":
         raise WorkspaceError("ISSUE_SCOPE_DENIED")
     if mode == "selected":
@@ -93,7 +114,7 @@ def _issue_scope(approval):
             raise WorkspaceError("ISSUE_SCOPE_INVALID") from exc
     if mode == "all":
         return []
-    raise WorkspaceError("ISSUE_SCOPE_MISSING")
+    raise WorkspaceError("ISSUE_SCOPE_INVALID")
 
 
 def _capabilities(approval):
@@ -151,14 +172,23 @@ def _remote_matches(item, remote_row, approval):
         return False
     expected_caps = set(_capabilities(approval))
     caps = remote_row.get("capabilities")
-    if not isinstance(caps, list) or set(caps) != expected_caps:
+    if (
+        not isinstance(caps, list)
+        or not all(isinstance(v, str) for v in caps)
+        or set(caps) != expected_caps
+        or len(caps) != len(expected_caps)
+    ):
         return False
     try:
         wanted = _issue_scope(approval)
     except WorkspaceError:
         return False
     remote_ids = remote_row.get("knowledge_base_ids")
-    if not isinstance(remote_ids, list) or sorted(remote_ids) != sorted(wanted):
+    if (
+        not isinstance(remote_ids, list)
+        or not all(isinstance(v, str) for v in remote_ids)
+        or sorted(remote_ids) != sorted(wanted)
+    ):
         return False
     if remote_row.get("full_access") is not False:
         return False

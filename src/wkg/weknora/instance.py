@@ -153,12 +153,14 @@ def models(rt, email):
         raise Error("UPSTREAM_ERROR") from None
 
 
-def change(rt, action, body):
+def change(rt, action, body, *, before_post=None):
     try:
         with _client(rt.parsed, rt.transport) as client:
             token, admin, cross = _admin_session(client, rt.parsed)
             check(cross, "UPSTREAM_DENIED")
             if action == "user.create":
+                if before_post:
+                    before_post()
                 result = create_user(client, token, body)
                 _verify_space(client, token, result["tenant_id"], result["user_id"], admin, cross)
                 return result

@@ -94,5 +94,7 @@ PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已�
 | RM-01 计划准入 | 已批准，`approval_ref: loudon` | 2026-12-20。PRD-WKG-RM-01@1.0 登记为 `APPROVED_FOR_PLAN`。产品与架构负责人均以该引用核准。计划准入不授权实调、开户、签发、绑定或发布。P0-A 与 P0-B 仍待实现和现场证据 |
 | RM-01 离线实现 | 离线用例通过，非正式验收 | 2026-12-20。共用 registry 解析、只读 `workspace-audit`、空间 Key `auth/me` 探测、候选隔离和 `workspaces/onboard` 已接通。隔离库 `tests/test_workspace_audit.py` `test_onboard.py` `test_workspace.py` `test_modules.py` `test_h1_offline.py` `test_rest_contract.py` `test_billing.py` `test_mcp_protocol.py` `test_gateway.py` `test_d1.py` `test_ph01.py` 共 215 通过、2 项 POSIX 跳过。联调、现场 C实、H1 后真实 WeKnora 仍停。未登记验收或发布 |
 | RM-01 目标机本地核查 | LOCAL_MATCH，非正式验收 | 2026-12-20。`key-10005` 只读 audit 退出 0，`remote_checked=false`，业务链、binding、同一 registry 条目一致。模型未配置、计费路由缺失单列。核查前收紧了 `src/private` 文件 ACL。运行库连接版本未变。H1 后真实 WeKnora 只读与开通仍受阻：工作树未冻结候选摘要，无本轮新批准文件，无管理策略，无样本甲乙受控邮箱 |
+| RM-01 增量修复 | 离线复测，未批准发布 | 2026-12-20。基线 ddb97ed。修正本地托管核查、开户互斥、签发回读、绑定确认与状态授权。参考[接入说明](RM01-Integration.md)与[回归用例](../tests/test_rm01_corrections.py)。历史目标机结果不继承为本版结论。 |
+| RM-01 按名称托管空间 Key | 现场绑定通过，非正式验收 | 2026-12-21。`WEKNORA_API_KEY_NAME=wkgateway`。空间 `10003` 保留不同名 Key `octop`，新签 `wkgateway`/`22` 并绑定 `conn-luxingchen`。`luxingchen` 与 `wangdonghui` 列库互不可见对方自有库。相关 workspace/onboard 用例通过。模型协议兼容覆盖仍未下发。 |
 
 完成率不按源码文件数或 45/45 计算。分母仍是 12 个一期交付项各自的必需出口。

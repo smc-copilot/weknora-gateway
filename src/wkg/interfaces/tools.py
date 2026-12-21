@@ -3,10 +3,12 @@ from mcp.types import Tool, ToolAnnotations
 from wkg.domain.contract import TOOLS as definitions  # noqa: F401
 from wkg.domain.contract import WRITES
 from wkg.domain.contract import validate as validate
+from wkg.domain.results import output_schema
 
 TOOLS = {
     name: Tool(
         **fields,
+        outputSchema=output_schema(name),
         annotations=ToolAnnotations(
             readOnlyHint=name not in WRITES, destructiveHint=False, openWorldHint=True
         ),

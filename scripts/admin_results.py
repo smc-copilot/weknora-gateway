@@ -1,0 +1,245 @@
+"""Static administrative response contracts, never generated from captured production data."""
+
+from wkg.domain.contract import ID
+from wkg.domain.grants import FIELDS
+from wkg.domain.results import BASE, BOOL, INTEGER, TEXT, array, obj, response
+
+NT = {"type": ["string", "null"]}
+POS = {"type": "integer", "minimum": 1}
+VERSION = {"type": ["integer", "null"], "minimum": 1}
+REFS = {"type": ["array", "null"], "items": ID}
+NEXT = {
+    "enum": [
+        "NONE",
+        "CHECK_CONFIG",
+        "WAIT_APPROVAL",
+        "VERIFY_IDENTITY",
+        "RECONCILE",
+        "RETRY_PROBE",
+        "READ_BACK",
+    ]
+}
+CONSISTENCY = {"enum": ["NOT_CHECKED", "LOCAL_MATCH", "CONSISTENT", "INCONSISTENT", "UNKNOWN"]}
+STAGE = {
+    "enum": [
+        "PRECHECK",
+        "LOOKUP",
+        "CREATE_USER",
+        "VERIFY_SPACE",
+        "CHECK_KEY",
+        "ISSUE",
+        "PROBE",
+        "BIND",
+        "CONFIRM",
+        "CONFIRMED",
+    ]
+}
+PARENT = dict(
+    operation_id=NT,
+    stage=STAGE,
+    user_status={"enum": ["UNKNOWN", "EXISTING", "CREATED"]},
+    user_id=NT,
+    tenant_id=NT,
+    space_verified=BOOL,
+    key_status={"enum": ["UNKNOWN", "ABSENT", "CANDIDATE", "ISSUED", "REUSED", "CONFLICT"]},
+    connection_ref=NT,
+    connection_version=VERSION,
+    consistency=CONSISTENCY,
+    reason_codes=array(TEXT),
+    next_action=NEXT,
+    knowledge_write_authorized={"const": False},
+)
+ONBOARD = response(
+    {
+        **PARENT,
+        "status": {"const": "PASS"},
+        "stage": {"const": "CONFIRMED"},
+        "user_id": ID,
+        "tenant_id": ID,
+        "space_verified": {"const": True},
+        "operation_id": ID,
+        "connection_ref": ID,
+        "connection_version": POS,
+        "consistency": {"const": "CONSISTENT"},
+        "user_status": {"enum": ["EXISTING", "CREATED"]},
+        "key_status": {"enum": ["ISSUED", "REUSED"]},
+        "next_action": {"const": "NONE"},
+        "reason_codes": {"type": "array", "maxItems": 0},
+    },
+    ["CONNECTION_BOUND"],
+)
+WAIT = response(
+    {
+        **PARENT,
+        "status": {"enum": ["FAIL", "BLOCKED"]},
+        "connection_ref": {"type": "null"},
+        "connection_version": {"type": "null"},
+    },
+    complete=False,
+)
+WAIT["properties"]["code"] = {**TEXT, "not": {"const": "CONNECTION_BOUND"}}
+WORKSPACE = response(
+    dict(
+        schema_version=POS,
+        run_id=NT,
+        environment_ref=NT,
+        candidate_ref=NT,
+        stage=TEXT,
+        status={"enum": ["PASS", "BLOCKED", "FAIL"]},
+        missing_fields=array(TEXT),
+        checked_at=TEXT,
+        user_id=NT,
+        tenant_id=NT,
+        space_verified=BOOL,
+        key_status=TEXT,
+        key_id=NT,
+        connection_ref=NT,
+        operation_id=NT,
+        knowledge_write_authorized={"const": False},
+    ),
+    complete=None,
+    optional=dict(
+        connection_version=VERSION,
+        consistency=CONSISTENCY,
+        reason_codes=array(TEXT),
+        next_action=NEXT,
+    ),
+)
+PROJECTION = response(
+    dict(
+        revision=POS,
+        operation_id=ID,
+        allocation_ref=TEXT,
+        billing_ref=TEXT,
+        subject_id=ID,
+        model_ids={"type": "object", "additionalProperties": TEXT},
+        confirmed_defaults={"enum": [0, 4]},
+        pending_create=NT,
+        billing_status={"const": "SEPARATE_CHECK"},
+    ),
+    ["CONFIGURED", "CONFIGURING", "DRIFT"],
+    complete=None,
+    optional=dict(replayed=BOOL),
+)
+STATUS = {
+    "oneOf": [
+        response(
+            dict(
+                id=ID, kind={"enum": ["person", "application"]}, source=ID, enabled=BOOL, version=POS
+            ),
+            ["OK"],
+        ),
+        response(dict(id=ID, instance_id=ID, space_ref=ID, enabled=BOOL, version=POS), ["OK"]),
+        response(
+            dict(
+                id=ID,
+                subject_id=ID,
+                connection_id=ID,
+                enabled=BOOL,
+                version=POS,
+                allowed=REFS,
+                allow_write=BOOL,
+                allow_shared_read=BOOL,
+                default_kb=NT,
+            ),
+            ["OK"],
+        ),
+        response(
+            dict(
+                id=ID,
+                grant_id=ID,
+                app=ID,
+                state={"enum": ["pending", "active", "revoked"]},
+                read_only=BOOL,
+                limits=REFS,
+                version=POS,
+            ),
+            ["OK"],
+        ),
+        response(
+            dict(
+                op=ID,
+                operation_id=ID,
+                status=TEXT,
+                stage=STAGE,
+                next_action=NEXT,
+                connection_ref=NT,
+                connection_version=VERSION,
+                child_stage=NT,
+                child_operation_id=NT,
+            ),
+            complete=None,
+        ),
+    ]
+}
+EVENT = obj(
+    dict(
+        seq=POS,
+        ts=TEXT,
+        action=TEXT,
+        code=TEXT,
+        app=NT,
+        subject_id=ID,
+        instance_id=NT,
+        connection_id=ID,
+        space_ref=NT,
+        billing_ref=NT,
+        billing_revision={"type": ["integer", "null"]},
+        allocation_ref=NT,
+        request_id=NT,
+        operation_id=NT,
+        protocol=NT,
+    )
+)
+ADMIN = {
+    "workspace.resolve": WORKSPACE,
+    "workspace.ensure": WORKSPACE,
+    "workspace.onboard": ONBOARD,
+    "model.status": PROJECTION,
+    "model.configure": PROJECTION,
+    "resource.status": STATUS,
+    "grant.preview": response({"bases": array(BASE)}, ["OK"]),
+    "billing.usage": response(
+        dict(source={"const": "WKG_ACCESS_ONLY"}, items=array(EVENT), after=INTEGER), ["OK"]
+    ),
+    "billing.confirm": response(
+        dict(
+            billing_ref=TEXT,
+            allocation_ref=TEXT,
+            subject_id=ID,
+            connection_id=ID,
+            connection_version=POS,
+            revision=INTEGER,
+            evidence_ref=TEXT,
+            replayed=BOOL,
+        ),
+        ["ATTRIBUTION_RECORDED"],
+    ),
+    "user.create": response(
+        dict(op_id=ID, user_id=ID, tenant_id=ID, stage=STAGE, next_action=NEXT),
+        ["USER_CREATED", "USER_EXISTS"],
+        optional=dict(replayed=BOOL),
+    ),
+    "space.create": response(
+        dict(op_id=ID, tenant_id=ID, owner_id=ID), ["SPACE_CREATED"], optional=dict(replayed=BOOL)
+    ),
+}
+for name in ("member.add", "member.role", "member.remove"):
+    ADMIN[name] = response(
+        dict(op_id=ID, tenant_id=ID, user_id=ID, role=NT),
+        ["MEMBERSHIP_CONFIRMED"],
+        optional=dict(replayed=BOOL),
+    )
+for name in FIELDS:
+    if name == "connection.bind":
+        continue
+    fields = dict(id=ID, op_id=ID, version=POS)
+    if name in ("key.issue", "key.rotate"):
+        ADMIN[name] = {
+            "oneOf": [
+                response({**fields, "business_key": {**TEXT, "readOnly": True}}, ["OK"]),
+                response({**fields, "replayed": {"const": True}}, ["OK"]),
+            ]
+        }
+    else:
+        ADMIN[name] = response(fields, ["OK"], optional=dict(replayed=BOOL))

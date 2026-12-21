@@ -47,7 +47,7 @@ echo '{"action":"key.acknowledge","id":"k-new","op_id":"ack-001","expected_versi
 
 ## 2. 原生凭证和身份
 
-管理员在上游核对空间与 Key 的归属后，以私有 registry 条目登记。网关只负责探测 API 及校验可获取的 tenant_id。上游不返回归属字段或目录为空时，仍须依赖受控清单的真实签发依据。权威连接资料不充分时不要登记。连接变化会触发摘要不一致并阻止业务调用。
+[管理开通与下游接入](RM01-Integration.md)列明许可、核查、候选和业务授权交接。服务保全获准签发的候选，回读原生记录并探测真实空间。历史条目缺少同版凭证与原生 Key ID 的关联依据时保留原件并对账，禁止补字段、重算绑定或重签。新库没有旧记录不能证明历史操作已完成。
 
 - `tenant` 只向固定 API 写入 X-API-Key。
 - `direct` 另需 subject_id 和 external_user_id，使用受信绑定生成 X-External-User-ID。
@@ -63,7 +63,7 @@ echo '{"action":"key.acknowledge","id":"k-new","op_id":"ack-001","expected_versi
 wkg stage KEY_ID report.pdf < /secure/drop/report.pdf
 ```
 
-得到的 attachment_ref 才可作为工具参数。客户端不能发送网关本地路径。用户选择附件到上述适配器的桥接由现场文件系统或插件提供，尚未在三端验证。不得让模型持有 CLI 权限。
+得到的 attachment_ref 才可作为工具参数。客户端不能发送网关本地路径。附件到适配器的交接由受控服务提供。协议验收使用标准客户端。不得让模型持有 CLI 权限。
 
 网页工具默认隐藏。先独立核验实际 WeKnora 抓取进程的 DNS 重解析、内网阻断、重定向和出站策略，确保重定向被禁止且连接时复核目标地址。然后在受控资源记录设置精确 `url_hosts` 并将 `fetch_policy_verified` 设为 true。网关拒绝用户信息、查询串、片段、未授权端口、非公网解析和非 HTTPS。网关无法替上游保证实际出站行为，缺证时保持关闭。
 

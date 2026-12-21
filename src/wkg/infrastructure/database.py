@@ -86,6 +86,30 @@ def _windows_world_readable(path):
     return readable
 
 
+def restrict_private(path):
+    target = Path(path)
+    if os.name == "posix":
+        target.chmod(0o600)
+        return
+    import subprocess
+
+    user = os.environ.get("USERNAME") or os.environ.get("USER") or "Administrator"
+    subprocess.run(
+        [
+            "icacls",
+            str(target),
+            "/inheritance:r",
+            "/grant:r",
+            f"{user}:(F)",
+            "SYSTEM:(F)",
+            "Administrators:(F)",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
 def assert_private(path):
     if os.name == "posix":
         check(file_mode(path) & 0o077 == 0, "PRIVATE_FILE")
