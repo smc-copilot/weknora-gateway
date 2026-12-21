@@ -34,6 +34,7 @@ REQUIRED = {
     "member.role": "op_id tenant_id user_id role expected_role",
     "member.remove": "op_id tenant_id user_id expected_role",
     "model.configure": "op_id email api_key revision subject_id",
+    "model.refresh": "email op_id",
     "model.status": "email",
     "grant.preview": "subject_id connection_id allow_write allow_shared_read kb_scope_mode",
     "resource.status": "kind id",

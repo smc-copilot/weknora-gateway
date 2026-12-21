@@ -22,7 +22,7 @@
 
 ## A2 身份、授权与凭证
 
-[员工开通](RESOURCE_MANAGEMENT.md)与原邮箱绑定共用账户锁、空间目标锁、受控 registry 和 `resource_operations`。员工操作在绑定回读后仍为待办。[业务编排](../src/wkg/application/employees.py)调用既有模型、授权和发钥服务。[持久化与复查](../src/wkg/infrastructure/employee.py)根据[员工策略](../src/wkg/domain/employee.py)核验模型版本、库归属和业务 Key 状态。独立接收确认沿用 `key.acknowledge`。旧令牌的只读属性不变，业务请求继续通过同一授权和资源范围检查。
+[员工开通](RESOURCE_MANAGEMENT.md)与原邮箱绑定共用账户锁、空间目标锁、受控 registry 和 `resource_operations`。员工操作在绑定回读后仍为待办。[业务编排](../src/wkg/application/employees.py)调用既有模型、授权和发钥服务。[持久化与复查](../src/wkg/infrastructure/employee.py)根据[员工策略](../src/wkg/domain/employee.py)核验模型版本、库归属和业务 Key 状态。已配置空间可用 `models/refresh` 按当前模板原地更新四个默认角色。独立接收确认沿用 `key.acknowledge`。旧令牌的只读属性不变，业务请求继续通过同一授权和资源范围检查。
 
 需求定位为 PRD-WKG-01 的 REQ-IAM-002～007。资源管理口径见 [一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md)。
 

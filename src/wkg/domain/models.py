@@ -1,5 +1,6 @@
 """Desired state for workspace-owned models. No environment or secrets."""
 
+import json
 from urllib.parse import urlsplit
 
 from .common import check
@@ -11,6 +12,19 @@ SLOTS = {
     "rerank": "rerank_model_id",
 }
 KINDS = {"chat": "KnowledgeQA", "vision": "VLLM", "embedding": "Embedding", "rerank": "Rerank"}
+
+
+def embedding_compat(template):
+    raw = template.get("MODEL_EMBEDDING_CONFIG")
+    if not raw:
+        return None
+    check(isinstance(raw, str) and raw == raw.strip() and raw.isprintable(), "MODEL_CONFIG_INVALID")
+    try:
+        value = json.loads(raw)
+    except (TypeError, ValueError):
+        check(False, "MODEL_CONFIG_INVALID")
+    check(isinstance(value, dict) and value, "MODEL_CONFIG_INVALID")
+    return {"compat": value}
 
 
 def plan(template, dimension):
@@ -50,6 +64,9 @@ def plan(template, dimension):
         }
         if role == "embedding":
             params["embedding_parameters"] = {"dimension": dimension}
+            compat = embedding_compat(template)
+            if compat:
+                params["spec"] = compat
         specs[role] = {"name": name, "source": "remote", "type": KINDS[role], "parameters": params}
         roles[slot] = role
     return specs, roles
@@ -70,11 +87,17 @@ def owned(row, tenant, marker, model_id, kind):
     )
 
 
+def allowed_override(params, expected):
+    return not any(params.get(k) for k in ("custom_headers", "extra_config", "app_id")) and (
+        params.get("spec") or None
+    ) == (expected.get("spec") or None)
+
+
 def matches(row, spec):
     p = row.get("parameters") or {}
     expected = spec["parameters"]
     return (
-        not any(p.get(k) for k in ("custom_headers", "extra_config", "app_id", "spec"))
+        allowed_override(p, expected)
         and row.get("name") == spec["name"]
         and p.get("provider") == expected["provider"]
         and str(p.get("base_url", "")).rstrip("/") == expected["base_url"]

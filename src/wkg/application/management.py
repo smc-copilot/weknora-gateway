@@ -114,9 +114,9 @@ class Management:
             if code and result["status"] == "PASS":
                 result["status"] = "BLOCKED"
             return result
-        if action in ("model.configure", "model.status"):
-            write = action == "model.configure"
-            if write:
+        if action in ("model.configure", "model.refresh", "model.status"):
+            write = action in ("model.configure", "model.refresh")
+            if action == "model.configure":
                 fields(
                     data,
                     "email api_key op_id revision subject_id",
@@ -130,18 +130,38 @@ class Management:
                     isinstance(data["api_key"], str) and data["api_key"].strip(), "MODEL_KEY_REQUIRED"
                 )
                 actor.require("subjects", data["subject_id"])
+            elif action == "model.refresh":
+                fields(data, "email op_id")
+                ident(data["op_id"])
             else:
                 fields(data, "email")
             email = parse_email_input({"email": data["email"]})
             actor.require("emails", email)
             rt = self.runtime("model.configure" if write else "read")
             with self.remote.models(rt, email) as (target, client):
-                if not write:
+                if action == "model.status":
                     return self.models.status(actor.name, target, client, authorize=actor.require)
-                return self.models.configure(
-                    actor.name, target, data, self.models.store.template(rt.path), client
+                template = self.models.store.template(rt.path)
+                if action == "model.refresh":
+                    data = self._refresh_body(actor, email, target, data)
+                return (
+                    self.models.configure(actor.name, target, data, template, client)
+                    if action == "model.configure"
+                    else self.models.refresh(actor.name, target, data, template, client)
                 )
         return self.change_resource(actor, action, data)
+
+    def _refresh_body(self, actor, email, target, data):
+        current = self.models.store.current(*target[:2])
+        check(current and current["user_id"] == target[2], "NOT_FOUND")
+        actor.require("subjects", current["subject_id"])
+        secret = self.operations.directory.refresh_secret(actor, email)
+        return dict(
+            email=email,
+            op_id=data["op_id"],
+            subject_id=current["subject_id"],
+            api_key=secret,
+        )
 
     def change_resource(self, actor, action, d):
         required = {

@@ -18,8 +18,8 @@
 [部署与运维](OPERATIONS.md)说明实例文件、策略、H1 授权与候选摘要。管理策略限定调用人，H1 限定本轮能对哪个实例执行哪些操作。
 
 - H1 实例、版本、有效期及候选校验仍适用。标准员工读写许可应包含 `read`、`employee.onboard`、`provision`、`bind`、`model.configure` 和明确的 `allow_ingest=true`。缺人需 `user.create`，按名称新建个人库需 `kb.create` 及 `issue_scope={"mode":"all"}`。写入禁止、范围不明或不允许新建时不能以只读降级交付。
-- 管理方动作包括 `employee.onboard`、`workspace.onboard`、`workspace.ensure`、`model.configure`、`subject.sync`、`subject.enable`、`grant.publish`、`key.issue`。按需加 `user.create`、`kb.create`、`resource.status`。授予匹配的 `emails`、`subjects`、`connections`、`apps`。多员工办理时避免固定同一 `WKG_CONNECTION_ID`。
-- 实例环境文件指定 `WEKNORA_API_KEY_NAME`、`MODEL_BASE_URL`、`MODEL_CHAT`、`MODEL_VISION`、`MODEL_EMBEDDING`、`MODEL_RERANK`、`MODEL_EMBEDDING_DIMENSION`，可选 `MODEL_PROVIDER`。维度以实际模型为准。四个默认角色须全部回读，聊天与视觉同名时共用一个多模态模型。
+- 管理方动作包括 `employee.onboard`、`workspace.onboard`、`workspace.ensure`、`model.configure`、`model.refresh`、`subject.sync`、`subject.enable`、`grant.publish`、`key.issue`。按需加 `user.create`、`kb.create`、`resource.status`。授予匹配的 `emails`、`subjects`、`connections`、`apps`。多员工办理时避免固定同一 `WKG_CONNECTION_ID`。
+- 实例环境文件指定 `WEKNORA_API_KEY_NAME`、`MODEL_BASE_URL`、`MODEL_CHAT`、`MODEL_VISION`、`MODEL_EMBEDDING`、`MODEL_RERANK`、`MODEL_EMBEDDING_DIMENSION`，可选 `MODEL_PROVIDER` 和 `MODEL_EMBEDDING_CONFIG`。维度以实际模型为准。四个默认角色须全部回读，聊天与视觉同名时共用一个多模态模型。
 - 使用可信本地资料的开通请求体为 `{"email":"new@example.org"}`。首次调用时，若上游管理系统已将员工专用供应商 Key 放在独立私有文件，可在该条 profile 配置 `model_key_file` 绝对路径。否则管理方须在同一 JSON 中以只写字段 `model_api_key` 提供该员工专用值。二选一。禁止记录请求和响应体。无全局 `MODEL_API_KEY` 回退。模型配置未完成时重试仍需原凭证，配置完成后可只发邮箱。
 - `kb_name` 用于由网关创建且能按归属标记回查的个人文档库。同名无归属证明会阻断。已知目标可改用 `kb_id`，须为自有可写文档库，嵌入和摘要模型须与空间下发一致。`selected` 许可必须含该 ID。用管理 JWT 建库，空间 Key 只含 `retrieve` 和 `ingest`。grant 和业务 Key 均限定该自有库，禁共享写入。其他应用可继续只读，DEF-002 继续拒绝。
 
@@ -76,7 +76,7 @@ HTTP 200 和 `DELIVERY_PENDING` 同时出现时，`complete=false`。此时业�
 
 ## 4. 空间模型与供应商 Key
 
-使用管理 Bearer 和获准的目标邮箱。上游管理系统为每个空间准备独立供应商 Key。首次 `employees/onboard` 可通过 `model_api_key` 交付。单独配置或轮换用 `POST /api/v1/admin/models/configure`，字段名为 `api_key`。两种方式按场景择一。密钥只写入目标 WeKnora 空间的模型配置，网关本地仅保存凭证校验标识和必要的配置进度。不得将密钥放入日志、审计、目录同步或业务接口。
+使用管理 Bearer 和获准的目标邮箱。上游管理系统为每个空间准备独立供应商 Key。首次 `employees/onboard` 可通过 `model_api_key` 交付。单独配置或轮换用 `POST /api/v1/admin/models/configure`，字段名为 `api_key`。已配置员工按当前模板更新用 `POST /api/v1/admin/models/refresh`，正文只收 `email` 和 `op_id`。刷新从该员工 profile 的 `model_key_file` 读取专用供应商 Key，没有该文件时改走 `models/configure`。两种方式按场景择一。密钥只写入目标 WeKnora 空间的模型配置，网关本地仅保存凭证校验标识和必要的配置进度。不得将密钥放入日志、审计、目录同步或业务接口。
 
 ```json
 {"email":"employee@example.org","subject_id":"person-01","op_id":"model-01","revision":1,"api_key":"<space-provider-key>","embedding_dimension":2560}
@@ -85,6 +85,8 @@ HTTP 200 和 `DELIVERY_PENDING` 同时出现时，`complete=false`。此时业�
 请求中的维度仅为示例，必须与目标模型及实例模板一致。模板使用 `MODEL_BASE_URL`、`MODEL_CHAT`、`MODEL_VISION`、`MODEL_EMBEDDING`、`MODEL_RERANK`，可指定 `MODEL_PROVIDER`。开通员工还需要 `MODEL_EMBEDDING_DIMENSION`。禁止回退到全局供应商 Key。首次版本为 1，同号重试保持请求一致。轮换使用新 `op_id` 与下一版本。跨空间复用会返回 `CREDENTIAL_REUSED`。
 
 `POST /api/v1/admin/models/status` 仅传 `{"email":"employee@example.org"}`。核实 `CONFIGURED`、`confirmed_defaults=4`、`revision` 和 `model_ids`，不回显供应商 Key。对话与视觉同名时可共用一个模型。配置漂移或未完成时先核对状态，禁止盲目重发。已授权业务请求不依赖本地模型登记，也无需额外确认。上游拒绝或模型调用失败时按真实结果处理。
+
+`POST /api/v1/admin/models/refresh` 只更新已经 `CONFIGURED` 的空间。模板取当前实例文件的四个模型名、维度和可选 `MODEL_EMBEDDING_CONFIG`。已有模型按原标记原地改名和参数，保留模型 ID。模板未变则回读后返回已是最新。未配置、缺 `model_key_file`、角色集合变化或结果未知时停止。
 
 ## 5. 变更与停用
 
@@ -115,7 +117,7 @@ HTTP 200 和 `DELIVERY_PENDING` 同时出现时，`complete=false`。此时业�
 | 用户 | `/users/create` |
 | 空间 | `/spaces/create` |
 | 成员 | `/members/add`、`/members/role`、`/members/remove` |
-| 模型 | `/models/configure`、`/models/status` |
+| 模型 | `/models/configure`、`/models/refresh`、`/models/status` |
 | 资源状态 | `/resources/status` |
 | 主体 | `/subjects/sync`、`/subjects/enable`、`/subjects/disable` |
 | 业务凭证 | `/keys/issue`、`/keys/rotate`、`/keys/acknowledge`、`/keys/revoke` |

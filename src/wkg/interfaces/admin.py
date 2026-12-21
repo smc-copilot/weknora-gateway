@@ -34,6 +34,7 @@ ROUTES = {
     "/members/role": "member.role",
     "/members/remove": "member.remove",
     "/models/configure": "model.configure",
+    "/models/refresh": "model.refresh",
     "/models/status": "model.status",
     "/grants/preview": "grant.preview",
     "/resources/status": "resource.status",

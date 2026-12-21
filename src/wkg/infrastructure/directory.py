@@ -48,6 +48,31 @@ def trusted(actor, email):
     return by_tag(actor, email_tag(email))
 
 
+def refresh_secret(actor, email):
+    from pathlib import Path
+
+    from .employee import provider_key
+
+    scoped = trusted(actor, email)
+    refs = [
+        row.get("employee_ref")
+        for row in scoped.policy.get("onboarding_targets") or []
+        if isinstance(row, dict) and row.get("email") == email
+    ]
+    check(len(refs) == 1 and isinstance(refs[0], str), "MODEL_KEY_REQUIRED")
+    profiles = [
+        row
+        for row in scoped.policy.get("employee_profiles") or []
+        if isinstance(row, dict) and row.get("employee_ref") == refs[0]
+    ]
+    check(len(profiles) == 1, "MODEL_KEY_REQUIRED")
+    path = profiles[0].get("model_key_file")
+    check(isinstance(path, str) and Path(path).is_absolute(), "MODEL_KEY_REQUIRED")
+    secret = provider_key({"model_key_file": path}, {})
+    check(secret, "MODEL_KEY_REQUIRED")
+    return secret
+
+
 def sync(manager, actor, d):
     fields(d, "op_id expected_version target profile")
     n = control.version(d)

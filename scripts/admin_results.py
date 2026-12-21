@@ -215,6 +215,7 @@ ADMIN = {
     "workspace.onboard": ONBOARD,
     "model.status": PROJECTION,
     "model.configure": PROJECTION,
+    "model.refresh": PROJECTION,
     "resource.status": STATUS,
     "grant.preview": response(
         {"bases": array(BASE)},

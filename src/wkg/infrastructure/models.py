@@ -40,9 +40,14 @@ def template(path):
         "MODEL_RERANK",
         "MODEL_PROVIDER",
         "MODEL_EMBEDDING_DIMENSION",
+        "MODEL_EMBEDDING_CONFIG",
     ):
         value = values.get(name)
-        if not value and name in ("MODEL_PROVIDER", "MODEL_EMBEDDING_DIMENSION"):
+        if not value and name in (
+            "MODEL_PROVIDER",
+            "MODEL_EMBEDDING_DIMENSION",
+            "MODEL_EMBEDDING_CONFIG",
+        ):
             continue
         check(value and os.getenv(name, value) == value, "MODEL_CONFIG_INVALID")
         out[name] = value

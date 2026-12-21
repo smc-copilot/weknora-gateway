@@ -2,7 +2,7 @@
 
 from wkg.application.ports import ModelClient
 from wkg.domain.common import Error, check, ident
-from wkg.domain.models import configured, matches, owned, plan
+from wkg.domain.models import allowed_override, configured, matches, owned, plan
 
 
 def projection(row):
@@ -111,6 +111,32 @@ class ModelService:
             self.store.save(actor, row, "CONFIGURED")
             return {**projection(row), "replayed": False}
 
+    def refresh(self, actor, target, body, template, client: ModelClient):
+        with self.store.exclusive(*target[:2]):
+            row = self.store.current(*target[:2])
+            check(row and row["user_id"] == target[2], "NOT_FOUND")
+            check(row["state"] == "CONFIGURED", "MODEL_NOT_CONFIGURED")
+            check(row["subject_id"] == body["subject_id"], "BINDING_CONFLICT")
+            dimension = body.get("embedding_dimension")
+            if "MODEL_EMBEDDING_DIMENSION" in template:
+                raw_dim = template["MODEL_EMBEDDING_DIMENSION"]
+                check(
+                    raw_dim.isascii() and raw_dim.isdigit() and len(raw_dim) <= 5,
+                    "MODEL_CONFIG_INVALID",
+                )
+                dimension = int(raw_dim)
+            specs, _ = plan(template, dimension)
+            current = row["progress"].get("specs") or {}
+            if row["operation_id"] == body["op_id"]:
+                check(current == specs, "IDEMPOTENCY_CONFLICT")
+                self._verify(actor, row, client)
+                return {**projection(row), "replayed": True}
+            if current == specs:
+                self._verify(actor, row, client)
+                return {**projection(row), "replayed": True}
+            revision = row["revision"] + 1
+        return self.configure(actor, target, {**body, "revision": revision}, template, client)
+
     def _slot(self, actor, row, role, spec, existing, secret, client):
         p = row["progress"]
         marker = p["markers"][role]
@@ -159,7 +185,11 @@ class ModelService:
         if not matches(actual, spec):
             params = actual.get("parameters") or {}
             check(
-                not any(params.get(k) for k in ("custom_headers", "extra_config", "app_id", "spec")),
+                allowed_override(params, spec["parameters"])
+                or (
+                    not any(params.get(k) for k in ("custom_headers", "extra_config", "app_id"))
+                    and not params.get("spec")
+                ),
                 "MODEL_DRIFT",
             )
             check(
@@ -175,10 +205,7 @@ class ModelService:
         if not created:
             # Never reuse an unknown routing override when rotating a secret.
             params = actual.get("parameters") or {}
-            check(
-                not any(params.get(k) for k in ("custom_headers", "extra_config", "app_id", "spec")),
-                "MODEL_DRIFT",
-            )
+            check(allowed_override(params, spec["parameters"]), "MODEL_DRIFT")
             client.credentials(model_id, secret)
             actual = client.get(model_id)
             owned(actual, tenant, marker, model_id, spec["type"])

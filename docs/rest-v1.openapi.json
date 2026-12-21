@@ -7751,6 +7751,231 @@
         }
       }
     },
+    "/api/v1/admin/models/refresh": {
+      "post": {
+        "operationId": "model_refresh",
+        "summary": "model.refresh",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "format": "email"
+                  },
+                  "op_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                  }
+                },
+                "required": [
+                  "email",
+                  "op_id"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查业务结果及完整性",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/model_refreshResult"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "413": {
+            "description": "请求体超过 2 MiB，无响应体",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "400": {
+            "description": "参数或协议字段无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/models/status": {
       "post": {
         "operationId": "model_status",
@@ -13845,6 +14070,71 @@
         "additionalProperties": false
       },
       "model_configureResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "CONFIGURED",
+              "CONFIGURING",
+              "DRIFT"
+            ]
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "operation_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "subject_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "model_ids": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "confirmed_defaults": {
+            "enum": [
+              0,
+              4
+            ]
+          },
+          "pending_create": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "revision",
+          "operation_id",
+          "subject_id",
+          "model_ids",
+          "confirmed_defaults",
+          "pending_create"
+        ],
+        "additionalProperties": false
+      },
+      "model_refreshResult": {
         "type": "object",
         "properties": {
           "request_id": {

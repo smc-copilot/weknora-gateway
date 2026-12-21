@@ -68,7 +68,7 @@ def test_layer_imports():
             assert '.execute("SELECT ' not in f.read_text(encoding="utf-8")
     assert set(BUSINESS.values()) == set(TOOLS)
     assert ROUTES["/employees/onboard"] == "employee.onboard"
-    assert len(ROUTES) == len(set(ROUTES.values())) == 37
+    assert len(ROUTES) == len(set(ROUTES.values())) == 38
 
 
 def auth(token):
@@ -675,3 +675,110 @@ def test_simultaneous_ensure_two_staff(manager, monkeypatch):
             )
             == 2
         )
+
+
+def _refresh_policy(policy, row, key_file, email="staff@example.com", employee="e1", subject="s1"):
+    row = {
+        **row,
+        "actions": list({*row["actions"], "model.refresh"}),
+        "onboarding_targets": [
+            {
+                "target_ref": "t1",
+                "employee_ref": employee,
+                "email": email,
+                "username": "staff",
+                "create_if_missing": False,
+            }
+        ],
+        "employee_profiles": [
+            {
+                "employee_ref": employee,
+                "source": "hr",
+                "subject_id": subject,
+                "grant_id": "g1",
+                "key_id": "k1",
+                "app_instance": "app",
+                "recipient_ref": "r1",
+                "revision": 1,
+                "expires_at": "2027-12-31T00:00:00Z",
+                "kb_name": "docs",
+                "model_key_file": str(key_file),
+            }
+        ],
+    }
+    policy.write_text(json.dumps({"clients": [row]}))
+    policy.chmod(0o600)
+    return row
+
+
+def test_model_refresh_updates_configured_employee(manager, tmp_path):
+    from wkg.infrastructure.database import restrict_private
+
+    call, fake, *_, policy = manager
+    env = Path(policy).with_name("ops.env")
+    key = tmp_path / "staff.key"
+    key.write_text("synthetic-employee-A", encoding="ascii")
+    restrict_private(key)
+    _refresh_policy(policy, json.loads(policy.read_text())["clients"][0], key)
+    env.write_text(
+        env.read_text(encoding="utf-8") + "MODEL_EMBEDDING_DIMENSION=1024\n", encoding="utf-8"
+    )
+    assert call("/workspaces/ensure", STAFF).status_code == 200
+    assert call("/models/configure", CONFIG).json()["code"] == "CONFIGURED"
+    before = {i: row["name"] for i, row in fake.models["701"].items()}
+    env.write_text(
+        env.read_text(encoding="utf-8")
+        .replace("MODEL_CHAT=chat", "MODEL_CHAT=chat-v2")
+        .replace("MODEL_VISION=chat", "MODEL_VISION=chat-v2")
+        + 'MODEL_EMBEDDING_CONFIG={"text_as_messages": false}\n',
+        encoding="utf-8",
+    )
+    result = call("/models/refresh", {"email": STAFF["email"], "op_id": "refresh-1"})
+    assert result.status_code == 200 and result.json()["code"] == "CONFIGURED", result.text
+    assert result.json()["revision"] == 2
+    assert result.json()["confirmed_defaults"] == 4
+    names = {row["name"] for row in fake.models["701"].values()}
+    assert names == {"chat-v2", "embedding", "rerank"}
+    assert set(before) == set(fake.models["701"])
+    embedding = next(row for row in fake.models["701"].values() if row["name"] == "embedding")
+    assert embedding["parameters"]["spec"] == {"compat": {"text_as_messages": False}}
+    again = call("/models/refresh", {"email": STAFF["email"], "op_id": "refresh-1"})
+    assert again.json()["replayed"] is True
+    latest = call("/models/refresh", {"email": STAFF["email"], "op_id": "refresh-2"})
+    assert latest.json()["replayed"] is True and latest.json()["revision"] == 2
+
+
+def test_model_refresh_rejects_unconfigured_and_missing_key(manager, tmp_path):
+    from wkg.infrastructure.database import restrict_private
+
+    call, fake, *_, policy = manager
+    assert call("/workspaces/ensure", STAFF).status_code == 200
+    missing = call("/models/refresh", {"email": STAFF["email"], "op_id": "refresh-missing"})
+    assert missing.status_code == 404 and missing.json()["code"] == "NOT_FOUND"
+    assert call("/models/configure", CONFIG).status_code == 200
+    nokey = call("/models/refresh", {"email": STAFF["email"], "op_id": "refresh-nokey"})
+    assert nokey.json()["code"] == "MODEL_KEY_REQUIRED"
+    key = tmp_path / "staff.key"
+    key.write_text("synthetic-employee-A", encoding="ascii")
+    restrict_private(key)
+    _refresh_policy(policy, json.loads(policy.read_text())["clients"][0], key)
+    second = {
+        **CONFIG,
+        "subject_id": "s2",
+        "op_id": "two",
+        "email": "b@example.com",
+        "api_key": "employee-B",
+    }
+    assert call("/models/configure", second).status_code == 200
+    other = {i: fake.tokens[i] for i in fake.models["802"]}
+    env = Path(policy).with_name("ops.env")
+    env.write_text(
+        env.read_text(encoding="utf-8").replace("MODEL_RERANK=rerank", "MODEL_RERANK=rerank-v2")
+        + "MODEL_EMBEDDING_DIMENSION=1024\n",
+        encoding="utf-8",
+    )
+    refreshed = call("/models/refresh", {"email": STAFF["email"], "op_id": "refresh-staff"})
+    assert refreshed.status_code == 200 and refreshed.json()["revision"] == 2
+    assert {fake.tokens[i] for i in fake.models["701"]} == {"synthetic-employee-A"}
+    assert {i: fake.tokens[i] for i in fake.models["802"]} == other
+    assert {row["name"] for row in fake.models["802"].values()} == {"chat", "embedding", "rerank"}
