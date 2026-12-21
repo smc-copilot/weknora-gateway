@@ -6,11 +6,13 @@ import httpx
 import psycopg
 
 from wkg.domain.common import Error, check, ident
-from wkg.domain.workspace import WorkspaceError, _capabilities, _issue_scope
+from wkg.domain.workspace import WorkspaceError, _capabilities, _issue_scope, instance_id
 
 from .admin_auth import onboarding_target, refresh
+from .control import follows_rotation
 from .database import db, mac, one
 from .enrollment import account_guard, control, record, reserve
+from .instances import same_runtime
 
 
 def outcome(
@@ -61,7 +63,7 @@ def outcome(
     )
 
 
-def onboard(workspace, actor, email, operation_id, runtime):
+def onboard(workspace, actor, email, operation_id, runtime, *, employee=None):
     op = ident(operation_id)
     try:
         permit = workspace.policy.preflight(runtime.path, runtime.run, runtime.approval_path, False)
@@ -76,6 +78,9 @@ def onboard(workspace, actor, email, operation_id, runtime):
         check(isinstance(target_ref, str) and target_ref, "SCOPE_NOT_APPROVED")
         target = onboarding_target(actor, email, target_ref)
         meta = control(email, target, "workspace.onboard")
+        if employee:
+            employee.prepare(permit, target, meta)
+            meta["action"] = "employee.onboard"
         fingerprint = mac(
             "workspace-onboard-v2",
             [
@@ -85,12 +90,18 @@ def onboard(workspace, actor, email, operation_id, runtime):
                 permit.parsed["normalized_base_url"],
                 scope,
                 _capabilities(permit.record),
-            ],
+            ]
+            + ([employee.fingerprint] if employee else []),
         )
         with account_guard(op, meta):
-            old = reserve(actor, op, fingerprint, meta)
+            old = reserve(actor, op, fingerprint, meta, validate=employee.start if employee else None)
             meta.update({k: v for k, v in old.get("_control", {}).items() if v is not None})
-            return _run(workspace, actor, email, op, runtime, permit, target, meta, old)
+            result, rc = _run(
+                workspace, actor, email, op, runtime, permit, target, meta, old, employee
+            )
+            if employee and not rc:
+                return employee.finish(), 0
+            return result, rc
     except WorkspaceError as exc:
         return outcome(exc.code), exc.http
     except Error as exc:
@@ -99,7 +110,7 @@ def onboard(workspace, actor, email, operation_id, runtime):
         raise
 
 
-def _run(workspace, actor, email, op, rt, permit, target, meta, old):
+def _run(workspace, actor, email, op, rt, permit, target, meta, old, employee):
     identity = old.get("user_status", "UNKNOWN")
     user, tenant = old.get("user_id"), old.get("tenant_id")
     key_state = "UNKNOWN"
@@ -113,6 +124,8 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old):
             current.require("actions", "workspace.onboard")
             current.require("actions", "workspace.ensure")
             current.require("emails", email)
+            if employee:
+                employee.guard()
             if connection_id:
                 current.require("connections", connection_id)
             if meta.get("creating"):
@@ -121,9 +134,7 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old):
                 current.require("connections", meta["connection"])
             check(current.policy == actor.policy, "SCOPE_DENIED")
             check(
-                os.getenv("WKG_REGISTRY") == rt.registry
-                and os.getenv("WKG_APPROVAL_FILE") == rt.approval_path
-                and os.getenv("WKG_ADMIN_ENV_FILE") == rt.path,
+                same_runtime(rt),
                 "CONFIG_DRIFT",
             )
         except Error as exc:
@@ -144,6 +155,8 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old):
             connection=connection,
             version=version,
         )
+        if employee and ("upgrade_expiry" in meta or meta.get("kb_post")):
+            state = "PENDING"
         record(actor, op, meta, state, result)
         return result, 0 if result["complete"] else 3
 
@@ -165,10 +178,22 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old):
             connection=connection,
             version=version,
         )
-        record(actor, op, saved, "DONE", confirmed, transaction=c)
+        if employee:
+            meta.update(saved)
+            # The administrative operation remains pending until the recipient confirms.
+            record(
+                actor,
+                op,
+                saved,
+                "PENDING",
+                {**confirmed, "code": "IN_PROGRESS", "complete": False},
+                transaction=c,
+            )
+        else:
+            record(actor, op, saved, "DONE", confirmed, transaction=c)
 
     def check_connection():
-        ref = os.getenv("WKG_CONNECTION_ID")
+        ref = os.getenv("WKG_CONNECTION_ID") if instance_id() == "primary" else None
         if tenant:
             with db() as c:
                 row = one(
@@ -199,6 +224,8 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old):
         if meta.get("connection"):
             with db() as c:
                 conn = one(c, "SELECT * FROM connections WHERE id=%s", meta["connection"])
+                if conn and follows_rotation(c, meta["connection"], meta["version"], conn["version"]):
+                    meta["version"] = conn["version"]
             if not (
                 conn
                 and conn["enabled"]
@@ -212,6 +239,10 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old):
             return save("USER_CREATE_UNKNOWN", "UNKNOWN")
         body = lookup(target["username"] if meta.get("creating") else None)
         if body["code"] == "USER_NOT_FOUND":
+            if employee:
+                if "upgrade_key_id" in employee.p or "kb_id" in employee.p:
+                    return save("IDENTITY_CONFLICT", "REJECTED")
+                employee.before_issue()
             if meta.get("creating"):
                 stage = "CREATE_USER"
                 return save("USER_CREATE_UNKNOWN", "UNKNOWN")
@@ -265,6 +296,8 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old):
         stage = "CHECK_KEY"
         verified = True
         check_connection()
+        if employee:
+            employee.identify(user, tenant)
         save("IN_PROGRESS", "SENDING")
         result, _ = workspace.ensure_workspace_key(
             rt.path,
@@ -277,6 +310,7 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old):
             expected_permit=permit,
             authorize=authorize,
             finalize=finalize,
+            employee=employee,
         )
         if result.get("operation_id"):
             meta["child"] = result["operation_id"]

@@ -109,13 +109,10 @@ PROJECTION = response(
     dict(
         revision=POS,
         operation_id=ID,
-        allocation_ref=TEXT,
-        billing_ref=TEXT,
         subject_id=ID,
         model_ids={"type": "object", "additionalProperties": TEXT},
         confirmed_defaults={"enum": [0, 4]},
         pending_create=NT,
-        billing_status={"const": "SEPARATE_CHECK"},
     ),
     ["CONFIGURED", "CONFIGURING", "DRIFT"],
     complete=None,
@@ -161,7 +158,7 @@ STATUS = {
                 op=ID,
                 operation_id=ID,
                 status=TEXT,
-                stage=STAGE,
+                stage={"enum": STAGE["enum"] + ["SUBJECT", "MODELS", "LIBRARY", "GRANT", "DELIVERY"]},
                 next_action=NEXT,
                 connection_ref=NT,
                 connection_version=VERSION,
@@ -172,48 +169,59 @@ STATUS = {
         ),
     ]
 }
-EVENT = obj(
-    dict(
-        seq=POS,
-        ts=TEXT,
-        action=TEXT,
-        code=TEXT,
-        app=NT,
-        subject_id=ID,
-        instance_id=NT,
-        connection_id=ID,
-        space_ref=NT,
-        billing_ref=NT,
-        billing_revision={"type": ["integer", "null"]},
-        allocation_ref=NT,
-        request_id=NT,
-        operation_id=NT,
-        protocol=NT,
-    )
+EMPLOYEE = dict(
+    operation_id=ID,
+    connection_ref=ID,
+    connection_version=POS,
+    subject_id=ID,
+    grant_id=ID,
+    key_id=ID,
+    app_instance=ID,
+    recipient_ref=ID,
+    default_write_kb_id=ID,
+    model_revision=POS,
 )
 ADMIN = {
+    "employee.onboard": {
+        "oneOf": [
+            response(
+                {
+                    **EMPLOYEE,
+                    "key_version": {"const": 1},
+                    "knowledge_write_authorized": {"const": False},
+                },
+                ["DELIVERY_PENDING"],
+                complete=False,
+                optional={
+                    "business_key": {
+                        **TEXT,
+                        "pattern": "^wkg_[A-Za-z0-9_-]+$",
+                        "description": "仅首次签发返回，请立即交付给指定接收方",
+                    }
+                },
+            ),
+            response(
+                {
+                    **EMPLOYEE,
+                    "key_version": {"const": 2},
+                    "knowledge_write_authorized": {"const": True},
+                },
+                ["BUSINESS_READY"],
+            ),
+        ]
+    },
     "workspace.resolve": WORKSPACE,
     "workspace.ensure": WORKSPACE,
     "workspace.onboard": ONBOARD,
     "model.status": PROJECTION,
     "model.configure": PROJECTION,
     "resource.status": STATUS,
-    "grant.preview": response({"bases": array(BASE)}, ["OK"]),
-    "billing.usage": response(
-        dict(source={"const": "WKG_ACCESS_ONLY"}, items=array(EVENT), after=INTEGER), ["OK"]
-    ),
-    "billing.confirm": response(
-        dict(
-            billing_ref=TEXT,
-            allocation_ref=TEXT,
-            subject_id=ID,
-            connection_id=ID,
-            connection_version=POS,
-            revision=INTEGER,
-            evidence_ref=TEXT,
-            replayed=BOOL,
+    "grant.preview": response(
+        {"bases": array(BASE)},
+        ["OK"],
+        optional=dict(
+            restrictions=array(obj(dict(id=ID, reason={"enum": ["NOT_VISIBLE", "READ_ONLY"]})))
         ),
-        ["ATTRIBUTION_RECORDED"],
     ),
     "user.create": response(
         dict(op_id=ID, user_id=ID, tenant_id=ID, stage=STAGE, next_action=NEXT),
@@ -243,3 +251,80 @@ for name in FIELDS:
         }
     else:
         ADMIN[name] = response(fields, ["OK"], optional=dict(replayed=BOOL))
+
+IMPACT = dict(grant_ids=array(ID), business_key_ids=array(ID))
+INSTANCE_WRITE = response(dict(op_id=ID, instance_id=ID, version=POS, enabled=BOOL), ["OK"])
+LOG_ENTRY = obj(
+    dict(
+        seq=POS,
+        ts=TEXT,
+        request_id=TEXT,
+        operation_id=NT,
+        action=TEXT,
+        protocol=NT,
+        code=TEXT,
+        stage=TEXT,
+        duration_ms={"type": ["integer", "null"]},
+        app=NT,
+        subject_id=NT,
+        connection_id=NT,
+        from_version={"type": ["integer", "null"]},
+        to_version=VERSION,
+        grant_version=VERSION,
+        connection_version=VERSION,
+    )
+)
+ADMIN.update(
+    {
+        "employee.sync": response(dict(op_id=ID, employee_ref=ID, version=POS), ["OK"]),
+        "instance.register": INSTANCE_WRITE,
+        "instance.set": INSTANCE_WRITE,
+        "instance.status": response(
+            dict(instance_id=ID, registered=BOOL, enabled=BOOL, version=INTEGER), ["OK"]
+        ),
+        "instance.probe": response(dict(instance_id=ID, verified={"const": True}), ["OK"]),
+        "grant.draft": response(
+            dict(draft_id=ID, id=ID, base_version=INTEGER, effective_ids=array(ID)), ["OK"]
+        ),
+        "grant.publish_draft": ADMIN["grant.publish"],
+        "connection.inspect": response(
+            dict(connection_id=ID, version=POS, instance_id=ID, visible_count=INTEGER, **IMPACT),
+            ["OK"],
+        ),
+        "space_key.preview": response(
+            dict(
+                connection_id=ID,
+                version=POS,
+                key_id=ID,
+                secret_version=POS,
+                state={"enum": ["ACTIVE", "ISSUING", "SWITCHED", "RETIRING"]},
+                retired_key_id=NT,
+                **IMPACT,
+            ),
+            ["OK"],
+        ),
+        "space_key.rotate": response(
+            dict(op_id=ID, version=POS, key_id=ID, retired_key_id=ID), ["SPACE_KEY_SWITCHED"]
+        ),
+        "space_key.revoke": response(
+            dict(op_id=ID, version=POS, retired_key_id=ID), ["SPACE_KEY_REVOKED"]
+        ),
+        "ops.metrics": response(
+            dict(
+                instance_id=ID,
+                minutes=POS,
+                connections=INTEGER,
+                unavailable=INTEGER,
+                degraded=BOOL,
+                requests=INTEGER,
+                incomplete=INTEGER,
+                upstream_errors=INTEGER,
+                unknown_submissions=INTEGER,
+                open_unknown_now=INTEGER,
+                max_ms=INTEGER,
+            ),
+            ["OK"],
+        ),
+        "ops.events": response(dict(items=array(LOG_ENTRY), after=INTEGER), ["OK"]),
+    }
+)

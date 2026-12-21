@@ -50,6 +50,7 @@ def metrics(start, end):
         success = {
             "OK",
             "ACCEPTED",
+            "ATTACHMENT_STAGED",
             "NO_AVAILABLE_KB",
             "NO_MATCH",
             "HTTP_200",

@@ -10,8 +10,8 @@ from psycopg.rows import dict_row
 
 from wkg.domain.common import Error, ident
 from wkg.domain.workspace import PURPOSE, _managed_entry
-from wkg.infrastructure.billing import latest, matching
 from wkg.infrastructure.database import mac, setting
+from wkg.infrastructure.models import latest
 from wkg.infrastructure.registry import bound, confirmed_base_url
 from wkg.infrastructure.registry_source import resolve_registry_source
 from wkg.infrastructure.workspace import issuance_tag
@@ -30,7 +30,6 @@ def _blank():
         pending_state=None,
         history_coverage=None,
         model_state=None,
-        billing_route_match=None,
         remote_checked=False,
         consistency="UNKNOWN",
         reason_codes=[],
@@ -67,7 +66,7 @@ def _snapshot(conn, key_id):
             or (target["server"] == conn.info.hostaddr and target["port"] == conn.info.port)
         )
         and target["master_check"] == mac("schema", 1)
-        and target["version"] == 5
+        and target["version"] == 6
         and target["ready"]
     )
     row = conn.execute(
@@ -103,16 +102,11 @@ def _snapshot(conn, key_id):
         (row["connection_id"], *pair),
     ).fetchall()
     model = latest(conn, *pair)
-    routes = conn.execute(
-        """SELECT * FROM usage_routes WHERE connection_id=%s AND subject_id=%s
-        ORDER BY connection_version,revision""",
-        (row["connection_id"], row["subject_id"]),
-    ).fetchall()
-    return target, row, conns, ops, parents, model, routes
+    return target, row, conns, ops, parents, model
 
 
 def _check(report, source, snap, expected):
-    target, key, conns, ops, parents, model, routes = snap
+    target, key, conns, ops, parents, model = snap
     reasons = report["reason_codes"]
     report["db_target_match"] = target["expected"]
     if not target["expected"]:
@@ -142,17 +136,6 @@ def _check(report, source, snap, expected):
         reasons.append("PENDING_OPERATION")
     report["history_coverage"] = bool(ops or parents)
     report["model_state"] = model["state"] if model else "UNCONFIGURED"
-    report["billing_route_match"] = (
-        any(
-            r["connection_version"] == key["connection_version"]
-            and (
-                matching(r, model) and model["state"] == "CONFIGURED" if model else r["revision"] == 0
-            )
-            for r in routes
-        )
-        if routes
-        else None
-    )
     ref = key["proof_ref"]
     item = source.data.get(ref)
     if not isinstance(item, dict):
@@ -208,7 +191,9 @@ def _check(report, source, snap, expected):
         reasons.append("MANAGED_ENTRY_CONFLICT")
     owner = ops[0]["user_id"] if len(ops) == 1 else item.get("user_id")
     selected, managed = (
-        _managed_entry(relevant, key["space_ref"], owner) if owner and not missing else (None, None)
+        _managed_entry(relevant, key["space_ref"], owner, instance=key["instance_id"])
+        if owner and not missing
+        else (None, None)
     )
     report["same_entry"] = bool(
         managed and selected == ref and managed == item and len(relevant) == 1

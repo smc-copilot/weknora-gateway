@@ -21,6 +21,11 @@ services:
   gateway:
     build: .
     image: weknora-gateway:0.3.0rc3
+    logging:
+      driver: local
+      options:
+        max-size: "20m"
+        max-file: "5"
     user: "${WKG_UID:-10001}:${WKG_GID:-10001}"
     read_only: true
     cap_drop: ["ALL"]

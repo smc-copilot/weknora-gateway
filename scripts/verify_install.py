@@ -148,10 +148,6 @@ def verify(folder, dsn):
         "--default",
         "a",
     )
-    run(
-        "-c",
-        "from wkg.infrastructure.billing import confirm; confirm('test',dict(connection_id='space-proof1',connection_version=1,subject_id='test',revision=0,billing_ref='local-fixture',allocation_ref='fixture-only',evidence_ref='synthetic-offline'))",
-    )
     ack = next(folder.glob("private/delivery/*.ack.json"))
     run("-m", "wkg.cli", "apply", stdin=ack.read_bytes())
     token_file = ack.with_name(ack.name.replace(".ack.json", ".json"))

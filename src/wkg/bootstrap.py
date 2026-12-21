@@ -15,7 +15,6 @@ from wkg.domain.workspace import WorkspaceError
 from wkg.infrastructure import (
     admin_auth,
     approval,
-    billing,
     commands,
     models,
     receipts,
@@ -25,6 +24,7 @@ from wkg.infrastructure import (
 from wkg.infrastructure import workspace as storage
 from wkg.infrastructure.audit import audit
 from wkg.infrastructure.database import db
+from wkg.infrastructure.employee import enroll
 from wkg.infrastructure.onboard import onboard as onboard_workspace
 from wkg.weknora import credentials, instance
 from wkg.weknora.knowledge import Native
@@ -65,22 +65,30 @@ class Environment:
 
 
 def runtime(action, transport=None):
-    path = os.getenv("WKG_ADMIN_ENV_FILE")
-    approval_file = os.getenv("WKG_APPROVAL_FILE")
+    from wkg.domain.workspace import instance_id
+    from wkg.infrastructure.instances import descriptor
+
+    cfg = descriptor(instance_id())
+    path = cfg["env_file"]
+    approval_file = cfg["approval_file"]
     run = os.getenv("WKG_RUN_ID")
     check(path and approval_file and run, "WAIT_MANUAL_CONFIG")
     try:
         parsed = approval.preflight(path, run, approval_file, action=action).parsed
     except WorkspaceError as exc:
         raise Error(exc.code) from None
+    from wkg.infrastructure.instances import verify_pin
     from wkg.infrastructure.registry_source import resolve_registry_source
 
+    verify_pin(parsed)
     source = resolve_registry_source(None)
     registry = source.path if source.state in {"LOADED", "EMPTY"} else os.getenv("WKG_REGISTRY")
     return Environment(run, path, approval_file, registry, parsed, transport)
 
 
 def create_management(environment=runtime):
+    from wkg.infrastructure import directory, governance, instances, observability, rotation
+
     return Management(
         admin_auth.authenticate,
         resources.log,
@@ -90,12 +98,19 @@ def create_management(environment=runtime):
         ModelService(models),
         instance,
         SimpleNamespace(apply=apply, probe=probe),
-        billing,
         onboard_workspace,
+        enroll,
+        SimpleNamespace(
+            instances=instances,
+            directory=directory,
+            observability=observability,
+            governance=governance,
+            rotation=rotation,
+        ),
     )
 
 
 management = create_management()
 
 
-knowledge = Knowledge(sessions, receipts, Native, billing.admission)
+knowledge = Knowledge(sessions, receipts, Native)

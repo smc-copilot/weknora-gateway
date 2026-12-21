@@ -62,11 +62,16 @@ def onboard_client(database, monkeypatch, tmp_path):
     row = dict(
         sha256=secret["sha256"],
         actor="ops",
-        actions=["workspace.onboard", "workspace.ensure", "workspace.resolve", "user.create", "resource.status"],
+        actions=[
+            "workspace.onboard",
+            "workspace.ensure",
+            "workspace.resolve",
+            "user.create",
+            "resource.status",
+        ],
         enabled=True,
         expires_at=(now() + timedelta(hours=1)).isoformat(),
         emails=["staff@example.com", "new@example.com"],
-        accounts=[],
         subjects=[],
         connections=["*"],
         apps=[],

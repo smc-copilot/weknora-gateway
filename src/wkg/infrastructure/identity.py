@@ -24,7 +24,12 @@ def resolve(c, token=None, kid=None, locked=False):
         value = kid
     p = one(c, QUERY + where + (" FOR SHARE" if locked else ""), value)
     check(p, "UNAUTHORIZED")
+    from .instances import available
+
     resource = bound(p)
+    stamp = available(c, p["instance_id"], resource["base_url"])
+    if stamp:
+        p["instance_version"] = stamp
     p["url_enabled"] = bool(
         resource.get("url_hosts") and resource.get("fetch_policy_verified") is True
     )

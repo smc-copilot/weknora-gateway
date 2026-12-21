@@ -9,9 +9,12 @@ def registry(ref, path=None):
     from wkg.infrastructure.registry_source import load_registry_data
 
     manifest = load_registry_data(path)
-    item = manifest.get(ident(ref))
+    return validate_entry(manifest.get(ident(ref)))
+
+
+def validate_entry(item):
     check(isinstance(item, dict), "PROOF_MISSING")
-    check(item.get("candidate", False) is False, "PROOF_MISSING")
+    check(item.get("candidate", False) is False and not item.get("retired"), "PROOF_MISSING")
     u = urlsplit(item["base_url"])
     check(
         u.scheme == "https"
@@ -48,6 +51,10 @@ def registry(ref, path=None):
 
 def confirmed_base_url(item):
     confirmed = os.environ.get("WKG_CONFIRMED_BASE_URL")
+    if item.get("instance_id") != "primary" and os.getenv("WKG_INSTANCE_CATALOG_FILE"):
+        from .instances import descriptor
+
+        confirmed = descriptor(item["instance_id"])["base_url"]
     current = item["base_url"].rstrip("/")
     if not confirmed:
         return current

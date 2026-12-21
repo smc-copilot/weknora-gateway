@@ -37,6 +37,11 @@ ACTIONS = frozenset(
         "release",
         "resource",
         "model.configure",
+        "employee.onboard",
+        "key.upgrade",
+        "space_key.rotate",
+        "space_key.revoke",
+        "kb.create",
         "user.create",
         "space.create",
         "member.add",
@@ -109,7 +114,15 @@ def validate_target(record, parsed, action, simulate=False):
         base = record.get("base_url")
         if not _text(base) or normalize_base_url(base) != parsed["normalized_base_url"]:
             raise WorkspaceError("CONFIG_DRIFT")
+        from wkg.domain.workspace import instance_id
+
         fixed = os.getenv("WKG_CONFIRMED_BASE_URL")
+        if record.get("instance_id", "primary") != instance_id():
+            raise WorkspaceError("CONFIG_DRIFT")
+        if instance_id() != "primary":
+            from .instances import descriptor
+
+            fixed = descriptor(instance_id())["base_url"]
         if not simulate and fixed and normalize_base_url(fixed) != parsed["normalized_base_url"]:
             raise WorkspaceError("CONFIG_DRIFT")
     except (ConfigError, ValueError) as exc:

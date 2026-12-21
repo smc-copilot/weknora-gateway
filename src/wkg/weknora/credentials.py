@@ -10,6 +10,11 @@ from .tenants import _verify_space
 from .users import _list_users
 
 
+def probe_admin(rt):
+    with _client(rt.parsed, rt.transport) as client:
+        _admin_session(client, rt.parsed)
+
+
 def _list_keys(client, token, tenant_id):
     response = client.get(
         f"tenants/{tenant_id}/api-keys",
@@ -118,7 +123,9 @@ def _probe_key(parsed, token_value, transport, simulate, tenant_id, kb_ids):
         probe.close()
 
 
-def issue(parsed, transport, simulate, tenant_id, user_id, caps, kb_ids, *, before_post, email):
+def issue(
+    parsed, transport, simulate, tenant_id, user_id, caps, kb_ids, *, before_post, email, expires=None
+):
 
     try:
         with _client(parsed, transport, simulate) as client:
@@ -136,6 +143,7 @@ def issue(parsed, transport, simulate, tenant_id, user_id, caps, kb_ids, *, befo
                 headers={"Authorization": "Bearer " + token, "X-Tenant-ID": tenant_id},
                 json={
                     "name": api_key_name(parsed),
+                    **({"expires_at_unix": expires} if expires is not None else {}),
                     "full_access": False,
                     "capabilities": caps,
                     "knowledge_base_ids": kb_ids,
@@ -205,3 +213,106 @@ def inspect_keys(parsed, transport, simulate, tenant):
     with _client(parsed, transport, simulate) as client:
         token, _, cross = _admin_session(client, parsed)
         return _list_keys(client, token, tenant), _identity_mode(client, token, tenant), cross
+
+
+def upgrade(rt, email, user, tenant, item, approval, before_put):
+    """Only the verified gateway key. PUT replaces attributes, including expiry."""
+    from datetime import datetime
+    from hmac import compare_digest
+
+    from wkg.domain.common import check
+    from wkg.domain.workspace import _capabilities, _issue_scope, _remote_matches
+
+    conflict = "KEY_RECONCILIATION_REQUIRED"
+    parsed = rt.parsed
+    key_id = item["key_id"]
+    name = api_key_name(parsed)
+    with _client(parsed, rt.transport) as client:
+        token, admin, cross = _admin_session(client, parsed)
+        check(cross, "ADMIN_KEY_DENIED")
+        check(
+            _match_user(_list_users(client, token, email), email) == (user, tenant),
+            "IDENTITY_CONFLICT",
+        )
+        _verify_space(client, token, tenant, user, admin, cross)
+        _platform_check(parsed, tenant, rt.transport)
+        check(_identity_mode(client, token, tenant) == item["identity_mode"] == "tenant", conflict)
+        rows = named_keys(_list_keys(client, token, tenant), name)
+        check(len(rows) == 1, conflict)
+        row = rows[0]
+        check(
+            _remote_matches(item, row, {**approval, "allow_ingest": False})
+            and compare_digest(row.get("api_key", "").encode(), item["api_key"].encode()),
+            conflict,
+        )
+        scope = _issue_scope(approval)
+        check(_probe_key(parsed, item["api_key"], rt.transport, False, tenant, scope), conflict)
+        body = dict(
+            name=name,
+            full_access=False,
+            knowledge_base_ids=scope,
+            capabilities=_capabilities(approval),
+        )
+        if row["expires_at"] is not None:
+            expiry = datetime.fromisoformat(str(row["expires_at"]).replace("Z", "+00:00"))
+            check(expiry.tzinfo and not expiry.microsecond, conflict)
+            body["expires_at_unix"] = int(expiry.timestamp())
+        before_put(row["expires_at"])
+        try:
+            response = client.put(
+                f"tenants/{tenant}/api-keys/{key_id}",
+                headers={"Authorization": "Bearer " + token, "X-Tenant-ID": tenant},
+                json=body,
+            )
+            payload = response.json()
+            check(
+                response.status_code == 200
+                and payload.get("success") is True
+                and str(payload["data"]["id"]) == key_id,
+                "KEY_UPGRADE_UNKNOWN",
+            )
+        except (httpx.HTTPError, KeyError, ValueError, TypeError, AttributeError):
+            raise Error("KEY_UPGRADE_UNKNOWN") from None
+
+
+def retire(rt, email, item, old, guard):
+    """Delete only the previously recorded retired ID. Never choose an ID by name."""
+    from wkg.domain.common import check
+
+    tenant = item["space_ref"]
+    with _client(rt.parsed, rt.transport) as client:
+        token, admin, cross = _admin_session(client, rt.parsed)
+        check(cross, "ADMIN_KEY_DENIED")
+        check(
+            _match_user(_list_users(client, token, email), email) == (item["user_id"], tenant),
+            "IDENTITY_CONFLICT",
+        )
+        _verify_space(client, token, tenant, item["user_id"], admin, cross)
+        _platform_check(rt.parsed, tenant, rt.transport)
+        rows = _list_keys(client, token, tenant)
+        before = next((r for r in rows if r["id"] == old["id"]), None)
+        active = next((r for r in rows if r["id"] == item["key_id"]), None)
+        check(
+            active and not active["revoked"] and active["id"] != old["id"],
+            "KEY_RECONCILIATION_REQUIRED",
+        )
+        if before and not before["revoked"]:
+            guard(before)
+            try:
+                result = client.delete(
+                    f"tenants/{tenant}/api-keys/{old['id']}",
+                    headers={"Authorization": "Bearer " + token, "X-Tenant-ID": tenant},
+                )
+                check(
+                    result.status_code in (200, 204)
+                    and (not result.content or result.json().get("success") is True),
+                    "KEY_REVOKE_UNKNOWN",
+                )
+                rows = _list_keys(client, token, tenant)
+            except (httpx.HTTPError, ValueError, WorkspaceError):
+                raise Error("KEY_REVOKE_UNKNOWN") from None
+        check(
+            any(r["id"] == item["key_id"] and not r["revoked"] for r in rows)
+            and not any(r["id"] == old["id"] and not r["revoked"] for r in rows),
+            "KEY_REVOKE_UNKNOWN",
+        )

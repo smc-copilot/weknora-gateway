@@ -17,13 +17,18 @@ from wkg.server import app, maintain
 
 @pytest.mark.skipif(os.name != "posix", reason="POSIX permissions")
 @pytest.mark.parametrize("which", ["WKG_REGISTRY", "WKG_DATABASE_URL_FILE"])
-def test_posix_start_and_reread(database, monkeypatch, tmp_path, which):
+def test_posix_start_and_reread(database, upstream, monkeypatch, tmp_path, which):
+    from conftest import seed
+
     from wkg.infrastructure.registry import registry
 
+    # The readiness probe now validates the registry against live bindings.
+    seed()
+    registry_fixture = Path(os.environ["WKG_REGISTRY"]).read_text()
     paths = {"WKG_REGISTRY": tmp_path / "registry.json", "WKG_DATABASE_URL_FILE": tmp_path / "dsn"}
     for var, path in paths.items():
         path.touch(mode=0o600)
-        path.write_text("{}" if var == "WKG_REGISTRY" else os.environ["WKG_DATABASE_URL"])
+        path.write_text(registry_fixture if var == "WKG_REGISTRY" else os.environ["WKG_DATABASE_URL"])
         monkeypatch.setenv(var, str(path))
     for mode in (0o600, 0o400):
         paths[which].chmod(mode)
@@ -72,6 +77,6 @@ def test_schema_packaging(database):
     from wkg.infrastructure.database import schema, sha
 
     info = schema()
-    assert info["version"] == 5 and info["digest"] == sha(
-        (Path(__file__).resolve().parents[1] / "src/wkg/migrations/005.sql").read_bytes()
+    assert info["version"] == 6 and info["digest"] == sha(
+        (Path(__file__).resolve().parents[1] / "src/wkg/migrations/006.sql").read_bytes()
     )

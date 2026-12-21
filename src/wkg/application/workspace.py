@@ -5,7 +5,6 @@ from dataclasses import dataclass
 
 from wkg.domain.common import ident, uid
 from wkg.domain.workspace import (
-    INSTANCE,
     PURPOSE,
     WorkspaceError,
     _capabilities,
@@ -14,6 +13,7 @@ from wkg.domain.workspace import (
     _remote_matches,
     api_key_name,
     import_secret,
+    instance_id,
     named_keys,
     parse_email_input,
 )
@@ -83,6 +83,15 @@ class Workspace:
                     ],
                 )
             registry = source.data
+            # An unscoped legacy entry may belong to this exact target. Never
+            # infer an empty space or issue a replacement from incomplete ownership.
+            if any(
+                isinstance(item, dict)
+                and str(item.get("space_ref")) == tenant_id
+                and not item.get("instance_id")
+                for item in registry.values()
+            ):
+                raise WorkspaceError("KEY_RECONCILIATION_REQUIRED")
             ref, item = _managed_entry(registry, tenant_id, user_id)
             issuer_ok = cross_tenant is True
             managed_ids = {str(item.get("key_id"))} if item else set()
@@ -98,7 +107,7 @@ class Workspace:
                 if (
                     not matched
                     or not _remote_matches(item, matched, approval)
-                    or item.get("instance_id") != INSTANCE
+                    or item.get("instance_id") != instance_id()
                     or item.get("base_url", "").rstrip("/") != parsed["normalized_base_url"]
                 ):
                     key_status = "KEY_RECONCILIATION_REQUIRED"
@@ -188,6 +197,7 @@ class Workspace:
         expected_permit=None,
         authorize=None,
         finalize=None,
+        employee=None,
     ):
         try:
             permit = self.policy.preflight(env_file, run_id, approval_file, simulate)
@@ -235,6 +245,7 @@ class Workspace:
                     recheck,
                     finalize,
                     parse_email_input(payload),
+                    employee,
                 )
         except WorkspaceError as exc:
             body.update(code=exc.code, status=exc.status, key_status=exc.code)
@@ -252,6 +263,7 @@ class Workspace:
         recheck,
         finalize,
         email,
+        employee,
     ):
         approval, parsed = permit.record, permit.parsed
         actions = approval["actions"]
@@ -268,21 +280,26 @@ class Workspace:
             for v in registry.values()
             if isinstance(v, dict)
             and str(v.get("space_ref")) == tenant_id
-            and v.get("instance_id") == INSTANCE
+            and not v.get("retired")
+            and v.get("instance_id") == instance_id()
         ]
         if item:
             if (
                 len(entries) != 1
-                or item.get("instance_id") != INSTANCE
+                or item.get("instance_id") != instance_id()
                 or item.get("base_url", "").rstrip("/") != parsed["normalized_base_url"]
                 or not store.paired(item, existing)
             ):
                 raise WorkspaceError("KEY_RECONCILIATION_REQUIRED")
+            if employee:
+                employee.inspect(ref, item, existing, recheck)
             if item.get("candidate") and not set(actions) & {"bind", "provision"}:
                 raise WorkspaceError("WAIT_PROVISION_APPROVAL")
             return self._verify_and_bind(
                 permit, body, registry_file, ref, item, transport, simulate, recheck, False, finalize
             )
+        if employee:
+            employee.before_issue()
         if (
             entries
             or existing
@@ -314,6 +331,7 @@ class Workspace:
                 recheck,
                 finalize,
                 imported=True,
+                employee=employee,
             )
         if body.get("key_status") == "WAIT_OWNER" or not cross:
             raise WorkspaceError("WAIT_OWNER")
@@ -375,6 +393,7 @@ class Workspace:
             recheck,
             finalize,
             operation_id=op,
+            employee=employee,
         )
 
     def _store_candidate(
@@ -394,6 +413,7 @@ class Workspace:
         *,
         operation_id=None,
         imported=False,
+        employee=None,
     ):
         store = self.storage
         parsed = permit.parsed
@@ -412,7 +432,7 @@ class Workspace:
                 raise WorkspaceError("PROVISION_UNKNOWN", status="FAIL", http=1) from None
         ref = f"cand-{op}"
         item = dict(
-            instance_id=INSTANCE,
+            instance_id=instance_id(),
             space_ref=tenant_id,
             identity_mode=mode,
             base_url=parsed["normalized_base_url"],
@@ -443,6 +463,8 @@ class Workspace:
             )
         except Exception:
             raise WorkspaceError("PROVISION_UNKNOWN", status="FAIL", http=1) from None
+        if employee:
+            employee.remote_key(item)
         return self._verify_and_bind(
             permit, body, registry_file, ref, item, transport, simulate, recheck, True, finalize
         )
@@ -482,7 +504,11 @@ class Workspace:
             recheck()
             active = dict(item)
             del active["candidate"]
-            proof = f"proof-{tenant}"
+            proof = (
+                f"proof-{tenant}"
+                if instance_id() == "primary"
+                else "proof-" + self.storage.mac("proof", [instance_id(), tenant])[:40]
+            )
             self.storage._merge_registry(
                 path, {proof: active}, deletes=(ref,), previous_entry=(ref, item)
             )

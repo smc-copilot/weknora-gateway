@@ -45,11 +45,15 @@
     {
       "path": "src/wkg/migrations/005.sql",
       "sha256": "c473b91c53950e6cd8a5e26a1334f82015d12bc6753548f6b46dd82da3fd8b73"
+    },
+    {
+      "path": "src/wkg/migrations/006.sql",
+      "sha256": "45ad92d28a3725a17319320e913eee3acd303f1bc3bee4478d87809fc783a5f4"
     }
   ],
   "approved_manifest_refs": {
-    "expected_schema_version": 5,
-    "expected_schema_versions": [5, 5]
+    "expected_schema_version": 6,
+    "expected_schema_versions": [6, 6]
   },
   "cases": [
     {

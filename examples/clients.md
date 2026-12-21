@@ -30,7 +30,7 @@
 | read_document | `{"knowledge_id":"DOC-A"}` | 返回分块及续页位置，先核验父库 |
 | get_document_status | `{"knowledge_id":"DOC-A"}` | 解析状态和是否已核验可检索 |
 | write_knowledge | `{"title":"行程","content":"出差计划","knowledge_base_id":"KB-A"}` | 仅新增。返回受理号和文档 ID |
-| upload_document | `{"attachment_ref":"受控引用","knowledge_base_id":"KB-A"}` | 替换为 `wkg stage` 的实际引用 |
+| upload_document | `{"attachment_ref":"受控引用","knowledge_base_id":"KB-A"}` | 通过[业务 REST 暂存](../docs/RM03-Integration.md)取得引用，原 CLI 方式兼容 |
 | import_url | `{"url":"https://approved.example.invalid/page","knowledge_base_id":"KB-A"}` | 需受控抓取规则，成功仅表示受理 |
 
 工具参数不能携带空间 ID、原生 Key、网关 Key、终端身份或 API 地址。显式传 null 与省略不同。禁止不经用户明确要求调用写工具。下游若支持每次请求的独立元数据，可在写操作传 `Idempotency-Key`。不要给全部请求配置固定的同一个值。

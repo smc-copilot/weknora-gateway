@@ -4,16 +4,17 @@ from psycopg.types.json import Jsonb
 
 from wkg.domain.common import Error, check, ident
 from wkg.domain.grants import effective, fields, scope_spec
+from wkg.domain.workspace import instance_id
 from wkg.infrastructure.audit import audit
 from wkg.infrastructure.database import db, live, lock, mac, one
 
-from . import admin_auth, billing
+from . import admin_auth, models
 from .commands import active
 from .enrollment import create_account as create_account
 from .enrollment import email_tag, status_view
 
 
-def log(actor, action, rid, code, stage, data=None):
+def log(actor, action, rid, code, stage, data=None, *, duration_ms=None):
     data = data or {}
     with db() as c:
         if stage == "begin":
@@ -28,6 +29,8 @@ def log(actor, action, rid, code, stage, data=None):
             operation_id=data.get("op_id") or data.get("operation_id") or rid,
             target=data.get("id") or data.get("tenant_id"),
             protocol="admin",
+            instance_id=actor.policy.get("instance_id", "primary") if actor else None,
+            **({"duration_ms": duration_ms} if duration_ms is not None else {}),
         )
 
 
@@ -35,6 +38,9 @@ def authorize_ensure(actor, email, connection_id=None):
     from wkg.domain.workspace import WorkspaceError
 
     try:
+        from .instances import ensure
+
+        ensure()
         current = admin_auth.refresh(actor)
         current.require("actions", "workspace.ensure")
         current.require("emails", email)
@@ -47,6 +53,7 @@ def authorize_ensure(actor, email, connection_id=None):
 
 def _control(action, body):
     return dict(
+        instance=instance_id(),
         action=action,
         tenant=body.get("tenant_id"),
         user=body.get("user_id"),
@@ -98,7 +105,7 @@ def finish(actor, action, body, result):
 def connection(actor, c, cid):
     actor.require("connections", cid)
     item = one(c, "SELECT * FROM connections WHERE id=%s", ident(cid))
-    check(item and item["instance_id"] == "primary", "SCOPE_DENIED")
+    check(item and item["instance_id"] == instance_id(), "SCOPE_DENIED")
     return item
 
 
@@ -131,7 +138,7 @@ def guard(actor, c, d):
     elif action == "grant.publish":
         actor.require("subjects", d["subject_id"])
         row = connection(actor, c, d["connection_id"])
-        registered = billing.latest(c, row["instance_id"], row["space_ref"])
+        registered = models.latest(c, row["instance_id"], row["space_ref"])
         if registered:
             check(registered["subject_id"] == d["subject_id"], "BINDING_CONFLICT")
     elif action == "grant.revoke":
@@ -147,7 +154,9 @@ def guard(actor, c, d):
 
 def preview(actor, d, probe):
     fields(
-        d, "subject_id connection_id allow_write allow_shared_read kb_scope_mode", "allowed_kb_ids"
+        d,
+        "subject_id connection_id allow_write allow_shared_read kb_scope_mode",
+        "allowed_kb_ids details",
     )
     actor.require("subjects", d["subject_id"])
     with db() as c:
@@ -155,7 +164,17 @@ def preview(actor, d, probe):
         active(c, "subjects", d["subject_id"])
         check(con["enabled"], "ACCESS_DENIED")
     shared, write, scope = scope_spec(d)
+    details = d.get("details", False)
+    check(type(details) is bool)
     available = probe({**con, "subject_id": d["subject_id"]}, shared, write)
+    if details:
+        requested = scope or sorted(available)
+        visible = [available[k] for k in requested if k in available]
+        excluded = [dict(id=k, reason="NOT_VISIBLE") for k in requested if k not in available]
+        readonly = [
+            dict(id=b["id"], reason="READ_ONLY") for b in visible if write and not b["writable"]
+        ]
+        return dict(bases=visible, restrictions=excluded + readonly)
     return {"bases": effective(available, scope, write)}
 
 
@@ -189,27 +208,3 @@ def status(actor, d):
             raise Error("INVALID_INPUT")
         check(row, "NOT_FOUND")
         return {k: row[k] for k in keys.split()}
-
-
-def usage(actor, d):
-    fields(d, "subject_id connection_id", "after limit")
-    actor.require("subjects", ident(d["subject_id"]))
-    after = d.get("after", 0)
-    limit = d.get("limit", 50)
-    check(type(after) is int and 0 <= after < 2**63 and type(limit) is int and 0 < limit <= 200)
-    with db() as c:
-        connection(actor, c, d["connection_id"])
-        rows = c.execute(
-            """SELECT seq,data FROM events WHERE seq>%s AND data->>'subject_id'=%s
-                  AND data->>'connection_id'=%s AND data->>'channel'='business' AND data->>'stage'='end'
-                  AND data->>'billing_ref' IS NOT NULL ORDER BY seq LIMIT %s""",
-            (after, d["subject_id"], d["connection_id"], limit),
-        ).fetchall()
-    keys = "ts action code app subject_id instance_id connection_id space_ref billing_ref billing_revision allocation_ref request_id operation_id protocol"
-    items = []
-    for row in rows:
-        data = row["data"]
-        actor.require("accounts", data["billing_ref"])
-        actor.require("apps", data["app"])
-        items.append(dict(seq=row["seq"], **{k: data.get(k) for k in keys.split()}))
-    return dict(items=items, after=rows[-1]["seq"] if rows else after, source="WKG_ACCESS_ONLY")

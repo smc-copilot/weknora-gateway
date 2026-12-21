@@ -148,7 +148,9 @@ def models(rt, email):
             ident(user)
             _verify_space(client, token, tenant, user, admin, cross)
             _platform_check(rt.parsed, tenant, rt.transport)
-            yield ("primary", tenant, user), Models(client, token, tenant)
+            from wkg.domain.workspace import instance_id
+
+            yield (instance_id(), tenant, user), Models(client, token, tenant)
     except httpx.HTTPError:
         raise Error("UPSTREAM_ERROR") from None
 

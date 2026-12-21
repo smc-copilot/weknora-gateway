@@ -1,14 +1,32 @@
 """Explicit administrative endpoints, with separate management identity."""
 
+import time
+
 from fastapi import APIRouter, Request
 
-from wkg.domain.common import Error, check, ident, uid
+from wkg.domain.common import Error, check, ident
 from wkg.interfaces.http import bearer, json_input, response, stream
+
+from .telemetry import request_id
 
 router = APIRouter(prefix="/api/v1/admin")
 ROUTES = {
+    "/employees/sync": "employee.sync",
+    "/instances/register": "instance.register",
+    "/instances/status": "instance.status",
+    "/instances/probe": "instance.probe",
+    "/instances/set-enabled": "instance.set",
+    "/grants/draft": "grant.draft",
+    "/grants/publish-draft": "grant.publish_draft",
+    "/connections/inspect": "connection.inspect",
+    "/space-keys/preview": "space_key.preview",
+    "/space-keys/rotate": "space_key.rotate",
+    "/space-keys/revoke": "space_key.revoke",
+    "/operations/metrics": "ops.metrics",
+    "/operations/events": "ops.events",
     "/workspaces/resolve": "workspace.resolve",
     "/workspaces/ensure": "workspace.ensure",
+    "/employees/onboard": "employee.onboard",
     "/workspaces/onboard": "workspace.onboard",
     "/users/create": "user.create",
     "/spaces/create": "space.create",
@@ -17,8 +35,6 @@ ROUTES = {
     "/members/remove": "member.remove",
     "/models/configure": "model.configure",
     "/models/status": "model.status",
-    "/billing/confirm": "billing.confirm",
-    "/billing/usage": "billing.usage",
     "/grants/preview": "grant.preview",
     "/resources/status": "resource.status",
     "/subjects/sync": "subject.sync",
@@ -36,7 +52,8 @@ ROUTES = {
 
 
 def process(req, body, cancel, action):
-    rid = uid()
+    rid = request_id()
+    start = time.monotonic()
     manager = req.app.state.management
     actor = None
     failed = False
@@ -45,10 +62,11 @@ def process(req, body, cancel, action):
         actor.require("actions", action)
         check(not cancel.is_set(), "CANCELLED")
         payload = json_input(req, body)
-        if action == "workspace.onboard":
+        if action in ("workspace.onboard", "employee.onboard"):
             keys = req.headers.getlist("idempotency-key")
             check(len(keys) == 1, "IDEMPOTENCY_REQUIRED")
-            check(set(payload) == {"email"}, "INVALID_INPUT")
+            if action == "workspace.onboard":
+                check(set(payload) == {"email"}, "INVALID_INPUT")
             payload = {**payload, "_idempotency_key": ident(keys[0])}
             check(not req.url.query, "INVALID_INPUT")
         manager.record(actor, action, rid, "AUTHORIZED", "begin")
@@ -64,10 +82,18 @@ def process(req, body, cancel, action):
         data = {"code": "INTERNAL"}
         failed = True
     try:
-        manager.record(actor, action, rid, data.get("code", "OK"), "end", data)
+        manager.record(
+            actor,
+            action,
+            rid,
+            data.get("code", "OK"),
+            "end",
+            data,
+            duration_ms=int((time.monotonic() - start) * 1000),
+        )
     except Exception:
         return response(rid, {"code": "AUDIT_UNAVAILABLE"}, True)
-    return response(rid, data, failed, onboarding=action == "workspace.onboard")
+    return response(rid, data, failed, onboarding=action in ("workspace.onboard", "employee.onboard"))
 
 
 def endpoint_for(action):

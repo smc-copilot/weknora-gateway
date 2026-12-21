@@ -74,7 +74,6 @@ def inspect_receipt(
     store,
     state_store,
     factory,
-    billing,
     kid,
     op,
     actor,
@@ -102,10 +101,9 @@ def inspect_receipt(
         if mode == "verify":
             check(row["state"] == "ACCEPTED" and marker and marker.strip(), "INVALID_INPUT")
             doc = row["doc"]
-            with billing(p, "search_knowledge"):
-                hits = search(
-                    api, bases, dict(query=marker, knowledge_base_ids=[target], match_count=50)
-                )["hits"]
+            hits = search(
+                api, bases, dict(query=marker, knowledge_base_ids=[target], match_count=50)
+            )["hits"]
             check(any(h["knowledge_id"] == doc and marker in h["text"] for h in hits), "UNVERIFIED")
             args = {"knowledge_id": doc}
             while True:

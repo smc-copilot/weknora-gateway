@@ -10,7 +10,12 @@ from scripts.export_openapi import OUT, admin, business, document
 def test_openapi_matches_routes():
     doc = json.loads(OUT.read_text(encoding="utf-8"))
     assert doc == document()
-    assert len(doc["paths"]) == 33
+    assert len(doc["paths"]) == 45
+    operation = doc["paths"]["/api/v1/admin/employees/onboard"]["post"]
+    assert operation["parameters"][0]["required"] is True
+    request = operation["requestBody"]["content"]["application/json"]["schema"]
+    assert request["required"] == ["email"] and request["properties"]["model_api_key"]["writeOnly"]
+    assert not Validator(request).is_valid(dict(email="new@example.org", allow_write=True))
     for module, scheme in [(admin, "AdminKey"), (business, "BusinessKey")]:
         for route in module.router.routes:
             assert route.methods == {"POST"}

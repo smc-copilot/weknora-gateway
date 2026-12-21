@@ -4,6 +4,7 @@ from psycopg.types.json import Jsonb
 
 from wkg.domain.common import Error, check, ident, now
 from wkg.domain.grants import FIELDS, TABLES, effective, expiry, ids, scope_spec  # noqa: F401
+from wkg.domain.workspace import instance_id
 from wkg.infrastructure.audit import audit
 from wkg.infrastructure.database import db, lock, mac, one
 from wkg.infrastructure.registry import registry
@@ -212,6 +213,7 @@ def transact(d, actor, probe, runtime=None, guard=None):
             operation_id=op,
             actor=actor,
             target=id,
+            instance_id=instance_id() if guard else None,
             from_version=ver,
             to_version=ver + 1,
             previous=d.get("previous"),

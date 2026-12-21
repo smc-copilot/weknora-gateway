@@ -73,8 +73,12 @@ def use_session(p, sid, protocol, method, delete):
 
 
 def ready():
+    from .observability import coverage
+
     with db() as c:
         live(c)
+        total, bad = coverage(c)
+        check(not total or bad < total, "PROOF_MISSING")
 
 
 def verified(p, kb, doc):

@@ -1,4 +1,5 @@
 """Transactional audit chain and backup verification."""
+
 from psycopg.types.json import Jsonb
 
 from wkg.domain.common import check, now, uid
@@ -30,9 +31,6 @@ def audit(c, action, code, p=None, stage="end", **fields):
             "space_ref",
             "connection_version",
             "protocol",
-            "billing_ref",
-            "billing_revision",
-            "allocation_ref",
         )
     }
     event.update(

@@ -5,23 +5,24 @@ from contextlib import contextmanager, nullcontext
 from psycopg.types.json import Jsonb
 
 from wkg.domain.common import Error, check
-from wkg.domain.workspace import INSTANCE, PURPOSE
+from wkg.domain.workspace import PURPOSE, instance_id
 
 from .admin_auth import onboarding_target, refresh
 from .audit import audit
+from .control import follows_rotation
 from .database import db, live, lock, mac, one
 
 
 def email_tag(email):
-    return mac("account", [INSTANCE, email])
+    return mac("account", [instance_id(), email])
 
 
 def control(email, target, action):
     return dict(
-        instance=INSTANCE,
+        instance=instance_id(),
         action=action,
         email=email_tag(email),
-        employee=mac("employee", [INSTANCE, target["employee_ref"]]) if target else None,
+        employee=mac("employee", [instance_id(), target["employee_ref"]]) if target else None,
         target=mac("trusted-target", target) if target else None,
     )
 
@@ -42,7 +43,7 @@ def account_guard(op, meta):
         yield
 
 
-def reserve(actor, op, fingerprint, meta):
+def reserve(actor, op, fingerprint, meta, *, validate=None):
     with db() as c:
         live(c)
         lock(c, "resource:" + op)
@@ -67,6 +68,8 @@ def reserve(actor, op, fingerprint, meta):
             meta["employee"],
         )
         check(not other, "RECONCILE_REQUIRED")
+        if validate:
+            validate(c, previous["result"]["_control"] if previous else None)
         if previous:
             return result
         if meta["action"] == "user.create":
@@ -112,11 +115,58 @@ def record(actor, op, meta, status, result, *, transaction=None):
         )
 
 
+def active_delivery(c, result):
+    """A completed operation alone is insufficient for today's access decision."""
+    from . import identity, models
+
+    try:
+        p = identity.resolve(c, kid=result["key_id"])
+        kb = result["default_write_kb_id"]
+        if not (
+            p["instance_id"] == instance_id()
+            and p["subject_id"] == result["subject_id"]
+            and p["grant_id"] == result["grant_id"]
+            and p["app"] == result["app_instance"]
+            and p["connection_id"] == result["connection_ref"]
+            and p["space_ref"] == result["tenant_id"]
+            and follows_rotation(
+                c, p["connection_id"], result["connection_version"], p["connection_version"]
+            )
+            and p["allow_write"]
+            and p["allowed"] == p["limits"] == [kb]
+            and p["default_kb"] == kb
+        ):
+            return False
+        model = models.latest(c, p["instance_id"], p["space_ref"])
+        return bool(
+            model
+            and model["state"] == "CONFIGURED"
+            and model["subject_id"] == p["subject_id"]
+            and model["user_id"] == result["user_id"]
+            and model["revision"] == result["model_revision"]
+        )
+    except (Error, KeyError):
+        return False
+
+
 def status_view(actor, c, row):
     result = row.get("result") or {}
     meta = result.get("_control")
     check(meta and meta.get("action"), "SCOPE_DENIED")
+    check(meta.get("instance", "primary") == instance_id(), "SCOPE_DENIED")
     actor.require("actions", meta["action"])
+    if meta["action"] == "employee.onboard" and meta.get("email"):
+        from .directory import by_tag
+
+        actor = by_tag(actor, meta["email"])
+    if meta["action"] == "employee.onboard":
+        actor.require("actions", "workspace.onboard")
+        actor.require("actions", "workspace.ensure")
+        if meta.get("connection"):
+            actor.require("connections", meta["connection"])
+        for key, field in (("subject_id", "subjects"), ("app_instance", "apps")):
+            if result.get(key):
+                actor.require(field, result[key])
     if meta["action"] == "workspace.onboard":
         actor.require("actions", "workspace.ensure")
     if meta["action"] in ("workspace.onboard", "user.create", "member.add"):
@@ -144,6 +194,12 @@ def status_view(actor, c, row):
             actor.require("independent_spaces", meta.get("tenant"))
             actor.require("users", meta.get("user"))
         complete = row["status"] == "DONE"
+        if complete and meta["action"] == "employee.onboard" and not active_delivery(c, result):
+            complete = False
+            row = dict(row, status="BLOCKED")
+            result = dict(
+                result, code="RECONCILE_REQUIRED", next_action="RECONCILE", stage="DELIVERY"
+            )
         return dict(
             op=row["op"],
             operation_id=row["op"],
@@ -164,7 +220,7 @@ def status_view(actor, c, row):
             c,
             """SELECT stage,connection_id,operation_id FROM workspace_ops
                   WHERE instance_id=%s AND space_ref=%s AND user_id=%s AND purpose=%s""",
-            INSTANCE,
+            instance_id(),
             result["tenant_id"],
             result["user_id"],
             PURPOSE,
@@ -184,9 +240,9 @@ def status_view(actor, c, row):
         if not (
             connection
             and connection["enabled"]
-            and connection["instance_id"] == INSTANCE
+            and connection["instance_id"] == instance_id()
             and connection["space_ref"] == result.get("tenant_id")
-            and connection["version"] == result.get("connection_version")
+            and follows_rotation(c, ref, result.get("connection_version"), connection["version"])
             and child
             and child["connection_id"] == ref
             and child["stage"] == "CONFIRMED"
@@ -202,7 +258,7 @@ def status_view(actor, c, row):
         code=code,
         next_action=next_action,
         connection_ref=ref if completed else None,
-        connection_version=result.get("connection_version") if completed else None,
+        connection_version=connection["version"] if completed and ref else None,
         child_stage=child["stage"] if child else None,
         child_operation_id=child["operation_id"] if child else None,
     )

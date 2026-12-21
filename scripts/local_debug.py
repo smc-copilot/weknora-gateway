@@ -94,7 +94,6 @@ def save(path: Path, data):
 
 def initialize(root):
     from wkg.bootstrap import apply
-    from wkg.infrastructure.billing import confirm
     from wkg.infrastructure.database import db, one, schema
     from wkg.infrastructure.ops import gate
 
@@ -136,18 +135,6 @@ def initialize(root):
     command("subject.sync", "local-user", source=REF, kind="person", external_id="local-user")
     command("subject.enable", "local-user", 1)
     command("connection.bind", "local-space", proof_ref=REF)
-    confirm(
-        REF,
-        dict(
-            subject_id="local-user",
-            connection_id="local-space",
-            connection_version=1,
-            billing_ref="demo-only",
-            allocation_ref="offline",
-            revision=0,
-            evidence_ref="synthetic-local-only",
-        ),
-    )
     command(
         "grant.publish",
         "local-read",

@@ -25,6 +25,14 @@ def authenticate(value):
 def refresh(actor):
     current = _load(actor.policy["sha256"])
     check(current.name == actor.name, "SCOPE_DENIED")
+    check(
+        current.policy.get("instance_id", "primary") == actor.policy.get("instance_id", "primary"),
+        "SCOPE_DENIED",
+    )
+    if actor.synced_email:
+        from .directory import trusted
+
+        return trusted(current, actor.synced_email)
     return current
 
 

@@ -6,11 +6,11 @@
 
 | 调用方 | 入口和凭证 | 允许的工作 |
 |---|---|---|
-| 受信管理系统 | `POST /api/v1/admin/...`，独立管理 Bearer | 按对象和动作授权办理。25 条管理路径 |
+| 受信管理系统 | `POST /api/v1/admin/...`，独立管理 Bearer | 按对象和动作授权办理。RM-03 Fix1 共 37 条管理路径 |
 | 业务系统 | `POST /api/v1/knowledge/...` 或 `POST /mcp`，网关业务 Bearer | 按 grant 和业务 Key 访问。同一组 8 项能力 |
 | 受限附件适配器和运维 | 受控执行环境内的 `wkg` 命令 | 按非秘密业务 Key **记录号**暂存附件、核对回执，禁止向模型开放命令执行权 |
 
-HTTP 使用 JSON。客户端不传平台 Key、Admin JWT、空间 API Key、模型 Key、员工身份头、空间头或上游地址。模型供应商 Key 仅由受信系统经管理面下发给指定员工空间。LLM 网关计费。`billing/usage` 只提供访问记录，未确认计费归属时检索或写入可能返回 `BILLING_NOT_READY`。
+业务接口仅接收业务凭证。禁止传平台 Key、Admin JWT、空间 API Key、模型 Key、员工身份头、空间头或上游地址。受信系统通过管理接口把独立的供应商 Key 配置到员工的个人空间。
 
 ## 2. 管理方准备
 
@@ -20,7 +20,8 @@ HTTP 使用 JSON。客户端不传平台 Key、Admin JWT、空间 API Key、模�
 |---|---|---|
 | 只读定位 | `workspace.resolve`、邮箱范围 | `read`，不开户 |
 | 已有员工办理 | `workspace.ensure`、邮箱范围 | `read`，新签另需 `provision` 与明确 `issue_scope`，绑定另需 `bind`。不开户 |
-| 邮箱自动开通 | `workspace.onboard` 与 `workspace.ensure`、邮箱及连接范围 | `read`、`provision`、`bind`、明确 `issue_scope`。缺用户时管理方与运行许可都需 `user.create`，另需唯一受信记录 |
+| [RM-02 员工读写开通](API_CONTRACTS.md#rm02) | `employee.onboard` 与读写策略 | 独立动作、明确允许 ingest、定向业务授权、接收确认 |
+| RM-01 邮箱绑定 | `workspace.onboard` 与 `workspace.ensure`、邮箱及连接范围 | `read`、`provision`、`bind`、明确 `issue_scope`。缺用户时管理方与运行许可都需 `user.create`，另需唯一受信记录 |
 | 单独显式开户 | `user.create`、受控邮箱和用户名 | `user.create`，与邮箱开通共用开户锁。无需在自动开通前调用 |
 | 原号查询 | `resource.status`、原 actor 和原动作、当前邮箱与受信目标、已关联连接等对象权限 | 仅读本地办理投影。缺少可复核的历史范围或已撤权时拒绝披露 |
 
@@ -60,7 +61,7 @@ Idempotency-Key: staff-2026-001
 
 - `WAIT_TRUSTED_USERNAME` 或许可条件未满足时，补齐受控条件后同号续办。`USER_CREATE_UNKNOWN` 只能按原目标回查，禁止再发开户。`PROVISION_UNKNOWN` 需对账，禁止重新签发。
 - `WAIT_SECRET_BINDING` 保留候选，在获准后复核原生 ID、能力、范围、状态、秘密版本以及空间身份，再重试探测。`KEY_RECONCILIATION_REQUIRED` 时保留原件，禁止靠编辑 registry、重算 binding 或重签消除差异。
-- 开通后由受信系统另行执行主体同步与启用、模型配置和计费归属确认、授权发布、业务 Key 签发与确认。业务 Key 明文只在首次交付时出现，不能靠重放找回。下游不持有管理令牌。
+- 开通后由受信系统另行执行主体同步与启用、模型配置、授权发布、业务 Key 签发与确认。业务 Key 明文只在首次交付时出现，不能靠重放找回。下游不持有管理令牌。
 
 ## 4. 业务协议
 
@@ -77,11 +78,13 @@ Idempotency-Key: staff-2026-001
 | `/documents/upload` | `upload_document` | 仅交接 `attachment_ref` 及允许的目标字段 |
 | `/documents/import-url` | `import_url` | 受当前网页策略及主机白名单控制 |
 
-REST 检查 HTTP、`code`、`complete`、`request_id`。MCP 先处理传输和 JSON-RPC 错误，再读 `result.isError` 和 `structuredContent`。两者共享工具结果结构，`outputSchema` 不适用于外层 JSON-RPC 错误。`SCOPE_INCOMPLETE` 可能伴随 200 或 `isError=false`，应按部分数据处理。`next_cursor` 表示翻页，不代表上游缺失。`401` 检查业务授权，`403` 检查策略和范围，`409` 先查冲突或计费条件。REST 超限 `413` 无业务 JSON 体。
+REST 检查 HTTP、`code`、`complete`、`request_id`。MCP 先处理传输和 JSON-RPC 错误，再读 `result.isError` 和 `structuredContent`。两者共享工具结果结构，`outputSchema` 不适用于外层 JSON-RPC 错误。`SCOPE_INCOMPLETE` 可能伴随 200 或 `isError=false`，应按部分数据处理。`next_cursor` 表示翻页，不代表上游缺失。`401` 检查业务授权，`403` 检查策略和范围，`409` 先查资源冲突、范围不完整或提交状态未知。REST 超限 `413` 无业务 JSON 体。
 
 三种业务新增均可带 `Idempotency-Key`，支持 1～128 个英数字、点、横线、下划线。跨 REST/MCP 重试保持原业务身份、相同意图及操作号。`ACCEPTED` 含 `operation_id`、`knowledge_base_id`、`knowledge_id`、`submission`、`retrieval_verified`，仍需单独确认解析和检索。未知、拒绝与受理分别使用不同的响应结构。
 
 ## 5. 附件与未知回执交接
+
+下游可直接使用 [RM-03 业务 REST 文件接口](RM03-Integration.md)。下列步骤保留给已有 CLI 适配器。
 
 1. 已鉴权的附件适配器按调用人的授权关联非秘密业务 Key 记录号，以标准输入把 PDF 或 DOCX（最大 20 MiB）交给 `wkg stage KEY_ID report.pdf`。文件名只用文件名部分。业务客户端和模型不接触本地路径或命令权限。
 2. 适配器通过当前受保护会话仅向原调用方返回 `attachment_ref` 和 `ttl_seconds=600`。引用绑定原业务域。客户端在期限内提交引用，提交资格和一次性消费在同一事务中处理。未消费且已过期时重新暂存。已提交但结果未知时先核对原回执。
@@ -90,6 +93,6 @@ REST 检查 HTTP、`code`、`complete`、`request_id`。MCP 先处理传输和 J
 
 ## 6. 只读核查边界
 
-`wkg workspace-audit` 经标准输入接收 `{"business_key_id":"KEY_ID","expected_space_ref":"SPACE_ID"}`，使用非秘密记录号。只读快照前后比较当前库、Schema 005、就绪状态、主体授权、凭证、操作、模型及计费归属。可用 `WKG_AUDIT_DATABASE`、`WKG_AUDIT_SERVER`（数据库报告的地址）、`WKG_AUDIT_CLUSTER` 指明预期值。未提供额外标识时只能核对配置所连对象。需证明两个挂载同源时提供 `WKG_AUDIT_BUSINESS_REGISTRY` 和 `WKG_AUDIT_ADMIN_REGISTRY`，缺证时 `same_store=null`。
+`wkg workspace-audit` 经标准输入接收 `{"business_key_id":"KEY_ID","expected_space_ref":"SPACE_ID"}`，使用非秘密记录号。只读快照前后比较当前库、Schema 006、就绪状态、主体授权、凭证、操作与模型状态。可用 `WKG_AUDIT_DATABASE`、`WKG_AUDIT_SERVER`（数据库报告的地址）、`WKG_AUDIT_CLUSTER` 指明预期值。未提供额外标识时只能核对配置所连对象。需证明两个挂载同源时提供 `WKG_AUDIT_BUSINESS_REGISTRY` 和 `WKG_AUDIT_ADMIN_REGISTRY`，缺证时 `same_store=null`。
 
-退出 0 的上限是 `LOCAL_MATCH`，`remote_checked=false`。退出 3 表示证据不足、冲突或漂移，退出 1 表示输入或执行错误。`history_coverage=false` 不证明历史事务已完成。新库、旧库和历史私有材料需人工按原操作号对账。没有匹配模型或计费路由时不得推断模型已可用或已发生扣费。
+退出 0 的上限是 `LOCAL_MATCH`，`remote_checked=false`。退出 3 表示证据不足、冲突或漂移，退出 1 表示输入或执行错误。`history_coverage=false` 不证明历史事务已完成。新库、旧库和历史私有材料需人工按原操作号对账。未配置模型时单列 `UNCONFIGURED`，不影响已有业务连接的本地一致性判断。

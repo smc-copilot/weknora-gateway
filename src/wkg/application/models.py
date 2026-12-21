@@ -12,13 +12,10 @@ def projection(row):
         complete=row["state"] == "CONFIGURED",
         revision=row["revision"],
         operation_id=row["operation_id"],
-        allocation_ref=row["allocation_ref"],
-        billing_ref=row["billing_ref"],
         subject_id=row["subject_id"],
         model_ids=progress["ids"],
         confirmed_defaults=4 if row["state"] == "CONFIGURED" else 0,
         pending_create=progress.get("pending"),
-        billing_status="SEPARATE_CHECK",
     )
 
 
@@ -45,10 +42,12 @@ class ModelService:
     def __init__(self, store):
         self.store = store
 
-    def status(self, actor, target, client):
+    def status(self, actor, target, client, *, authorize=None):
         with self.store.exclusive(*target[:2]):
             row = self.store.current(*target[:2])
             check(row and row["user_id"] == target[2], "NOT_FOUND")
+            if authorize:
+                authorize("subjects", row["subject_id"])
             if row["state"] == "CONFIGURED":
                 self._verify(actor, row, client)
             return projection(row)
@@ -137,7 +136,7 @@ class ModelService:
             try:
                 added = client.create(wanted, secret)
             except Error as exc:
-                if exc.code in ("UPSTREAM_DENIED", "MODEL_CONFLICT"):
+                if exc.details.get("not_sent") or exc.code in ("UPSTREAM_DENIED", "MODEL_CONFLICT"):
                     p.pop("pending")
                     self.store.save(actor, row, "CONFIGURING")
                 raise

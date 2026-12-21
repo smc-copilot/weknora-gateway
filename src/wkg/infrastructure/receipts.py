@@ -4,7 +4,7 @@ from wkg.domain.common import Error, check, uid
 from wkg.domain.knowledge import choose
 from wkg.infrastructure.audit import audit
 from wkg.infrastructure.database import db, lock, mac, one
-from wkg.infrastructure.files import checked_url, consume  # noqa: F401
+from wkg.infrastructure.files import checked_url, consume, stage_upload  # noqa: F401
 from wkg.infrastructure.identity import recheck, resolve
 
 

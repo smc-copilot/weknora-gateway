@@ -1,7 +1,9 @@
 # 运维与数据核对
 
-> 0.3.0rc3 的迁移、资源管理、凭证分工及计费归属见[交付入口](../README.md)。历史流程不能代替当前的归属确认。
+> 0.3.0rc3 RM-03 Fix1 的迁移、资源管理、凭证分工和数据库 006 操作见[交付入口](../README.md)。
 
+
+RM-03 增加[按连接查看健康指标、按请求号追踪和受控空间换钥](RM03-Integration.md)。生产进程保留 `--no-access-log`，采集网关输出的结构化事件。
 
 ## 1. 访问边界
 
@@ -63,7 +65,7 @@ echo '{"action":"key.acknowledge","id":"k-new","op_id":"ack-001","expected_versi
 wkg stage KEY_ID report.pdf < /secure/drop/report.pdf
 ```
 
-得到的 attachment_ref 才可作为工具参数。客户端不能发送网关本地路径。附件到适配器的交接由受控服务提供。协议验收使用标准客户端。不得让模型持有 CLI 权限。
+也可从业务 REST 的 stage 模式获取同类引用。只将 attachment_ref 交给 MCP 工具。客户端不能发送网关本地路径。附件到适配器的交接由受控服务提供。协议验收使用标准客户端。不得让模型持有 CLI 权限。
 
 网页工具默认隐藏。先独立核验实际 WeKnora 抓取进程的 DNS 重解析、内网阻断、重定向和出站策略，确保重定向被禁止且连接时复核目标地址。然后在受控资源记录设置精确 `url_hosts` 并将 `fetch_policy_verified` 设为 true。网关拒绝用户信息、查询串、片段、未授权端口、非公网解析和非 HTTPS。网关无法替上游保证实际出站行为，缺证时保持关闭。
 

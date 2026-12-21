@@ -3,15 +3,22 @@
 import httpx
 
 from wkg.domain.common import Error, check, ident
+from wkg.domain.workspace import WorkspaceError
 
 
 class Models:
     def __init__(self, client, token, tenant):
         self.client = client
+        self.before_write = None
         self.headers = {"Authorization": "Bearer " + token, "X-Tenant-ID": tenant}
 
     def _call(self, method, path, payload=None):
         try:
+            if method != "GET" and self.before_write:
+                try:
+                    self.before_write()
+                except (Error, WorkspaceError) as exc:
+                    raise Error(exc.code, not_sent=True) from None
             response = self.client.request(method, path, headers=self.headers, json=payload)
             if response.status_code in (401, 403):
                 raise Error("UPSTREAM_DENIED")
@@ -26,6 +33,22 @@ class Models:
             return result["data"]
         except (httpx.HTTPError, ValueError, UnicodeError):
             raise Error("UPSTREAM_UNKNOWN" if method != "GET" else "UPSTREAM_ERROR") from None
+
+    def libraries(self):
+        return self._call("GET", "knowledge-bases")
+
+    def create_library(self, name, marker, ids):
+        return self._call(
+            "POST",
+            "knowledge-bases",
+            {
+                "name": name,
+                "description": marker,
+                "type": "document",
+                "embedding_model_id": ids["embedding"],
+                "summary_model_id": ids["chat"],
+            },
+        )
 
     def models(self):
         rows = self._call("GET", "models")

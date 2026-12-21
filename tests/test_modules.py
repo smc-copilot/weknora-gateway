@@ -67,7 +67,8 @@ def test_layer_imports():
                         assert not name.startswith("wkg.interfaces.mcp"), f
             assert '.execute("SELECT ' not in f.read_text(encoding="utf-8")
     assert set(BUSINESS.values()) == set(TOOLS)
-    assert len(ROUTES) == len(set(ROUTES.values())) == 25
+    assert ROUTES["/employees/onboard"] == "employee.onboard"
+    assert len(ROUTES) == len(set(ROUTES.values())) == 37
 
 
 def auth(token):
@@ -284,7 +285,7 @@ def manager(database, monkeypatch, tmp_path):
         c.execute("DELETE FROM model_rollouts")
         c.execute("DELETE FROM resource_operations")
         c.execute(
-            "DELETE FROM connections WHERE instance_id='primary' AND id NOT IN (SELECT connection_id FROM grants) AND id NOT IN (SELECT connection_id FROM usage_routes)"
+            "DELETE FROM connections WHERE instance_id='primary' AND id NOT IN (SELECT connection_id FROM grants)"
         )
     env = _write_env(tmp_path / "ops.env")
     with env.open("a") as f:
@@ -318,7 +319,6 @@ def manager(database, monkeypatch, tmp_path):
         enabled=True,
         expires_at=(now() + timedelta(hours=1)).isoformat(),
         emails=["staff@example.com", "b@example.com"],
-        accounts=["ac1", "ac2"],
         subjects=["s1", "s2"],
         connections=["*"],
         apps=["app"],
@@ -345,7 +345,6 @@ def manager(database, monkeypatch, tmp_path):
 
         yield call, fake, client, secret["admin_key"], row, policy
     with db() as c:
-        c.execute("delete from usage_routes where subject_id in ('s1','s2')")
         c.execute(
             "delete from business_keys where grant_id in (select id from grants where subject_id='s1')"
         )
@@ -363,8 +362,6 @@ CONFIG = dict(
     op_id="one",
     revision=1,
     subject_id="s1",
-    billing_ref="ac1",
-    allocation_ref="alloc-a",
     embedding_dimension=1024,
 )
 
@@ -414,7 +411,7 @@ def test_email_and_model_replay(manager):
     )
 
 
-def test_no_global_fallback_and_separate_accounts(manager):
+def test_no_global_fallback_and_separate_spaces(manager):
     call, fake, *_ = manager
     assert call("/models/configure", {**CONFIG, "api_key": ""}).status_code == 400
     assert (
@@ -428,9 +425,7 @@ def test_no_global_fallback_and_separate_accounts(manager):
     second = {
         **CONFIG,
         "subject_id": "s2",
-        "billing_ref": "ac2",
         "op_id": "two",
-        "allocation_ref": "alloc-b",
         "email": "b@example.com",
     }
     assert call("/models/configure", second).json()["code"] == "CREDENTIAL_REUSED"
@@ -450,7 +445,6 @@ def test_partial_recovery_rotation_and_drift(manager):
         "api_key": "rotated",
         "revision": 2,
         "op_id": "rotate",
-        "allocation_ref": "alloc-new",
     }
     fake.fail_rotation = True
     assert call("/models/configure", newer).status_code == 502
@@ -539,21 +533,6 @@ def test_full_management_business_lifecycle(manager):
 
     assert search().status_code == 401
     command("/keys/acknowledge", kid, 1, recipient_ref="app")
-    assert search().json()["code"] == "BILLING_NOT_READY"
-    mapping = dict(
-        subject_id=subject,
-        connection_id=cid,
-        connection_version=1,
-        revision=1,
-        billing_ref="ac1",
-        allocation_ref="alloc-a",
-        evidence_ref="external-ref-1",
-    )
-    assert (
-        call("/billing/confirm", {**mapping, "billing_ref": "ac2"}).json()["code"]
-        == "BILLING_MISMATCH"
-    )
-    assert ok("/billing/confirm", **mapping)["code"] == "ATTRIBUTION_RECORDED"
     assert search().json()["code"] == "NO_AVAILABLE_KB"
     assert ok("/resources/status", kind="key", id=kid)["state"] == "active"
     newer = {
@@ -561,18 +540,10 @@ def test_full_management_business_lifecycle(manager):
         "api_key": "different",
         "revision": 2,
         "op_id": "rotate",
-        "allocation_ref": "alloc-new",
     }
     ok("/models/configure", **newer)
-    assert search().json()["code"] == "BILLING_NOT_READY"
-    ok(
-        "/billing/confirm",
-        **{**mapping, "revision": 2, "allocation_ref": "alloc-new", "evidence_ref": "external-ref-2"},
-    )
     assert search().json()["code"] == "NO_AVAILABLE_KB"
-    history = ok("/billing/usage", subject_id=subject, connection_id=cid)
-    assert [v["billing_revision"] for v in history["items"]] == [1, 2]
-    assert "amount" not in str(history) and "api_key" not in str(history)
+    assert ok("/models/status", **STAFF)["revision"] == 2
     new_id = uid()
     issued = command("/keys/rotate", new_id, previous=kid, expires_at=request["expires_at"])
     assert search().json()["code"] == "NO_AVAILABLE_KB"
@@ -583,7 +554,7 @@ def test_full_management_business_lifecycle(manager):
     command("/connections/freeze", cid, 1)
     assert search().status_code == 401
     command("/connections/resume", cid, 2)
-    assert search().json()["code"] == "BILLING_NOT_READY"
+    assert search().json()["code"] == "NO_AVAILABLE_KB"
     command("/keys/revoke", new_id, 2)
     assert search().status_code == 401
     command("/grants/revoke", gid, 1)
@@ -619,7 +590,14 @@ def test_v4_upgrade_retains_workspace_and_gate(database, monkeypatch):
     from wkg.infrastructure.ops import gate
 
     scripts = core.script_paths()
-    assert [s.name for s in scripts] == ["001.sql", "002.sql", "003.sql", "004.sql", "005.sql"]
+    assert [s.name for s in scripts] == [
+        "001.sql",
+        "002.sql",
+        "003.sql",
+        "004.sql",
+        "005.sql",
+        "006.sql",
+    ]
     try:
         reset_public(database)
         with monkeypatch.context() as sandbox:
@@ -632,7 +610,7 @@ def test_v4_upgrade_retains_workspace_and_gate(database, monkeypatch):
                 c.execute(
                     "INSERT INTO workspace_ops(operation_id,instance_id,user_id,space_ref,purpose,stage) VALUES('op','primary','usr','99','gateway','PROVISION_UNKNOWN')"
                 )
-        assert schema(True)["version"] == 5
+        assert schema(True)["version"] == 6
         assert schema() == schema(True)
         with db() as c:
             assert one(c, "SELECT enabled FROM connections WHERE id='kept'")["enabled"] is False
@@ -640,7 +618,7 @@ def test_v4_upgrade_retains_workspace_and_gate(database, monkeypatch):
                 one(c, "SELECT stage FROM workspace_ops WHERE operation_id='op'")["stage"]
                 == "PROVISION_UNKNOWN"
             )
-            assert one(c, "SELECT COUNT(*) n FROM usage_routes")["n"] == 0
+            assert one(c, "SELECT to_regclass('public.usage_routes') AS t")["t"] is None
     finally:
         reset_public(database)
         schema(True)

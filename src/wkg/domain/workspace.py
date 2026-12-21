@@ -1,8 +1,29 @@
 import json
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 PURPOSE = "gateway"
 INSTANCE = "primary"
+_current = ContextVar("wkg_instance", default=INSTANCE)
+
+
+def instance_id():
+    return _current.get()
+
+
+@contextmanager
+def selected(actor):
+    from .common import ident
+
+    value = ident(actor.policy.get("instance_id", INSTANCE))
+    if value != INSTANCE:
+        actor.require("instances", value)
+    token = _current.set(value)
+    try:
+        yield value
+    finally:
+        _current.reset(token)
 
 
 def api_key_name(parsed):
@@ -124,14 +145,16 @@ def _capabilities(approval):
     return caps
 
 
-def _managed_entry(registry, tenant_id, user_id, include_candidate=False):
+def _managed_entry(registry, tenant_id, user_id, include_candidate=False, *, instance=None):
     found = []
     candidates = []
     for ref, item in registry.items():
         if not isinstance(item, dict):
             continue
         if (
-            str(item.get("space_ref")) == tenant_id
+            item.get("instance_id") == (instance or instance_id())
+            and not item.get("retired")
+            and str(item.get("space_ref")) == tenant_id
             and item.get("user_id") == user_id
             and item.get("purpose") == PURPOSE
             and item.get("api_key")

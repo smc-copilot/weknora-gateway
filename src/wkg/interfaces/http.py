@@ -9,6 +9,8 @@ from starlette.responses import JSONResponse, Response
 
 from wkg.domain.common import Error, check, clean_json
 
+from .telemetry import outcome
+
 MAX_BODY = 2 * 1024**2
 
 
@@ -31,7 +33,6 @@ def bearer(req):
                 "x-api-key",
                 "x-model-api-key",
                 "x-weknora-api-key",
-                "x-billing-ref",
                 "x-upstream-url",
                 "x-tenant-id",
                 "x-external-user-id",
@@ -48,10 +49,10 @@ def bearer(req):
     return auth[7:]
 
 
-async def stream(request, process):
+async def stream(request, process, *, limit=MAX_BODY):
     raw = bytearray()
     async for part in request.stream():
-        if len(raw) + len(part) > MAX_BODY:
+        if len(raw) + len(part) > limit:
             return Response(status_code=413)
         raw.extend(part)
     cancel = threading.Event()
@@ -88,6 +89,7 @@ def json_input(request, body):
 
 def response(request_id, data, failed=False, *, onboarding=False):
     code = data.get("code", "OK")
+    outcome(code, data.get("operation_id") or data.get("op_id"))
     status = 200
     if failed:
         status = 400
@@ -104,6 +106,8 @@ def response(request_id, data, failed=False, *, onboarding=False):
             "MISDIRECTED_TARGET",
         }:
             status = 403
+        elif code == "UNSUPPORTED_MEDIA":
+            status = 415
         elif code in {"NOT_FOUND", "USER_NOT_FOUND"}:
             status = 404
         elif (
@@ -112,8 +116,6 @@ def response(request_id, data, failed=False, *, onboarding=False):
             or code
             in {
                 "IN_PROGRESS",
-                "BILLING_NOT_READY",
-                "BILLING_MISMATCH",
                 "SCOPE_INCOMPLETE",
                 "RECONCILE_REQUIRED",
                 "MODEL_DRIFT",
@@ -125,6 +127,7 @@ def response(request_id, data, failed=False, *, onboarding=False):
             status = 502
         elif code in {
             "GATE_CLOSED",
+            "INSTANCE_DISABLED",
             "AUDIT_UNAVAILABLE",
             "INTERNAL",
             "UNAVAILABLE",

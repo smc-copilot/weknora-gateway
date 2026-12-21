@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from functools import partial
 
 from wkg.domain.common import Error, check, ident
-from wkg.domain.grants import FIELDS, binding, fields
-from wkg.domain.workspace import INSTANCE, WorkspaceError, parse_email_input
+from wkg.domain.grants import FIELDS, fields
+from wkg.domain.workspace import WorkspaceError, parse_email_input
 
 
 @dataclass(frozen=True)
@@ -18,25 +18,48 @@ class Management:
     models: object
     remote: object
     commands: object
-    billing: object
     onboard: object
+    employee: object
+    operations: object
 
     def run(self, actor, action, data):
         actor.require("actions", action)
         try:
-            return self._run(actor, action, data)
+            from wkg.domain.workspace import selected
+
+            with selected(actor):
+                if action.startswith("instance."):
+                    return self.operations.instances.operate(self, actor, action, data)
+                if action not in (
+                    "ops.metrics",
+                    "ops.events",
+                    "resource.status",
+                    "subject.disable",
+                    "key.revoke",
+                    "connection.freeze",
+                    "grant.revoke",
+                ):
+                    self.operations.instances.ensure()
+                return self._run(actor, action, data)
         except WorkspaceError as e:
             raise Error(e.code) from None
 
     def _run(self, actor, action, data):
-        if action == "billing.confirm":
-            binding(data)
-            actor.require("accounts", data["billing_ref"])
-            actor.require("subjects", data["subject_id"])
-            actor.require("connections", data["connection_id"])
-            return self.billing.confirm(actor.name, data, instance=INSTANCE)
-        if action == "billing.usage":
-            return self.resources.usage(actor, data)
+        o = self.operations
+        if action == "employee.sync":
+            return o.directory.sync(self, actor, data)
+        if action == "grant.draft":
+            return o.governance.stage(self, actor, data)
+        if action == "grant.publish_draft":
+            return o.governance.publish(self, actor, data)
+        if action == "connection.inspect":
+            return o.governance.inspect(self, actor, data)
+        if action == "ops.metrics":
+            return o.observability.metrics(actor, data)
+        if action == "ops.events":
+            return o.observability.events(actor, data)
+        if action.startswith("space_key."):
+            return o.rotation.operate(self, actor, action, data)
         if action == "resource.status":
             fields(data, "kind id")
             return self.resources.status(actor, data)
@@ -50,6 +73,12 @@ class Management:
             return self.commands.apply(
                 {**data, "action": action}, actor.name, guard=partial(self.resources.guard, actor)
             )
+        if action == "employee.onboard":
+            op = ident(data.pop("_idempotency_key", None))
+            fields(data, "email", "model_api_key")
+            email = parse_email_input({"email": data["email"]})
+            actor.require("emails", email)
+            return self.employee(self, o.directory.trusted(actor, email), email, op, data)
         if action == "workspace.onboard":
             op = data.pop("_idempotency_key", None)
             email = parse_email_input(data)
@@ -90,17 +119,16 @@ class Management:
             if write:
                 fields(
                     data,
-                    "email api_key op_id revision billing_ref allocation_ref subject_id",
+                    "email api_key op_id revision subject_id",
                     "embedding_dimension",
                 )
-                for key in ("op_id", "subject_id", "billing_ref", "allocation_ref"):
+                for key in ("op_id", "subject_id"):
                     ident(data[key])
                     check(data[key] != data["api_key"])
                 check(type(data["revision"]) is int and 0 < data["revision"] < 2**63)
                 check(
                     isinstance(data["api_key"], str) and data["api_key"].strip(), "MODEL_KEY_REQUIRED"
                 )
-                actor.require("accounts", data["billing_ref"])
                 actor.require("subjects", data["subject_id"])
             else:
                 fields(data, "email")
@@ -109,10 +137,7 @@ class Management:
             rt = self.runtime("model.configure" if write else "read")
             with self.remote.models(rt, email) as (target, client):
                 if not write:
-                    result = self.models.status(actor.name, target, client)
-                    actor.require("accounts", result["billing_ref"])
-                    actor.require("subjects", result["subject_id"])
-                    return result
+                    return self.models.status(actor.name, target, client, authorize=actor.require)
                 return self.models.configure(
                     actor.name, target, data, self.models.store.template(rt.path), client
                 )

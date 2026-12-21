@@ -15,8 +15,7 @@ from wkg.infrastructure.database import assert_private, schema
 from wkg.infrastructure.sessions import maintain
 from wkg.interfaces import admin, mcp, ops
 from wkg.interfaces import rest as business
-
-log = logging.getLogger("wkg")
+from wkg.interfaces.telemetry import AccessLog, emit
 
 
 async def housekeeping():
@@ -24,7 +23,7 @@ async def housekeeping():
         try:
             await run_in_threadpool(maintain)
         except Exception:
-            log.error("maintenance failed")
+            emit({"code": "MAINTENANCE_FAILED", "protocol": "ops"}, True)
         await asyncio.sleep(30)
 
 
@@ -45,7 +44,7 @@ async def lifespan(app):
     if os.getenv("WKG_DATABASE_URL_FILE"):
         await run_in_threadpool(assert_private, os.environ["WKG_DATABASE_URL_FILE"])
     info = await run_in_threadpool(schema)
-    check(info["version"] == 5, "MIGRATION_REQUIRED")
+    check(info["version"] == 6, "MIGRATION_REQUIRED")
     task = asyncio.create_task(housekeeping())
     try:
         yield
@@ -64,6 +63,7 @@ def create_app(*, business_service=knowledge, admin_service=management):
         openapi_url=None,
         redirect_slashes=False,
     )
+    app.add_middleware(AccessLog)
     app.state.knowledge = business_service
     app.state.management = admin_service
     for group in (mcp, business, admin, ops):

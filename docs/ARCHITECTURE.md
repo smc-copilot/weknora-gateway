@@ -1,6 +1,6 @@
 # WeKnora Gateway 核心架构
 
-> 当前代码为 RC3。模块位置见[源码导读](../README.md)，REST 接口见[OpenAPI](rest-v1.openapi.json)。业务 REST 与 MCP 共用授权、计费归属和审计。
+> 当前代码为 RC3。模块位置见[源码导读](../README.md)，REST 接口见[OpenAPI](rest-v1.openapi.json)。业务 REST 与 MCP 共用授权和审计。
 
 
 标准 MCP 客户端用网关业务 Key 访问获授权的自有库和直接共享库。网关按连接选择 WeKnora 空间凭证，调用原生 REST API。仅在用户明确要求保存时，向可写自有库新增文档。上游负责内容、解析、索引和召回，网关负责授权、隔离、回执和审计。
@@ -18,6 +18,8 @@
 定位用例可选 `test_http`、`test_context_reset`、`test_disable_during_search`。
 
 ## A2 身份、授权与凭证
+
+[员工开通](API_CONTRACTS.md#rm02)与原邮箱绑定共用账户锁、空间目标锁、受控 registry 和 `resource_operations`。员工操作在绑定回读后仍为待办。[业务编排](../src/wkg/application/employees.py)调用既有模型、授权和发钥服务。[持久化与复查](../src/wkg/infrastructure/employee.py)根据[员工策略](../src/wkg/domain/employee.py)核验模型版本、库归属和业务 Key 状态。独立接收确认沿用 `key.acknowledge`。旧令牌的只读属性不变，业务请求继续通过同一授权和资源范围检查。
 
 需求定位为 PRD-WKG-01 的 REQ-IAM-002～007。资源管理口径见 [一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md)。
 
@@ -60,7 +62,7 @@ Python 3.12、PostgreSQL 16、psycopg 3 显式 SQL。依赖与格式见 [pyproje
 
 | 涉及内容 | 修改与验证范围 |
 |---|---|
-| 结构 | [infrastructure/database.py](../src/wkg/infrastructure/database.py) 的 `schema` 校验版本、摘要、结构和主密钥。启动只校验，`wkg migrate` 才迁移。在 005 后连续追加，涉及迁移时验证空库、旧库升级、失败恢复。 |
+| 结构 | [infrastructure/database.py](../src/wkg/infrastructure/database.py) 的 `schema` 校验版本、摘要、结构和主密钥。启动只校验，`wkg migrate` 才迁移。在 006 后连续追加，涉及迁移时验证空库、旧库升级、失败恢复。 |
 | 配置 | registry 与 DSN 文件在 POSIX 上拒绝组或其他用户权限。单测文件权限可选 `test_registry_must_be_private`，无需 PostgreSQL。 |
 | 运行 | [interfaces/cli.py](../src/wkg/interfaces/cli.py) 调 [infrastructure/ops.py](../src/wkg/infrastructure/ops.py) 的 `gate` 管理关闭、检查点与重开。保留审计链校验及在途写入保护。`/healthz` 看进程，`/readyz` 看数据库和运行开关，两者均未探测真实 WeKnora。 |
 | 数据库用例 | [conftest.py](../tests/conftest.py) 使用 WKG_TEST_DATABASE_URL 和独立可销毁库。夹具会重建 public。保护调试库和运行库，详见[复跑说明](../VERIFICATION.md)。 |

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT
 ACCEPTANCE = REPO / "prd/WKG-PH01-Acceptance-v2.0.json"
 CONTRACT = REPO / "prd/PRD-WKG-PH01-Production-Release-v2.0.md"
-RULES_SHA256 = "05169a440a17518968144f22a482de8a152494d0fe4f703043233653b4024176"
+RULES_SHA256 = "e64e777f2529385e28d196229dae4249ac6658caa11ba3ab6ae01709147db797"
 REPOSITORY = "smc-copilot/weknora-gateway"
 
 

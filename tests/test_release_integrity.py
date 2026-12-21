@@ -267,8 +267,8 @@ def test_release_stage_count_and_no_self_proof(monkeypatch, tmp_path, capsys):
 def test_trusted_inputs_are_immutable(tmp_path, monkeypatch, drift):
     data = candidate.rules()
     assert data["approved_manifest_refs"] == {
-        "expected_schema_version": 5,
-        "expected_schema_versions": [5, 5],
+        "expected_schema_version": 6,
+        "expected_schema_versions": [6, 6],
     }
     inputs = tmp_path / "src/wkg/migrations"
     inputs.mkdir(parents=True)
@@ -279,9 +279,9 @@ def test_trusted_inputs_are_immutable(tmp_path, monkeypatch, drift):
     if drift == "gap":
         (inputs / "003.sql").unlink()
     elif drift == "byte":
-        (inputs / "005.sql").write_bytes(b"drift")
-    elif drift == "extra":
         (inputs / "006.sql").write_bytes(b"drift")
+    elif drift == "extra":
+        (inputs / "007.sql").write_bytes(b"drift")
     elif drift == "manifest":
         data["approved_manifest_refs"]["expected_schema_version"] = 2
         path = tmp_path / "manifest"

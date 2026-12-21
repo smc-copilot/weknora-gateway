@@ -11,25 +11,40 @@ from wkg.interfaces import rest as business
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "rest-v1.openapi.json"
 REQUIRED = {
+    "employee.sync": "op_id expected_version target profile",
+    "instance.register": "op_id expected_version",
+    "instance.probe": "",
+    "instance.status": "",
+    "instance.set": "op_id expected_version enabled",
+    "connection.inspect": "connection_id",
+    "grant.draft": "op_id id expected_version subject_id connection_id allow_read allow_write allow_shared_read kb_scope_mode",
+    "grant.publish_draft": "op_id draft_id expected_version",
+    "space_key.preview": "connection_id email",
+    "space_key.rotate": "op_id expected_version connection_id key_id email",
+    "space_key.revoke": "op_id expected_version connection_id key_id email",
+    "ops.metrics": "",
+    "ops.events": "",
     "workspace.resolve": "email",
     "workspace.ensure": "email",
     "workspace.onboard": "email",
+    "employee.onboard": "email",
     "user.create": "op_id username email",
     "space.create": "op_id name",
     "member.add": "op_id tenant_id user_id email role",
     "member.role": "op_id tenant_id user_id role expected_role",
     "member.remove": "op_id tenant_id user_id expected_role",
-    "model.configure": "op_id email api_key revision billing_ref allocation_ref subject_id",
+    "model.configure": "op_id email api_key revision subject_id",
     "model.status": "email",
-    "billing.confirm": "subject_id connection_id connection_version revision billing_ref allocation_ref evidence_ref",
-    "billing.usage": "subject_id connection_id",
     "grant.preview": "subject_id connection_id allow_write allow_shared_read kb_scope_mode",
     "resource.status": "kind id",
 }
 OPTIONAL = {
+    "ops.metrics": "minutes connection_id",
+    "ops.events": "connection_id subject_id app code request_id operation_id after limit since until",
+    "grant.draft": "allowed_kb_ids default_write_kb_id expires_at",
+    "employee.onboard": "model_api_key",
     "model.configure": "embedding_dimension",
-    "billing.usage": "after limit",
-    "grant.preview": "allowed_kb_ids",
+    "grant.preview": "allowed_kb_ids details",
     "subject.sync": "display_name",
     "grant.publish": "allowed_kb_ids default_write_kb_id expires_at allow_write allow_shared_read",
     "key.issue": "limit_ids read_only",
@@ -39,6 +54,12 @@ NUM = {"type": "integer", "minimum": 0}
 ROLES = {"type": "string", "enum": ["viewer", "contributor", "admin", "owner"]}
 ARRAY = {"type": "array", "minItems": 1, "maxItems": 200, "items": ID}
 TYPES = {
+    "enabled": {"type": "boolean"},
+    "details": {"type": "boolean"},
+    "minutes": {**NUM, "minimum": 1, "maximum": 1440},
+    "since": {**TEXT, "format": "date-time"},
+    "until": {**TEXT, "format": "date-time"},
+    "model_api_key": {**TEXT, "writeOnly": True, "maxLength": 4096, "pattern": "^[!-~]+$"},
     "api_key": {**TEXT, "writeOnly": True, "maxLength": 4096, "pattern": "^[!-~]+$"},
     "name": {**TEXT, "maxLength": 128},
     "username": {**TEXT, "maxLength": 128},
@@ -79,6 +100,25 @@ def admin_schema(name):
         required=[k for k in keys if k not in optional],
         additionalProperties=False,
     )
+    if name == "employee.sync":
+        from wkg.domain.employee import REQUIRED as PROFILE_FIELDS
+        from wkg.domain.results import obj
+
+        props = {k: ID for k in PROFILE_FIELDS.split()}
+        properties["target"] = obj(
+            dict(
+                email=TYPES["email"],
+                employee_ref=ID,
+                target_ref=ID,
+                username={**TEXT, "minLength": 2, "maxLength": 50},
+                create_if_missing={"type": "boolean"},
+            )
+        )
+        properties["profile"] = obj(
+            dict(**props, revision={**NUM, "minimum": 1}, expires_at=TYPES["expires_at"]),
+            dict(kb_id=ID, kb_name={**TEXT, "maxLength": 128}),
+        )
+        properties["profile"]["oneOf"] = [{"required": ["kb_name"]}, {"required": ["kb_id"]}]
     if "kb_scope_mode" in keys:
         schema["if"] = {"properties": {"kb_scope_mode": {"const": "selected"}}}
         schema["then"] = {"required": ["allowed_kb_ids"]}
@@ -138,6 +178,8 @@ def document():
                 "200": answer("检查业务结果及完整性", ref(result_name)),
                 "413": {"description": "请求体超过 2 MiB，无响应体"},
             }
+            if name == "employee.onboard":
+                responses["202"] = answer("办理中，请用原幂等号重查", ref("Error"))
             if name == "workspace.onboard":
                 responses["202"] = answer(
                     "办理中或待回读，查询原操作号",
@@ -166,8 +208,8 @@ def document():
                 },
                 "responses": responses,
             }
-            if name in WRITES or name == "workspace.onboard":
-                onboarding = name == "workspace.onboard"
+            if name in WRITES or name in ("workspace.onboard", "employee.onboard"):
+                onboarding = name in ("workspace.onboard", "employee.onboard")
                 operation["parameters"] = [
                     {
                         "name": "Idempotency-Key",
@@ -179,6 +221,133 @@ def document():
                         else {"type": "string", "pattern": "^[a-zA-Z0-9._-]{1,128}$"},
                     }
                 ]
+            for item in responses.values():
+                item["headers"] = {
+                    "X-Request-Id": {"schema": ID, "description": "服务端生成的请求号"}
+                }
+            if name == "upload_document":
+                from wkg.domain.results import response as schema_response
+
+                schemas["StagedAttachment"] = schema_response(
+                    {
+                        "attachment_ref": ID,
+                        "ttl_seconds": {"type": "integer", "minimum": 1, "maximum": 600},
+                    },
+                    ["ATTACHMENT_STAGED"],
+                )
+                responses["200"]["content"]["application/json"]["schema"] = {
+                    "oneOf": [ref(result_name), ref("StagedAttachment")]
+                }
+                responses["415"] = answer("仅支持 PDF、DOCX 二进制或 JSON 引用", ref("Error"))
+                responses["415"]["headers"] = responses["400"]["headers"]
+                responses["200"]["content"]["application/json"]["examples"] = {
+                    "stage": {
+                        "value": {
+                            "request_id": "r1",
+                            "code": "ATTACHMENT_STAGED",
+                            "complete": True,
+                            "attachment_ref": "ref1",
+                            "ttl_seconds": 600,
+                        }
+                    },
+                    "submit": {
+                        "value": {
+                            "request_id": "r2",
+                            "code": "ACCEPTED",
+                            "complete": True,
+                            "operation_id": "file1",
+                            "submission": "ACCEPTED",
+                            "retrieval_verified": False,
+                            "knowledge_base_id": "kb1",
+                            "knowledge_id": "doc1",
+                        }
+                    },
+                }
+                responses["413"]["description"] = (
+                    "原始文件超过 20 MiB 或 JSON 超过 2 MiB，空响应体，带 X-Request-Id"
+                )
+                operation["description"] = (
+                    "二进制调用必须传 Idempotency-Key。submit 直接写入指定或默认自有库。stage 仅换取 600 秒有效的引用，不能指定库。JSON 引用沿用原参数。"
+                )
+                operation["parameters"][0]["description"] = (
+                    "原始文件必填，格式同操作 ID。JSON 引用可选，跨协议重试保持原意图。"
+                )
+                operation["parameters"] += [
+                    {"name": n, "in": "header", "required": False, "schema": t, "description": desc}
+                    for n, t, desc in [
+                        (
+                            "X-WKG-Upload-Mode",
+                            {"enum": ["submit", "stage"], "default": "submit"},
+                            "二进制专用",
+                        ),
+                        ("X-Knowledge-Base-Id", ID, "仅限二进制 submit"),
+                        (
+                            "X-File-Name",
+                            {
+                                "type": "string",
+                                "maxLength": 115,
+                                "pattern": r"^[a-zA-Z0-9_ -][a-zA-Z0-9_ .-]{0,109}\.([Pp][Dd][Ff]|[Dd][Oo][Cc][Xx])$",
+                            },
+                            "二进制专用，不接受路径",
+                        ),
+                    ]
+                ]
+                for mime in business.MEDIA:
+                    operation["requestBody"]["content"][mime] = {
+                        "schema": {"type": "string", "format": "binary", "contentMediaType": mime}
+                    }
+                operation["requestBody"]["content"]["application/json"]["example"] = {
+                    "attachment_ref": "uploaded-ref"
+                }
+            examples = {
+                "employee.onboard": {
+                    "email": "employee@example.org",
+                    "model_api_key": "<space-provider-key>",
+                },
+                "employee.sync": {
+                    "op_id": "directory-01",
+                    "expected_version": 0,
+                    "target": {
+                        "email": "employee@example.org",
+                        "employee_ref": "e1",
+                        "target_ref": "site-a",
+                        "username": "employee01",
+                        "create_if_missing": True,
+                    },
+                    "profile": {
+                        "employee_ref": "e1",
+                        "source": "hr",
+                        "subject_id": "person-01",
+                        "grant_id": "grant-01",
+                        "key_id": "key-01",
+                        "app_instance": "app-01",
+                        "recipient_ref": "receiver-01",
+                        "revision": 1,
+                        "expires_at": "2027-03-31T00:00:00Z",
+                        "kb_name": "个人文档",
+                    },
+                },
+                "model.configure": {
+                    "op_id": "model-01",
+                    "email": "employee@example.org",
+                    "subject_id": "person-01",
+                    "revision": 1,
+                    "api_key": "<space-provider-key>",
+                    "embedding_dimension": 2560,
+                },
+                "list_knowledge_bases": {},
+                "search_knowledge": {"query": "验收标记"},
+                "read_document": {"knowledge_id": "doc-1"},
+                "get_document_status": {"knowledge_id": "doc-1"},
+                "write_knowledge": {"title": "测试", "content": "验收标记"},
+                "list_documents": {"scope": "own"},
+                "import_url": {"url": "https://example.invalid/test"},
+                "space_key.preview": {"email": "employee@example.org", "connection_id": "conn-01"},
+                "ops.metrics": {"minutes": 5},
+                "ops.events": {"limit": 50},
+            }
+            if name in examples:
+                operation["requestBody"]["content"]["application/json"]["example"] = examples[name]
             paths[mod.router.prefix + path] = {"post": operation}
     security = {
         k: {"type": "http", "scheme": "bearer", "bearerFormat": s}

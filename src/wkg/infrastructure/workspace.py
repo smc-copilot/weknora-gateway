@@ -6,7 +6,7 @@ from pathlib import Path
 import psycopg
 
 from wkg.domain.common import Error, check, uid
-from wkg.domain.workspace import INSTANCE, PURPOSE, WorkspaceError, _issue_scope
+from wkg.domain.workspace import PURPOSE, WorkspaceError, _issue_scope, instance_id
 from wkg.infrastructure.config import parse_env_file  # noqa:F401
 from wkg.infrastructure.database import db, mac, one
 from wkg.infrastructure.mapping import load_mapping  # noqa:F401
@@ -129,7 +129,7 @@ def verified_connection(ref, item, op):
         c.execute("SET TRANSACTION READ ONLY")
         rows = c.execute(
             "SELECT * FROM connections WHERE instance_id=%s AND space_ref=%s",
-            (INSTANCE, item["space_ref"]),
+            (instance_id(), item["space_ref"]),
         ).fetchall()
         return (
             len(rows) == 1
@@ -150,7 +150,7 @@ def target_exists(tenant_id):
             one(
                 c,
                 "SELECT 1 FROM workspace_ops WHERE instance_id=%s AND space_ref=%s",
-                INSTANCE,
+                instance_id(),
                 tenant_id,
             )
         )
@@ -164,7 +164,7 @@ def has_connection(tenant_id):
             one(
                 c,
                 "SELECT 1 FROM connections WHERE instance_id=%s AND space_ref=%s",
-                INSTANCE,
+                instance_id(),
                 tenant_id,
             )
         )
@@ -189,7 +189,7 @@ def _load_op(registry_file, tenant_id, user_id, simulate=False):
                 c,
                 """SELECT * FROM workspace_ops
                    WHERE instance_id=%s AND user_id=%s AND space_ref=%s AND purpose=%s""",
-                INSTANCE,
+                instance_id(),
                 user_id,
                 tenant_id,
                 PURPOSE,
@@ -205,7 +205,7 @@ def _load_op(registry_file, tenant_id, user_id, simulate=False):
 def _save_op(registry_file, tenant_id, user_id, record, simulate=False):
     record = dict(record)
     record.update(
-        instance_id=INSTANCE,
+        instance_id=instance_id(),
         user_id=user_id,
         space_ref=tenant_id,
         purpose=PURPOSE,
@@ -214,13 +214,13 @@ def _save_op(registry_file, tenant_id, user_id, record, simulate=False):
         with db() as c:
             from wkg.infrastructure.database import lock
 
-            lock(c, f"workspace:{INSTANCE}:{user_id}:{tenant_id}:{PURPOSE}")
+            lock(c, f"workspace:{instance_id()}:{user_id}:{tenant_id}:{PURPOSE}")
             current = one(
                 c,
                 """SELECT * FROM workspace_ops
                    WHERE instance_id=%s AND user_id=%s AND space_ref=%s AND purpose=%s
                    FOR UPDATE""",
-                INSTANCE,
+                instance_id(),
                 user_id,
                 tenant_id,
                 PURPOSE,
@@ -232,7 +232,7 @@ def _save_op(registry_file, tenant_id, user_id, record, simulate=False):
                        ) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,1)""",
                     (
                         record["operation_id"],
-                        INSTANCE,
+                        instance_id(),
                         user_id,
                         tenant_id,
                         PURPOSE,
@@ -283,7 +283,7 @@ def _clear_op(registry_file, tenant_id, user_id, simulate=False):
             c.execute(
                 """DELETE FROM workspace_ops
                    WHERE instance_id=%s AND user_id=%s AND space_ref=%s AND purpose=%s""",
-                INSTANCE,
+                instance_id(),
                 user_id,
                 tenant_id,
                 PURPOSE,
@@ -326,7 +326,7 @@ def _bind_connection(
             dict(
                 proof_ref=proof_ref,
                 binding=binding,
-                instance_id=INSTANCE,
+                instance_id=instance_id(),
                 space_ref=tenant_id,
                 subject_id=original.get("subject_id"),
             ),
@@ -339,7 +339,7 @@ def _bind_connection(
             rows = c.execute(
                 """SELECT * FROM connections WHERE proof_ref=%s OR
                         (instance_id=%s AND space_ref=%s)""",
-                (proof_ref, INSTANCE, tenant_id),
+                (proof_ref, instance_id(), tenant_id),
             ).fetchall()
             child = one(c, "SELECT * FROM workspace_ops WHERE operation_id=%s", operation_id)
         check(len(rows) <= 1 and child and paired(original, child), "BINDING_CONFLICT")
@@ -356,7 +356,9 @@ def _bind_connection(
             version = old["version"]
         else:
             check(not child["connection_id"] and child["stage"] == "KEY_STORED", "BINDING_CONFLICT")
-            connection_id = os.environ.get("WKG_CONNECTION_ID") or uid()
+            connection_id = (
+                os.environ.get("WKG_CONNECTION_ID") if instance_id() == "primary" else None
+            ) or uid()
             version = 1
             recheck(connection_id)
             runtime.update(
@@ -382,7 +384,7 @@ def _bind_connection(
                 row
                 and row["enabled"]
                 and row["version"] == version
-                and row["instance_id"] == INSTANCE
+                and row["instance_id"] == instance_id()
                 and row["space_ref"] == tenant_id
                 and row["proof_ref"] == proof_ref
                 and row["binding"] == binding
@@ -439,7 +441,7 @@ def target_lock(registry_file, tenant_id, user_id):
         from wkg.infrastructure.database import lock
 
         with db() as c:
-            lock(c, f"key-issuance:{INSTANCE}:{tenant_id}")
+            lock(c, f"key-issuance:{instance_id()}:{tenant_id}")
             yield
     else:
         with _FileLock(str(registry_file) + f".{tenant_id}.lock"):

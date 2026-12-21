@@ -10,8 +10,21 @@ from wkg.domain.common import check, uid
 from wkg.infrastructure.audit import audit
 from wkg.infrastructure.database import db, live, lock, mac, one
 
-from .billing import check_assignment, latest, scope
 from .config import _check_file, _reject_duplicate_and_ambiguous
+
+
+def scope(instance, space):
+    return f"model-space:{instance}:{space}"
+
+
+def latest(c, instance, space):
+    return one(
+        c,
+        """SELECT * FROM model_rollouts WHERE instance_id=%s AND space_ref=%s
+                   ORDER BY revision DESC LIMIT 1""",
+        instance,
+        space,
+    )
 
 
 def template(path):
@@ -56,20 +69,16 @@ def begin(actor, target, body, desired):
     tag = mac("provider", body["api_key"])
     fp = mac("model-operation", [actor, target, body, desired])
     subject = body["subject_id"]
-    account, allocation = body["billing_ref"], body["allocation_ref"]
     with db() as c:
         live(c)
         lock(c, "model-enrolment")
-        check_assignment(c, i, t, body)
         check(
             not one(
                 c,
                 """SELECT 1 FROM model_rollouts WHERE
-                (credential_tag=%s OR allocation_ref=%s OR billing_ref=%s OR (instance_id=%s AND user_id=%s))
+                (credential_tag=%s OR (instance_id=%s AND user_id=%s))
                 AND (instance_id,space_ref)<>(%s,%s)""",
                 tag,
-                allocation,
-                account,
                 i,
                 user,
                 i,
@@ -80,13 +89,13 @@ def begin(actor, target, body, desired):
         check(
             not one(
                 c,
-                """SELECT 1 FROM model_rollouts WHERE allocation_ref=%s AND
-                     (credential_tag<>%s OR billing_ref<>%s)""",
-                allocation,
-                tag,
-                account,
+                """SELECT 1 FROM grants g JOIN connections c ON c.id=g.connection_id
+                    WHERE c.instance_id=%s AND c.space_ref=%s AND g.enabled AND g.subject_id<>%s""",
+                i,
+                t,
+                subject,
             ),
-            "CONFLICT",
+            "BINDING_CONFLICT",
         )
         row = latest(c, i, t)
         if row:
@@ -112,15 +121,13 @@ def begin(actor, target, body, desired):
         result = one(
             c,
             """INSERT INTO model_rollouts(instance_id,space_ref,revision,user_id,subject_id,
-                    billing_ref,allocation_ref,operation_id,fingerprint,credential_tag,state,progress)
-                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'CONFIGURING',%s) RETURNING *""",
+                    operation_id,fingerprint,credential_tag,state,progress)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'CONFIGURING',%s) RETURNING *""",
             i,
             t,
             revision,
             user,
             subject,
-            account,
-            allocation,
             op,
             fp,
             tag,
@@ -134,7 +141,8 @@ def begin(actor, target, body, desired):
             operation_id=op,
             space_ref=t,
             subject_id=subject,
-            billing_revision=revision,
+            instance_id=i,
+            model_revision=revision,
         )
         return result
 
@@ -162,7 +170,8 @@ def save(actor, row, state):
             state,
             actor=actor,
             operation_id=row["operation_id"],
-            billing_revision=row["revision"],
+            instance_id=row["instance_id"],
+            model_revision=row["revision"],
             space_ref=row["space_ref"],
             subject_id=row["subject_id"],
         )

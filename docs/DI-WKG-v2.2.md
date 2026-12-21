@@ -8,7 +8,7 @@ stage_baseline_ref: "SB-WKG@2.2"
 review_refs: ["BP-WKG@2.2", "SB-WKG@2.3", "WKG-PH01-Cursor-Correction-v1.2", "PRD-WKG-PH01-REL@2.0", "PRD-WKG-RM-01@1.0"]
 version: "2.2"
 status: "OPEN"
-updated_at: "2026-12-20"
+updated_at: "2026-12-21"
 supersedes: "DI-WKG@2.1-r02"
 owner: "网关交付负责人"
 ---
@@ -74,6 +74,8 @@ PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已�
 | 资源管理修订入库 | 文档已登记 | 2026-12-19。BP-WKG@2.2、SB-WKG@2.3、一期修订 v1.2、17 条路由子集。未改冻结基线 |
 | 蓝图与阶段基线计划准入 | 已批准，`approval_ref: loudon` | 2026-12-19。BP-WKG@2.2、SB-WKG@2.3 登记为 `APPROVED_FOR_PLAN`。计划准入不授权实调或发布 |
 | 一期修订 v1.2 计划准入 | 已批准，`approval_ref: loudon` | 2026-12-19。WKG-PH01-Cursor-Correction-v1.2 登记为 `APPROVED_FOR_PLAN`。计划准入不授权实调、签发或知识写入 |
+| RM-03 Fix1 资源管理与文件接入 | 增量实现，独立发布判定另列 | 2026-12-21。[接入与运维](RM03-Integration.md)、[回归用例](../tests/test_rm03.py)和[模型边界测试](../tests/test_model_boundary.py)涵盖员工开通、实例隔离、授权草稿、空间换钥、文件与告警。目标数据库 006。现场手工验证和本轮离线回归分别记录 |
+| RM-02 员工读写开通 | 增量实现，离线验证 | 2026-12-21。[员工接口](API_CONTRACTS.md#rm02)及[合成员工回归](../tests/test_employee.py)覆盖个人库办理、旧只读连接定向升级和同一业务 Key 上传、检索、读回。未连接真实实例，未做正式验收或发布 |
 | PH-01 邮箱开通离线 | 合成用例通过 | 2026-12-19。`workspace-resolve` / `workspace-ensure-key`、分页、冲突、只读停点、复用与未知提交。18 项相关 pytest 通过。未连接真实 WeKnora。数据库 `connection.bind` 未测 |
 | PH-01 网关 MCP | 接口、MCP、附件上传通过 | 2026-12-19。运行库 `wkg_runtime`。`/healthz` `/readyz` 通过。MCP initialize / tools/list 通过，可见 7 工具。`upload_document` 受理文档 `ec8d9129-0b3a-40c1-8e28-972b33ca8d01`，解析 completed，检索命中同一 ID。指定下游产品联调已取消 |
 | PH-01 v2.0 计划准入 | 已批准，`approval_ref: loudon` | 2026-12-19。PRD 与验收清单登记为 `APPROVED_FOR_PLAN`。计划准入不授权实调、验收或发布 |

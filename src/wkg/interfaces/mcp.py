@@ -9,9 +9,10 @@ from mcp.types import CallToolResult, TextContent
 from starlette.responses import JSONResponse, Response
 
 from wkg import __version__
-from wkg.domain.common import Error, check, clean_json, compact, uid
+from wkg.domain.common import Error, check, clean_json, compact
 from wkg.interfaces.http import bearer, singleton, stream
 
+from .telemetry import outcome, request_id
 from .tools import validate, visible
 
 router = APIRouter()
@@ -151,9 +152,10 @@ def run(p, req, body):
 
 def process(req, body, cancel):
     started = time.monotonic()
-    p = {"request_id": uid()}
+    p = {"request_id": request_id(), "protocol": "mcp"}
     try:
         p = req.app.state.knowledge.sessions.authenticate(bearer(req))
+        p["request_id"] = request_id()
         p["protocol"] = "mcp"
         p["cancel"] = cancel
         r = run(p, req, body)
@@ -178,8 +180,10 @@ def process(req, body, cancel):
         log.error("request %s failed (%s)", p["request_id"], type(exc).__name__)
         r = JSONResponse({"code": code}, status_code=503)
     try:
+        outcome(code, p.get("operation"))
         req.app.state.knowledge.sessions.finish(p, code, started)
     except Exception:
+        outcome("AUDIT_UNAVAILABLE")
         return JSONResponse(
             {"code": "AUDIT_UNAVAILABLE", "request_id": p["request_id"]}, status_code=503
         )
