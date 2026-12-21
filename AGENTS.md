@@ -1,9 +1,6 @@
 # WeKnora Gateway 开发入口
 
-> 0.3.0rc3 代码的模块映射、空间模型配置与升级路径见[交付入口](README.md)。新增 REST 请求参数见[业务和管理接口](docs/rest-v1.openapi.json)。
-
-
-在仓库根运行测试、构建和脚本。开发调试使用 src/wkg/main.py，服务导出 wkg.server:app。只在 src/wkg/ 下按层改动应用代码。先看任务和已有改动，保留用户工作。问题已定位时直接读相关函数和用例。需要背景时从下表选一行，按二级标题截取，信息够用即停。无需通读蓝图、阶段基线、PRD 或历史计划。
+从[文档首页](docs/README.md)选择任务。当前产品范围见[统一基线](docs/PRODUCT.md)，实现位置见[架构](docs/ARCHITECTURE.md)。先核对目标分支、已有改动、关联需求与用例，保护使用者工作。测试、构建和脚本从仓库根目录执行。业务代码在 `src/wkg/`。`main.py` 用于本地调试，服务入口为 `wkg.server:app`。
 
 | 任务 | [架构](docs/ARCHITECTURE.md) | 首查模块 |
 |---|---|---|
@@ -12,9 +9,9 @@
 | 共享、检索、列表、正文 | A3 | application/read、weknora/knowledge |
 | 新增、附件、网页、回执、状态 | A4 | application/write、infrastructure/files、application/read |
 | 数据库、配置、审计、恢复 | A5 | infrastructure/database、infrastructure/audit、interfaces/cli |
-| 新需求、进度、交付 | A6 | 只查对应条目 |
+| 员工开通与状态 | A6 | interfaces/admin、application/employees、infrastructure/employee |
 
-改字段、错误码或上游请求，按工具名查 [接口](docs/API_CONTRACTS.md)。需求有疑义时，按 A6 找到对应 PRD，从目标 REQ 读到下一个二级标题。资源管理冲突条款先看 `prd/WKG-PH01-Cursor-Correction-v1.2.md`。一期上线与验收冲突条款先看 `prd/PRD-WKG-PH01-Production-Release-v2.0.md` 附录 A。
+业务接入查[下游指南](docs/API_CONTRACTS.md)，管理接入查[资源管理](docs/RESOURCE_MANAGEMENT.md)，服务运行查[运维](docs/OPERATIONS.md)。当前默认交付 wheel 和 systemd 服务。保留 Docker 方案及已有检查，原生部署不要求容器验收。
 
 ## 改动边界
 
@@ -23,6 +20,6 @@
 
 ## 验证与交付
 
-文档只核对引用与事实。代码按改动选择能证明结果的最小用例，修复后只复测失败项和受影响路径。相关代码、输入和环境未变且证据适用时直接复用。数据库条件见 A5。日常不默认全量回归、构建、部署或跑正式验收。
+按改动验证成功、失败、权限和副作用。涉及资源开通时同时检查重入、并发、冲突与已确认状态。业务侧不引入计费准入。数据库夹具只允许使用可销毁测试库。未经现场授权不连接真实 WeKnora，不读取私有配置，不迁移运行库。
 
-说明行为变化、验证结果和未验证项。进度变化只更新 [交付索引](docs/DI-WKG-v2.2.md) 对应项。实现、联调、验收、发布分别记录。职责或契约变更时同步对应小节。模块发展到需要独立维护时再拆文档，原处只留摘要和链接。
+文档改动核对链接、示例和事实。改契约时同步机器契约与适用指南。交付时说明实际执行结果和未测范围。按[验证与发布](docs/RELEASE.md)区分离线检查、现场联调、独立验收和放行。历史归档只用于追溯，不恢复旧规则或复制历史通过状态。不要在 docs 根目录为每次补丁新建一套文件。

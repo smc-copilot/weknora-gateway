@@ -1,128 +1,133 @@
-# WeKnora Gateway 接口速查
+# 业务应用接入指南
 
-> 当前代码为 RC3。模块位置见[源码导读](../README.md)，REST 接口见[OpenAPI](rest-v1.openapi.json)。业务 REST 与 MCP 共用授权和审计。
+只需网关根地址和已激活的业务 Key。由[管理系统](RESOURCE_MANAGEMENT.md)完成开通、交付和确认。员工不用填写空间、用户 ID、上游凭证或模型配置。所有请求走受保护的连接，用单个 `Authorization: Bearer <业务 Key>` 请求头。禁止放在 URL 或日志中。
 
+## 1. 先列库，再选择读写目标
 
-涉及协议时核对网关契约和标准客户端用例。
+使用 `POST /api/v1/knowledge/bases`，`Content-Type: application/json`，正文 `{"scope":"own"}`。核对 HTTP、`code`、`complete` 和 `bases[]`。需要上传时确认目标 `id` 属于当前员工且 `writable=true`。可使用已配置的默认写库。直接共享只读。不要自行回退到列表第一项。
 
-## C1 会话
+以下都是 POST，路径相对 `/api/v1/knowledge`。JSON 上限 2 MiB。表内示例 ID 用真实回包替换。完整请求和响应见 [OpenAPI](rest-v1.openapi.json) 和 [MCP 工具定义](tools.json)。
 
-实现见 [interfaces/mcp.py](../src/wkg/interfaces/mcp.py)。每次请求携带 `Authorization: Bearer <网关业务Key>`。不传查询串、空间 ID、外部用户头、平台 Key 或上游 Key。
-
-1. `POST /mcp`，`Content-Type: application/json`，`Accept: application/json, text/event-stream`。请求体为单个 JSON-RPC 2.0 对象，最多 2 MiB。
-2. 首次 `initialize` 不带会话 ID，传 `protocolVersion`、`clientInfo`、`capabilities`。支持 `2025-11-25`、`2025-06-18`。后续携带响应头中的 `Mcp-Session-Id` 和协商得到的 `MCP-Protocol-Version`。
-3. 发送无 id 的 `notifications/initialized`，应答 202。再用 `tools/list` 或 `tools/call`。会话空闲 15 分钟失效。合法会话 `DELETE /mcp` 返回 204，已认证 GET 返回 405。
-
-## C2 八个工具
-
-[interfaces/tools.py](../src/wkg/interfaces/tools.py) 定义输入，未知参数拒绝。字段约束查 [tools.json](tools.json)。`wkg tools` 输出全部定义，`tools/list` 按身份过滤。只读可见 5 项，可写增加文本与附件两项，另满足网页策略才显示第 8 项。
-
-| 工具 | 必填 | 可选 | 业务结果 |
+| REST 路径 | MCP 工具 | JSON 输入示例 | 重点字段 |
 |---|---|---|---|
-| `list_knowledge_bases` | 无 | scope | bases[] 含 id、source、writable，检查 complete |
-| `search_knowledge` | query | scope、knowledge_base_ids、match_count | hits[] 含 knowledge_id、knowledge_base_id、source、text |
-| `list_documents` | 无 | scope、knowledge_base_id、分页 | pages[] 按库返回 documents、has_more、code |
-| `read_document` | knowledge_id | 分页 | chunks[] 含 chunk_id、chunk_index、offset、text |
-| `get_document_status` | knowledge_id | 无 | parse_status、native_status、retrieval_verified |
-| `write_knowledge` | title、content | knowledge_base_id | 新增 Markdown，返回回执 |
-| `upload_document` | attachment_ref | knowledge_base_id | 使用受控附件，返回回执 |
-| `import_url` | url | knowledge_base_id | 交给 WeKnora 抓取，返回回执 |
+| `/bases` | `list_knowledge_bases` | `{"scope":"own"}` | `bases[].id`、`source`、`writable` |
+| `/search` | `search_knowledge` | `{"query":"报销办法","knowledge_base_ids":["kb-1"]}` | `hits[]` 的库、文档 ID、来源和正文片段 |
+| `/documents/list` | `list_documents` | `{"knowledge_base_id":"kb-1","page_size":20}` | 按库查看 `pages[].documents`、`code`、`has_more` |
+| `/documents/status` | `get_document_status` | `{"knowledge_id":"doc-1"}` | `parse_status`、`retrieval_verified` |
+| `/documents/read` | `read_document` | `{"knowledge_id":"doc-1","page_size":20}` | `chunks[]` 的 `chunk_id`、`chunk_index`、`offset`、`text` |
+| `/documents/text` | `write_knowledge` | `{"title":"报销办法","content":"附发票","knowledge_base_id":"kb-1"}` | Markdown 新增回执 |
+| `/documents/upload` | `upload_document` | `{"attachment_ref":"ref-1","knowledge_base_id":"kb-1"}` | 附件提交回执。REST 还支持直接发送文件 |
+| `/documents/import-url` | `import_url` | `{"url":"https://kb.example.org/docs"}` | 已批准抓取范围内的网页回执 |
 
-### 读取条件
+- `scope` 可取 `own`、`shared`、`all`，省略为 `all`。`shared` 仅含获准的直接共享。共享归属或路径不明继续拒绝，见 [DEF-002 边界](PRODUCT.md)。`SCOPE_INCOMPLETE` 不能报告为已查全。需要时另行发起明确限定自有库的请求。
+- 检索 `query` 最长 4096 字符，`match_count` 为 1～50，默认 5。`knowledge_base_ids` 指定 1～200 项，省略则使用有效范围。禁止以空数组或 null 表示全部。区分 `NO_AVAILABLE_KB` 和 `NO_MATCH`。
+- 列表和正文分页从 `page=1` 开始，`page_size` 为 1～100，默认 20。续页保持筛选条件和页大小，去掉 `page`，传 `cursor` 等于上次的 `next_cursor`。游标失效须重新读取。正文每次最多 256 KiB UTF-8 文本，检查 `truncated` 和 `next_cursor`。
+- 文本标题最多 256 字符，正文最多 200000 字符。网页地址最多 2048 字符，须有 `url_hosts` 和 `fetch_policy_verified=true`，仅限受控 HTTPS，无用户信息、查询串或片段。实际抓取端同样需要出站限制。
 
-- `scope` 为 all、own 或 shared，省略即 all。共享仅限直接共享。检索指定库用复数数组，1～200 项，省略表示有效范围。列表和写入用单个库 ID。省略与传 null、空数组语义不同，后两者输入非法。
-- `query` 最长 4096 字符。`match_count` 为 1～50，默认 5。无可用库为 `NO_AVAILABLE_KB`，有库但未命中为 `NO_MATCH`。
-- 分页参数为 `page`、`page_size`、`cursor`。页码从 1 开始，页大小 1～100，默认 20。续页保持原筛选条件及显式参数，用 `next_cursor` 替换 page，游标失效时从头读取。
-- 列表看各库的 `pages[].code` 和顶层 `next_cursor`。正文按 UTF-8 最多返回 256 KiB 文本，末次 `truncated=false` 且无可用游标。正文没有顶层 has_more。未解析完成返回 `DOCUMENT_NOT_READY`。
+## 2. PDF 和 DOCX 上传到读回
 
-### 写入条件
+向 `/api/v1/knowledge/documents/upload` 发送**原始字节**，只发一份文件。禁止表单包装、Base64 JSON、路径和压缩传输。最大 20 MiB。下游反向代理也需要允许该大小。
 
-- 文本标题最长 256 字符，正文最长 200000 字符。附件由业务 REST 或受控命令 `wkg stage` 暂存 PDF 或 DOCX，最大 20 MiB，有效 10 分钟。MCP 不接收路径或原始文件。
-- 网页需配置 `url_hosts` 并确认 `fetch_policy_verified=true`，仅允许受控 HTTPS 地址，禁止用户信息、查询串和片段。网关检查解析地址，实际抓取端另须执行出站限制。
-- 需要稳定重试标识时，通过 HTTP 头 `Idempotency-Key` 传入 1～128 个 ASCII 字母、数字、点、下划线或连字符。同域同标识改内容报 `IDEMPOTENCY_CONFLICT`。未传时按意图查重 24 小时，SENDING 和 UNKNOWN 不受此窗口限制。
-- 受理回执含 `operation_id`、`submission`、`knowledge_base_id`、`knowledge_id`、`retrieval_verified`。结果不明时保留操作标识，走 [回执核对](ARCHITECTURE.md#a4-新增与回执)，禁止换标识重发。
+| 请求项 | 规则 |
+|---|---|
+| Authorization | `Bearer <网关业务 Key>`。业务 Key 已激活，授权及 Key 允许写，目标为授权的自有可写库 |
+| Content-Type | PDF 用 `application/pdf`，DOCX 用 `application/vnd.openxmlformats-officedocument.wordprocessingml.document` |
+| Idempotency-Key | 二进制必填。建议使用一个随机 UUID。重试保留原号、内容、文件名与目标。不同业务意图使用不同号 |
+| X-File-Name | 可选。ASCII 字母、数字、下划线、空格、点和短横线，不能以点开头。主名最长 110 字符，后缀与媒体匹配。省略时为 document.pdf 或 document.docx |
+| X-WKG-Upload-Mode | 默认 `submit`。`stage` 只获取私有引用 |
+| X-Knowledge-Base-Id | 仅限二进制 submit。指定有权写入的自有库，或省略使用默认库。直接共享只读，DEF-002 保持拒绝 |
 
-## C3 结果判读
+下例展示直传和读回。调用方提供已有的受保护客户端、业务 Key、已保存的操作号、文件字节及文件中真实存在的唯一检索短语。连接地址指向网关根地址。只有现场授权后才可对真实服务使用。不要记录请求体、响应正文或密钥。
 
-| 顺序 | 检查项 | 示例 |
-|---|---|---|
-| 1 | HTTP | 401 凭证、404 会话失效、406 Accept、415 媒体类型、503 服务或审计异常 |
-| 2 | JSON-RPC error | -32601 未知方法，-32602 工具名或参数不合法 |
-| 3 | result.isError | 工具执行失败时读 structuredContent.code 和 request_id |
-| 4 | structuredContent.complete 与 code | 列库可在 isError=false 时返回 complete=false、SCOPE_INCOMPLETE。分页未读完与来源不完整分别判断 |
+```python
+def upload_and_read(client, key, op, content, marker, ext="pdf"):
+    import time
 
-`result.content` 同时提供文本形式。客户端不得把 HTTP 200、空列表或 ACCEPTED 单独当作已查全、写后已可检索的证据。写调用遇到断连或审计异常也要先核对回执。
+    media = {
+        "pdf": "application/pdf",
+        "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    }[ext]
+    root = "/api/v1/knowledge"
+    auth = {"Authorization": "Bearer " + key}
 
-## C4 下游文件上传
+    def check_response(response):
+        rid = response.headers.get("X-Request-Id")
+        if response.status_code == 413 or not response.content:
+            raise RuntimeError(response.status_code, rid, op)
+        data = response.json()
+        if response.status_code != 200 or not data.get("complete"):
+            raise RuntimeError(response.status_code, data.get("code"), rid, op)
+        return data
 
-见 [RM-03 文件请求、回执与读回](RM03-Integration.md)。`POST /api/v1/knowledge/documents/upload` 允许业务 Key 持有者直接提交原始 PDF、DOCX 或用 `X-WKG-Upload-Mode: stage` 获取受控引用。二进制模式必传 `Idempotency-Key`。JSON 和 MCP 的附件调用仍用 `attachment_ref`。直接共享只读。所有 REST 响应均带 `X-Request-Id`，超限返回空体 413。
+    def read(path, args):
+        return check_response(client.post(root + path, headers=auth, json=args))
 
-## C5 管理开通与核查
-
-[开通权限、办理与续办、下游八项结果合同、附件和回执交接](RM01-Integration.md)列出接口双方的处理责任。管理开通须同时授予 `workspace.onboard`、`workspace.ensure`、目标邮箱和连接范围，获准创建缺失用户另需 `user.create` 和可信目标。
-
-管理 REST 仍使用独立管理 Key。`POST /api/v1/admin/workspaces/resolve` 与 `ensure` 正文只收 `email`，不会开户。`POST /api/v1/admin/workspaces/onboard` 正文只收 `email`，必须带单一 `Idempotency-Key`。开户用户名只来自管理策略 `onboarding_targets`。空间 Key 名称来自实例环境文件 `WEKNORA_API_KEY_NAME`：同名时要求唯一、秘密可用、范围和归属匹配。无同名且没有未决或历史冲突才允许创建。`complete` 仅在 `CONNECTION_BOUND` 时为 true。`POST /api/v1/admin/resources/status` 的 `kind=operation` 可按原操作号回读父操作，查询不触发续办。`wkg workspace-audit` 从标准输入读取非秘密 `business_key_id`，只做本地只读核查。
-
-<a id="rm02"></a>
-
-### RM-02 员工自有库读写
-
-管理面使用 `POST /api/v1/admin/employees/onboard`，携带管理 Bearer、`Content-Type: application/json` 和唯一 `Idempotency-Key`。一个操作号只对应一个员工、一份策略与一份供应商凭证。下游业务系统只持网关业务 Key。旧 `workspaces/onboard` 仍只承诺空间连接。
-
-**管理系统的准备工作**
-
-管理方可按 [RM-03](RM03-Integration.md) 用接口同步资料。原有文件方式沿用 [可信邮箱与用户名映射](RM01-Integration.md)。同一个管理方的 `onboarding_targets` 和 `employee_profiles` 按 `employee_ref` 唯一对应。员工标识来自可信人事来源，邮箱仅作精确查询。管理策略提供主体、应用和接收人，禁止从业务请求推断。下例只描述字段，示例值不能作为现场授权。
-
-```json
-{
-  "onboarding_targets": [
-    {"email":"new@example.org","username":"employee01","employee_ref":"staff-01","target_ref":"site-a","create_if_missing":true}
-  ],
-  "employee_profiles": [
-    {
-      "employee_ref":"staff-01", "source":"hr", "subject_id":"person-01",
-      "app_instance":"app-01", "recipient_ref":"receiver-01",
-      "grant_id":"personal-write-01", "key_id":"business-write-01",
-      "expires_at":"2027-03-31T00:00:00Z", "kb_name":"个人文档",
-      "revision":1
-    }
-  ]
-}
+    receipt = check_response(client.post(
+        root + "/documents/upload", content=content,
+        headers={**auth, "Content-Type": media, "Idempotency-Key": op},
+    ))
+    if receipt["code"] != "ACCEPTED":
+        raise RuntimeError(receipt["code"], op)
+    kid = receipt["knowledge_id"]
+    for attempt in range(30):
+        state = read("/documents/status", {"knowledge_id": kid})
+        if state["parse_status"] in ("FAILED", "DELETING", "UNRECOGNIZED"):
+            raise RuntimeError(state["parse_status"], op, kid)
+        if state["parse_status"] == "PARSED":
+            result = read("/search", {
+                "query": marker, "knowledge_base_ids": [receipt["knowledge_base_id"]]
+            })
+            if any(h["knowledge_id"] == kid for h in result["hits"]):
+                doc = read("/documents/read", {"knowledge_id": kid})
+                if (doc["knowledge_id"] == kid
+                    and doc["knowledge_base_id"] == receipt["knowledge_base_id"]
+                    and any(marker in c["text"] for c in doc["chunks"])):
+                    return kid
+        time.sleep(2)
+    raise TimeoutError(op, kid)
 ```
 
-- 原有 H1 实例、版本、有效期及候选校验仍适用。标准员工读写许可应包含 `read`、`employee.onboard`、`provision`、`bind`、`model.configure` 和明确的 `allow_ingest=true`。缺人需 `user.create`，按名称新建个人库需 `kb.create` 及 `issue_scope={"mode":"all"}`。写入禁止、范围不明或不允许新建时不能以只读降级交付。
-- 管理方动作包括 `employee.onboard`、`workspace.onboard`、`workspace.ensure`、`model.configure`、`subject.sync`、`subject.enable`、`grant.publish`、`key.issue`。按需加 `user.create`、`kb.create`、`resource.status`。授予匹配的 `emails`、`subjects`、`connections`、`apps`。沿用 RM-01 连接授权规则。多员工办理时避免固定同一 `WKG_CONNECTION_ID`。
-- 实例环境文件指定 `WEKNORA_API_KEY_NAME`、`MODEL_BASE_URL`、`MODEL_CHAT`、`MODEL_VISION`、`MODEL_EMBEDDING`、`MODEL_RERANK`、`MODEL_EMBEDDING_DIMENSION`，可选 `MODEL_PROVIDER`。维度以实际模型为准。四个默认角色须全部回读，聊天与视觉同名时共用一个多模态模型。
-- 请求体为 `{"email":"new@example.org"}`。首次调用时，若上游管理系统已将员工专用供应商 Key 放在独立私有文件，可在该条 profile 配置 `model_key_file` 绝对路径。否则管理方须在同一 JSON 中以只写字段 `model_api_key` 提供该员工专用值。二选一。禁止记录请求和响应体。无全局 `MODEL_API_KEY` 回退。模型配置未完成时重试仍需原凭证，配置完成后可只发邮箱。
-- `kb_name` 用于由网关创建且能按归属标记回查的个人文档库。同名无归属证明会阻断。已知目标可改用 `kb_id`，须为自有可写文档库，嵌入和摘要模型须与空间下发一致。`selected` 许可必须含该 ID。用管理 JWT 建库，空间 Key 只含 `retrieve` 和 `ingest`。grant 和业务 Key 均限定该自有库，禁共享写入。其他应用可继续只读，DEF-002 继续拒绝。
+示例使用短测试文档，标记在第一页内。大文档继续传 `cursor=next_cursor` 读取余页。轮询次数仅为示例，耗尽后保留回执续查，不重复上传。长文本、解析失败与未被索引应分别处理。
 
-**交付与复查**
+**需要 MCP 提交时**，同一路径加 `X-WKG-Upload-Mode: stage`，不指定库。成功为 `ATTACHMENT_STAGED`，读取 `attachment_ref` 与 `ttl_seconds`。首次有效期 600 秒，重试不续期。另存一个提交操作号，在 MCP `tools/call` 的 HTTP 头中传 `Idempotency-Key`，工具为 `upload_document`，参数为 `{"attachment_ref":"返回的引用"}`。也可用该参数向原上传地址提交 JSON。两种提交均可加 `knowledge_base_id`。引用绑定主体、应用、授权和连接，只能消费一次。重查原提交保持同号及同一引用。无需给予下游服务器权限。
 
-| 结果 | 后续动作 |
+## 3. 用同一业务 Key 建立 MCP 会话
+
+采用 Streamable HTTP。`POST /mcp` 使用 `Content-Type: application/json` 和 `Accept: application/json, text/event-stream`，每次一个 JSON-RPC 对象，最多 2 MiB。以下请求分开发送。
+
+首次不带会话 ID。支持 `2025-11-25` 和 `2025-06-18`。
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"knowledge-client","version":"1"},"capabilities":{}}}
+```
+
+保存响应头 `Mcp-Session-Id`，后续传回该头及 `MCP-Protocol-Version`，后者取协商结果。用同一业务身份发送通知，预期 HTTP 202。
+
+```json
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+```
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+```
+
+```json
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_knowledge_bases","arguments":{"scope":"own"}}}
+```
+
+工具清单根据当前权限返回。先检查 HTTP 和 JSON-RPC `error`，再检查 `result.isError` 及 `result.structuredContent` 内的 `code`、`complete`、`request_id`。空闲 15 分钟后重新握手。主动结束用 `DELETE /mcp`，成功为 204。已认证 GET 返回 405。原会话失效不能据此重发未决写入。
+
+## 4. 失败与重试
+
+写入时优先持久化 `Idempotency-Key`，1～128 个 ASCII 字母、数字、点、下划线或连字符。二进制上传必传。其他写入省略时按相同意图归并 24 小时，未决提交不受该时限约束。同号变更内容会发生 `IDEMPOTENCY_CONFLICT`。查询与提交分别跟踪请求号和业务操作号。
+
+| 结果 | 客户端处理 |
 |---|---|
-| HTTP 200，`DELIVERY_PENDING`，`complete=false` | 仅首次签发返回 `business_key`。管理系统立即安全交付给指定接收方。重试只返回引用。尚未激活 |
-| 独立接收确认 | 接收方实际保存后用具备应用、主体、连接范围与 `key.acknowledge` 的管理身份调用 `POST /api/v1/admin/keys/acknowledge`。请求含新的 `op_id`、`id` 取 `key_id`、`recipient_ref`、`expected_version` 取 `key_version`。无需传输业务密钥原文 |
-| 原邮箱、原操作号重查，HTTP 200，`BUSINESS_READY` | 已复查授权、默认库、模型和业务 Key 激活状态。业务侧按八项公开契约调用。业务 REST 可直传文件，MCP 先通过 REST 获取 `attachment_ref`。`ACCEPTED` 后还需确认解析、检索和正文 |
-| HTTP 202 或 409 | 用原号查询 `resources/status` 的 `kind=operation` 本地进度，或重入原请求核验。并发不会重复创建。模型、建库、改 Key 等结果未知时先对账。不更换操作号绕过冲突。明文未安全交付时禁止代确认，按已有撤销和人工对账流程处理 |
-| HTTP 401、403、502、503 | 按 `code` 核对身份、批准、实例契约和依赖。管理接口错误不表示已经撤销上游副作用 |
+| `ACCEPTED` | 保存 `operation_id`、`knowledge_id`、`knowledge_base_id`，继续核对解析、检索与读回 |
+| `SCOPE_INCOMPLETE` 或 `complete=false` | 即使返回 HTTP 200，也不能当作完整结果 |
+| 400、401、403 | 查输入、过期引用、身份和授权。禁止更换成平台或空间 Key |
+| 409 | 查看业务码，区分资源冲突、范围不完整和提交未知。已发送但结果不明时按原操作号核对，禁止换号补发 |
+| 413、415 | 413 为空体，从 `X-Request-Id` 取请求号。415 核对文件媒体类型 |
+| 502、503 或断连 | 记录请求号、操作号和时间，先查回执与服务状态。审计失败仍拒绝成功响应 |
 
-**已有只读连接**
-
-异名 Key 原样保留。仅在没有同名 Key 且本地无冲突时新建。导入要求同名唯一、权限与范围完全匹配、能取得秘密并通过探测。已绑定的只读 Key 仅在 profile 明确指定 `upgrade_key_id`、H1 与管理方都允许 `key.upgrade` 时可按原 ID 增加 `ingest`。操作前要求确认原连接和托管凭证一致、原权限仅 `retrieve`、无其他已启用的写授权，范围与到期时间不变。冲突或失联时停止自动处理。
-
-已有主体复用原 `source`、`employee_ref` 和 `subject_id`。为可写用途分配新的 `grant_id` 和 `key_id`，旧 grant 和业务 Key 保持原样。禁止直接修改 registry 或手工把 pending 改为 active。上线前先在授权环境核对模型、存储、密钥更新与空间访问契约。
-
-## C4 上游 REST 对照
-
-[weknora/knowledge.py](../src/wkg/weknora/knowledge.py) 构造目录、文档、分块、文本与网页请求。[weknora/knowledge.py](../src/wkg/weknora/knowledge.py) 补充检索和文件上传并统一出站。以下路径相对配置的 HTTPS 基址 `/api/v1`，不含授权复核引起的额外查询。
-
-| 用途 | 请求 | 关键差异 |
-|---|---|---|
-| 自有、直接共享 | GET `/knowledge-bases`、GET `/shared-knowledge-bases` | 后者取嵌套 knowledge_base.id |
-| 检索 | POST `/knowledge-search` | 只读，发送已过滤的库集合，拒绝 meta.partial=true |
-| 列文档 | GET `/knowledge-bases/{kb}/knowledge` | 每库独立 page、page_size |
-| 正文、状态 | GET `/knowledge/{doc}` | 先核对父库，状态查询无需分块 |
-| 分块 | GET `/chunks/{doc}` | 校验文档及库归属 |
-| 新增 | POST `/knowledge-bases/{kb}/knowledge/{kind}` | kind 为 manual、file 或 url，文件走 multipart |
-
-读取要求 HTTP 200，新增接受 2xx。两者均须 JSON 对象、`success=true` 且存在 data，再检查业务字段。改契约时核对 [调用示例](../examples/clients.md)、工具定义和受影响客户端，保留原缺省语义。
+遇到 `SUBMISSION_UNKNOWN`，将原始操作号和请求号交给[受控回执核对流程](OPERATIONS.md)。确认解析成功只代表可以读取。写后验证须比对目标库、检索命中的文档 ID 和读回正文。

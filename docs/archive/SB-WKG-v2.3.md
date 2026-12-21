@@ -44,7 +44,7 @@ approval_ref: loudon
 
 ## 3. 上游调用表
 
-路径均相对 /api/v1。原始矩阵裁剪见 [接口子集](contracts/WeKnora-RM-routes-v1.1.json)。登录与个人空间策略属于补充源码事实。
+路径均相对 /api/v1。原始矩阵裁剪见 [接口子集](../contracts/WeKnora-RM-routes-v1.1.json)。登录与个人空间策略属于补充源码事实。
 
 | 动作 | 方法和资源 | 校验 |
 |---|---|---|

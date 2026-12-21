@@ -1,6 +1,6 @@
 # 历史运行手册
 
-> 当前包为 0.3.0rc3。请先看[安装、迁移和空间模型说明](../README.md)。本次数据库版本为 6，下面保留 0.2.0 的历史说明。
+> 当前包为 0.3.0rc3。请先看[安装、迁移和空间模型说明](https://github.com/smc-copilot/weknora-gateway/blob/233ee84e733be2e10d7fbe3d8b3f66d46e6481e0/README.md)。本次数据库版本为 6，下面保留 0.2.0 的历史说明。
 
 
 本次 D1 修复显式目标拒绝后的附件清理，支持数据库 001 → 002 顺序升级，并检查 POSIX 上 registry 与 DSN 文件权限。共享库仍为只读。正式验收和真实上游联调待完成。
@@ -14,11 +14,11 @@
 | 需要做的事 | 入口 |
 |---|---|
 | 从空环境部署、创建连接 | 本文第 1～3 节 |
-| 接入应用、轮换、附件、回执、恢复 | [操作手册](OPERATIONS.md) |
+| 接入应用、轮换、附件、回执、恢复 | [操作手册](https://github.com/smc-copilot/weknora-gateway/blob/233ee84e733be2e10d7fbe3d8b3f66d46e6481e0/docs/OPERATIONS.md) |
 | 核查源码复用和第三方许可 | [复用清单](REUSE.md) |
 | 对照需求、判定交付缺口 | [一期实现与验证记录](VERIFICATION.md) |
-| 阅读八个工具的参数约束 | [工具 Schema](tools.json) |
-| 查阅冻结输入 | [产品蓝图](../src/docs/baseline/BP-WKG-v2.1.md) · [阶段基线](../src/docs/baseline/SB-WKG-v2.1.md) · [原交付索引](../src/docs/baseline/DI-WKG-v2.1.md) |
+| 阅读八个工具的参数约束 | [工具 Schema](../tools.json) |
+| 查阅冻结输入 | [产品蓝图](../../src/docs/baseline/BP-WKG-v2.1.md) · [阶段基线](../../src/docs/baseline/SB-WKG-v2.1.md) · [原交付索引](../../src/docs/baseline/DI-WKG-v2.1.md) |
 
 ## 1. 使用 Compose 启动新环境
 
@@ -78,7 +78,7 @@ python3 scripts/enroll.py --compose --subject employee01 --app octop-sandbox \
 | 会话 | SDK 协商版本并保留 `Mcp-Session-Id` 和 `MCP-Protocol-Version` |
 | 工具 | 只读 5 项。可写加文本、附件。网页需先完成抓取侧策略验证，启用后共 8 项 |
 
-生产由可信反向代理终止 HTTPS，透传上述请求头及响应会话头。关闭凭证明文日志、请求体日志和 POST 重试。显式 Origin 必须匹配 `WKG_ORIGINS` 的逗号分隔精确清单。其他主机或容器不能使用它们自己的 127.0.0.1 访问此网关。配置样例见 [客户端样例](../examples/clients.md)。
+生产由可信反向代理终止 HTTPS，透传上述请求头及响应会话头。关闭凭证明文日志、请求体日志和 POST 重试。显式 Origin 必须匹配 `WKG_ORIGINS` 的逗号分隔精确清单。其他主机或容器不能使用它们自己的 127.0.0.1 访问此网关。配置样例见 [客户端样例](../../examples/clients.md)。
 
 使用装好依赖的 Python 运行只读探测，按提示输入网关业务 Key。脚本不打印文档正文或凭证。没有本地依赖时可直接在应用容器用官方客户端探测。
 
@@ -107,7 +107,7 @@ export WKG_REGISTRY="$PWD/private/app/registry.json"
 export WKG_ACTOR=operator01
 ```
 
-仅新环境生成一次 master。重启、迁移、恢复时保留原文件。把实际 PostgreSQL DSN 通过安全方式写入 `private/app/dsn`。参照 [资源配置示例](../examples/registry.example.json) 在私有目录创建 registry.json，按实际情况保留所需资源项并替换示例字段。此处不使用 Compose 的 db 主机名。
+仅新环境生成一次 master。重启、迁移、恢复时保留原文件。把实际 PostgreSQL DSN 通过安全方式写入 `private/app/dsn`。参照 [资源配置示例](../../examples/registry.example.json) 在私有目录创建 registry.json，按实际情况保留所需资源项并替换示例字段。此处不使用 Compose 的 db 主机名。
 
 ```bash
 wkg migrate

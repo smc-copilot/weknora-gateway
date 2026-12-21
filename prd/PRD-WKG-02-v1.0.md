@@ -18,7 +18,7 @@ product: WKG
 
 > 让标准 MCP 客户端在已获网关业务 Key 的条件下，通过同一 MCP 入口发现自有与直接共享知识库，取得可追溯的检索和分页原文，同时确保每次读取都服从当前权限。
 
-[产品蓝图](../docs/BP-WKG-v2.1.md)　·　[阶段基线](../docs/SB-WKG-v2.2.md)　·　[交付索引](../docs/DI-WKG-v2.2.md)
+[产品蓝图](../docs/archive/BP-WKG-v2.1.md)　·　[阶段基线](../docs/archive/SB-WKG-v2.2.md)　·　[交付索引](../docs/archive/DI-WKG-v2.2.md)
 
 # 0. PRD 使用原则
 

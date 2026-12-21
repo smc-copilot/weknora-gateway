@@ -1,6 +1,6 @@
 # Dispatch 源码复用登记
 
-本项目是独立的 WeKnora Gateway。上游候选为 [mwe-support/weknora-mcp-dispatch](https://github.com/mwe-support/weknora-mcp-dispatch/tree/a898bcbd553c03f1db96652c59b531090c7180c7)，源提交 `a898bcbd553c03f1db96652c59b531090c7180c7`。基于此前核对的本地源码快照，28 项 SHA-256 校验一致。原路径和摘要见 [源文件清单](../third_party/Dispatch-source.sha256)，未打包原仓库其余源码。保留 [原 MIT 许可和版权](../third_party/Dispatch-LICENSE)，wheel 内附同一许可。许可只说明第三方部分，不替组织为新工程选定开源许可。
+本项目是独立的 WeKnora Gateway。上游候选为 [mwe-support/weknora-mcp-dispatch](https://github.com/mwe-support/weknora-mcp-dispatch/tree/a898bcbd553c03f1db96652c59b531090c7180c7)，源提交 `a898bcbd553c03f1db96652c59b531090c7180c7`。基于此前核对的本地源码快照，28 项 SHA-256 校验一致。原路径和摘要见 [源文件清单](../../third_party/Dispatch-source.sha256)，未打包原仓库其余源码。保留 [原 MIT 许可和版权](../../third_party/Dispatch-LICENSE)，wheel 内附同一许可。许可只说明第三方部分，不替组织为新工程选定开源许可。
 
 | 上游位置 | 本包路径 | 处理 |
 |---|---|---|

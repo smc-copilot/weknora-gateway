@@ -1,6 +1,6 @@
 # 第一阶段实现与验证记录
 
-> 本页仅为 0.1.0 历史记录。当前结果见[0.3.0rc2 验证记录](../VERIFICATION.md)。
+> 本页仅为 0.1.0 历史记录。当前结果见[0.3.0rc2 验证记录](https://github.com/smc-copilot/weknora-gateway/blob/233ee84e733be2e10d7fbe3d8b3f66d46e6481e0/VERIFICATION.md)。
 
 
 版本 0.1.0 · 2026-12-18 · 独立源码交付候选。无远端仓库提交、发布标签或生产签收。本包中的 BP、SB、DI 和 PRD 是冻结输入，未修改原审批状态。代码对应关系按当前源码路径记录，正式交接时补仓库、完整提交号、环境、构建摘要、实际用户端版本和签收人。
@@ -23,10 +23,10 @@
 
 | 输入 | 主要实现 | 本地用例与待补实测 |
 |---|---|---|
-| [PRD-WKG-01](../src/docs/baseline/PRD-WKG-01-v1.0.md) IAM 001～007 | wkg/001.sql、core、admin、auth、native、cli | 身份三模式、受限凭证、撤权、轮换和缺证拒绝。需上游空间归属、身份源、真实交付端与运维权限验证 |
-| [PRD-WKG-02](../src/docs/baseline/PRD-WKG-02-v1.0.md) READ 001～006 | server、context、tools、native、dispatch、read | MCP、越界混选、旧 ID、交错会话、游标和目录缺失。需三端原生握手、解析结果、非空知识库及大目录性能实测 |
-| [PRD-WKG-03](../src/docs/baseline/PRD-WKG-03-v1.0.md) WRITE 001～007 | files、write、read、cli | 三种写入口、共享零提交、超时、重试、恢复和标记核验。需真实文件交接、上游抓取出口、解析与召回验证 |
-| [PRD-WKG-04](../src/docs/baseline/PRD-WKG-04-v1.0.md) OPS 001～006 | core、ops、server、scripts/gate.py、tests/acceptance | 审计、摘要、串号和停用反例。需另做跨版本升级恢复、负载、实际归档、三端验收、制品兼容比对及 HO-001 签收 |
+| [PRD-WKG-01](../../src/docs/baseline/PRD-WKG-01-v1.0.md) IAM 001～007 | wkg/001.sql、core、admin、auth、native、cli | 身份三模式、受限凭证、撤权、轮换和缺证拒绝。需上游空间归属、身份源、真实交付端与运维权限验证 |
+| [PRD-WKG-02](../../src/docs/baseline/PRD-WKG-02-v1.0.md) READ 001～006 | server、context、tools、native、dispatch、read | MCP、越界混选、旧 ID、交错会话、游标和目录缺失。需三端原生握手、解析结果、非空知识库及大目录性能实测 |
+| [PRD-WKG-03](../../src/docs/baseline/PRD-WKG-03-v1.0.md) WRITE 001～007 | files、write、read、cli | 三种写入口、共享零提交、超时、重试、恢复和标记核验。需真实文件交接、上游抓取出口、解析与召回验证 |
+| [PRD-WKG-04](../../src/docs/baseline/PRD-WKG-04-v1.0.md) OPS 001～006 | core、ops、server、scripts/gate.py、tests/acceptance | 审计、摘要、串号和停用反例。需另做跨版本升级恢复、负载、实际归档、三端验收、制品兼容比对及 HO-001 签收 |
 
 当前单实例单进程。连接使用受控文件和数据库映射，现场可接入密钥管理系统。没有内置统一身份登录、管理网页或第二阶段资源 API。页面抓取需上游执行出站限制，初始为关闭状态。附件通过受控 CLI 导入，未提供 Octop、Hermes、Dify 的专属附件插件。三套目标客户端是否均能传输附件引用尚待验证。应用必须把保存动作绑定到用户意图，服务端不会从对话中猜测是否允许写入。
 

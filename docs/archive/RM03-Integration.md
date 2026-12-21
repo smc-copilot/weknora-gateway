@@ -1,6 +1,6 @@
 # WeKnora Gateway RM-03 Fix1 接入与运维
 
-适用 0.3.0rc3 已合入 RM-02 的项目，schema 006。业务侧只需要网关地址和业务 Bearer。管理系统用单独的管理 Bearer。接口均为 POST，探针与会话控制除外。参见 [45 条 REST 契约](rest-v1.openapi.json)、[8 个 MCP 工具](tools.json)及[会话握手](API_CONTRACTS.md)。工具按权限可见。管理员、平台、空间和模型凭证不得交给业务客户端。
+适用 0.3.0rc3 已合入 RM-02 的项目，schema 006。业务侧只需要网关地址和业务 Bearer。管理系统用单独的管理 Bearer。接口均为 POST，探针与会话控制除外。参见 [45 条 REST 契约](../rest-v1.openapi.json)、[8 个 MCP 工具](../tools.json)及[会话握手](https://github.com/smc-copilot/weknora-gateway/blob/233ee84e733be2e10d7fbe3d8b3f66d46e6481e0/docs/API_CONTRACTS.md)。工具按权限可见。管理员、平台、空间和模型凭证不得交给业务客户端。
 
 ## 1. 业务端提交一份文件
 
@@ -78,7 +78,7 @@ def upload_and_read(client, key, op, content, marker, ext="pdf"):
 
 ## 2. 管理端开通
 
-所有下列管理路径均相对 `/api/v1/admin`，使用管理 Bearer 及 JSON。调用方不得传地址、registry、主密钥或空间凭证。管理策略和 H1 均须具备[员工开通原有权限及范围](API_CONTRACTS.md#rm02)。每个实例由人工准备配置及本轮许可。日常同步不要求逐个修改策略文件。
+所有下列管理路径均相对 `/api/v1/admin`，使用管理 Bearer 及 JSON。调用方不得传地址、registry、主密钥或空间凭证。管理策略和 H1 均须具备[员工开通原有权限及范围](https://github.com/smc-copilot/weknora-gateway/blob/233ee84e733be2e10d7fbe3d8b3f66d46e6481e0/docs/API_CONTRACTS.md#rm02)。每个实例由人工准备配置及本轮许可。日常同步不要求逐个修改策略文件。
 
 1. `employees/sync` 由受信管理系统提交资料。管理身份还需要 `employee.sync` 及匹配的 `sources`、`recipients`、`emails`、`subjects`、`apps` 和连接范围。同步只写加密资料，不向 WeKnora 创建资源。相同请求重试返回同一版本。变更使用新 `op_id` 和现有 `expected_version`。同一员工不可换绑身份、接收方或应用。禁止在同步中嵌入模型 Key、文件路径或升级旧钥指令。与旧文件资料冲突时停止。
 2. 同一管理身份调用 `employees/onboard`。请求头单独提供 `Idempotency-Key`。首次正文含 `email` 及上游管理系统下发给该员工的 `model_api_key`。密钥按员工隔离，禁止回退到公共供应商 Key。管理系统以邮箱查可信映射，核验用户、个人空间、成员和托管关系。开户、签发、绑定、创建默认库等须有对应许可，明确 `allow_ingest=true`。不得接管异名 Key，同名缺秘密、范围不匹配或归属未知转对账。
@@ -123,7 +123,7 @@ def upload_and_read(client, key, op, content, marker, ext="pdf"):
 - 常规启动保留 `--no-access-log`。采集 Uvicorn 进程中的 JSON 事件，用 `X-Request-Id` 对应 `request_id`，关联协议、路由模板、HTTP 状态、业务码、耗时。操作号在进程日志仅留 `operation_tag`，完整号走受控审计。`AUDIT_UNAVAILABLE`、`MAINTENANCE_FAILED` 要立即检查服务依赖。不要采集身份头和正文。Compose 网关日志采用 local 驱动，每段 20 MiB，最多 5 段，部署前核对现场日志采集器。
 - 扩展控制记录复用 schema 006 的 `resource_operations` 表。备份需同时保留数据库、主密钥和 registry。启用多实例、换钥或退役后，代码回退前先隔离流量并逐项核对授权、已撤销的权限和远端动作。旧程序不了解新增控制记录。
 
-完整接口见 [OpenAPI](rest-v1.openapi.json)。离线验证仅使用临时 PostgreSQL、合成密钥及模拟上游。生产迁移、实例连接和密钥下发另行操作。
+完整接口见 [OpenAPI](../rest-v1.openapi.json)。离线验证仅使用临时 PostgreSQL、合成密钥及模拟上游。生产迁移、实例连接和密钥下发另行操作。
 
 ## 5. 按空间下发模型与供应商 Key
 

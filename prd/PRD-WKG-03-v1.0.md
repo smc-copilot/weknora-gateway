@@ -18,7 +18,7 @@ product: WKG
 
 > 让获准用户在明确提出保存后，通过三种 MCP 新增工具把成果送入唯一自有库，能辨别受理、解析和实际可查，且共享目标零提交，响应丢失不重复入库。
 
-[产品蓝图](../docs/BP-WKG-v2.1.md)　·　[阶段基线](../docs/SB-WKG-v2.2.md)　·　[交付索引](../docs/DI-WKG-v2.2.md)
+[产品蓝图](../docs/archive/BP-WKG-v2.1.md)　·　[阶段基线](../docs/archive/SB-WKG-v2.2.md)　·　[交付索引](../docs/archive/DI-WKG-v2.2.md)
 
 # 0. PRD 使用原则
 

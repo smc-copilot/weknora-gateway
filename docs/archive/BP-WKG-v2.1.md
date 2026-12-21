@@ -21,7 +21,7 @@ approval_ref: loudon
 
 资源管理与 EXCL-001 的修订见 [BP-WKG@2.2](BP-WKG-v2.2.md)，计划准入已批准。本文保留为已批准历史正文。开发开通职责时不要再用本文把 WeKnora 建空间和专用 Key 初始化排除在网关之外。
 
-当前读法见 [docs/README.md](README.md)。能力与规则以本文为准。技术决定见 [BP-WKG-v2.1.1.md](BP-WKG-v2.1.1.md)。进度只看 [DI-WKG-v2.2.md](DI-WKG-v2.2.md)。
+当前读法见 [docs/README.md](https://github.com/smc-copilot/weknora-gateway/blob/233ee84e733be2e10d7fbe3d8b3f66d46e6481e0/docs/README.md)。能力与规则以本文为准。技术决定见 [BP-WKG-v2.1.1.md](BP-WKG-v2.1.1.md)。进度只看 [DI-WKG-v2.2.md](DI-WKG-v2.2.md)。
 
 > **产品主张**　员工或应用用一把网关业务 Key 查阅被授权的自有与共享资料，只把明确要求保存的成果新增到自有库。运维系统通过另一个管理入口分配、验证和回收这些权利。网关托管 WeKnora 空间凭证，应用无需感知来源空间。
 

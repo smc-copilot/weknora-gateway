@@ -18,7 +18,7 @@ product: WKG
 
 > 让验收人员和运维在同一候选版本上，从实际三端的请求追溯到主体、授权和结果，验证恢复不会复活权限并形成可复查的发布与运营交接依据。
 
-[产品蓝图](../docs/BP-WKG-v2.1.md)　·　[阶段基线](../docs/SB-WKG-v2.2.md)　·　[交付索引](../docs/DI-WKG-v2.2.md)
+[产品蓝图](../docs/archive/BP-WKG-v2.1.md)　·　[阶段基线](../docs/archive/SB-WKG-v2.2.md)　·　[交付索引](../docs/archive/DI-WKG-v2.2.md)
 
 # 0. PRD 使用原则
 

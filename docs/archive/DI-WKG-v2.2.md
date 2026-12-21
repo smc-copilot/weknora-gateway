@@ -15,7 +15,7 @@ owner: "网关交付负责人"
 
 # WeKnora 网关｜交付索引 · V2.2
 
-> 2026-12-20 · RC3 基于 80b0b00 调整目录、打包和本地调试入口。数据库 005、98 条判据不变。离线进度见[验证入口](../VERIFICATION.md)。真实连接和正式放行仍待核准。以下保留历史台账。
+> 2026-12-20 · RC3 基于 80b0b00 调整目录、打包和本地调试入口。数据库 005、98 条判据不变。离线进度见[验证入口](https://github.com/smc-copilot/weknora-gateway/blob/233ee84e733be2e10d7fbe3d8b3f66d46e6481e0/VERIFICATION.md)。真实连接和正式放行仍待核准。以下保留历史台账。
 
 
 **D0 v0.1.0 → D1 v0.2.0 本地集成验证**　｜　[蓝图修订](BP-WKG-v2.1.1.md) · [阶段基线](SB-WKG-v2.2.md) · 资源管理 [BP-WKG@2.2](BP-WKG-v2.2.md) / [SB-WKG@2.3](SB-WKG-v2.3.md)，计划准入已批准
@@ -33,7 +33,7 @@ owner: "网关交付负责人"
 | 正式验收 | 78 条定义均无 `result.json`。`scripts/gate.py` 应为 FAIL、退出码 1 |
 | 发布 | 未签收。Release Gate 失败 |
 
-PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。资源管理 [BP-WKG@2.2](BP-WKG-v2.2.md)、[SB-WKG@2.3](SB-WKG-v2.3.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。[一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。[空间 Key 托管与新员工开通](../prd/PRD-WKG-Workspace-Onboarding-v1.0.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。当前计划是 `docs/DEV-PLAN-PH01.md`。原计划准入为 `PRD-WKG-PH01-REL@2.0` 与历史清单 v2.0。RC2 的修订清单处于 CANDIDATE_REVIEW。D4 改为标准 MCP 客户端验收。计划准入不授权实调或发布。真实 WeKnora 仍停在 H1。
+PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。资源管理 [BP-WKG@2.2](BP-WKG-v2.2.md)、[SB-WKG@2.3](SB-WKG-v2.3.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。[一期修订 v1.2](../../prd/WKG-PH01-Cursor-Correction-v1.2.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。[空间 Key 托管与新员工开通](../../prd/PRD-WKG-Workspace-Onboarding-v1.0.md) 已登记 `APPROVED_FOR_PLAN`，`approval_ref: loudon`。当前计划是 `docs/DEV-PLAN-PH01.md`。原计划准入为 `PRD-WKG-PH01-REL@2.0` 与历史清单 v2.0。RC2 的修订清单处于 CANDIDATE_REVIEW。D4 改为标准 MCP 客户端验收。计划准入不授权实调或发布。真实 WeKnora 仍停在 H1。
 
 ## 2. 第一阶段功能状态
 
@@ -74,8 +74,8 @@ PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已�
 | 资源管理修订入库 | 文档已登记 | 2026-12-19。BP-WKG@2.2、SB-WKG@2.3、一期修订 v1.2、17 条路由子集。未改冻结基线 |
 | 蓝图与阶段基线计划准入 | 已批准，`approval_ref: loudon` | 2026-12-19。BP-WKG@2.2、SB-WKG@2.3 登记为 `APPROVED_FOR_PLAN`。计划准入不授权实调或发布 |
 | 一期修订 v1.2 计划准入 | 已批准，`approval_ref: loudon` | 2026-12-19。WKG-PH01-Cursor-Correction-v1.2 登记为 `APPROVED_FOR_PLAN`。计划准入不授权实调、签发或知识写入 |
-| RM-03 Fix1 资源管理与文件接入 | 增量实现，独立发布判定另列 | 2026-12-21。[接入与运维](RM03-Integration.md)、[回归用例](../tests/test_rm03.py)和[模型边界测试](../tests/test_model_boundary.py)涵盖员工开通、实例隔离、授权草稿、空间换钥、文件与告警。目标数据库 006。现场手工验证和本轮离线回归分别记录 |
-| RM-02 员工读写开通 | 增量实现，离线验证 | 2026-12-21。[员工接口](API_CONTRACTS.md#rm02)及[合成员工回归](../tests/test_employee.py)覆盖个人库办理、旧只读连接定向升级和同一业务 Key 上传、检索、读回。未连接真实实例，未做正式验收或发布 |
+| RM-03 Fix1 资源管理与文件接入 | 增量实现，独立发布判定另列 | 2026-12-21。[接入与运维](RM03-Integration.md)、[回归用例](../../tests/test_rm03.py)和[模型边界测试](../../tests/test_model_boundary.py)涵盖员工开通、实例隔离、授权草稿、空间换钥、文件与告警。目标数据库 006。现场手工验证和本轮离线回归分别记录 |
+| RM-02 员工读写开通 | 增量实现，离线验证 | 2026-12-21。[员工接口](https://github.com/smc-copilot/weknora-gateway/blob/233ee84e733be2e10d7fbe3d8b3f66d46e6481e0/docs/API_CONTRACTS.md#rm02)及[合成员工回归](../../tests/test_employee.py)覆盖个人库办理、旧只读连接定向升级和同一业务 Key 上传、检索、读回。未连接真实实例，未做正式验收或发布 |
 | PH-01 邮箱开通离线 | 合成用例通过 | 2026-12-19。`workspace-resolve` / `workspace-ensure-key`、分页、冲突、只读停点、复用与未知提交。18 项相关 pytest 通过。未连接真实 WeKnora。数据库 `connection.bind` 未测 |
 | PH-01 网关 MCP | 接口、MCP、附件上传通过 | 2026-12-19。运行库 `wkg_runtime`。`/healthz` `/readyz` 通过。MCP initialize / tools/list 通过，可见 7 工具。`upload_document` 受理文档 `ec8d9129-0b3a-40c1-8e28-972b33ca8d01`，解析 completed，检索命中同一 ID。指定下游产品联调已取消 |
 | PH-01 v2.0 计划准入 | 已批准，`approval_ref: loudon` | 2026-12-19。PRD 与验收清单登记为 `APPROVED_FOR_PLAN`。计划准入不授权实调、验收或发布 |
@@ -96,7 +96,7 @@ PRD-WKG-01～04@1.0 仍是需求正文，路径 `prd/`。本卷与原四卷已�
 | RM-01 计划准入 | 已批准，`approval_ref: loudon` | 2026-12-20。PRD-WKG-RM-01@1.0 登记为 `APPROVED_FOR_PLAN`。产品与架构负责人均以该引用核准。计划准入不授权实调、开户、签发、绑定或发布。P0-A 与 P0-B 仍待实现和现场证据 |
 | RM-01 离线实现 | 离线用例通过，非正式验收 | 2026-12-20。共用 registry 解析、只读 `workspace-audit`、空间 Key `auth/me` 探测、候选隔离和 `workspaces/onboard` 已接通。隔离库 `tests/test_workspace_audit.py` `test_onboard.py` `test_workspace.py` `test_modules.py` `test_h1_offline.py` `test_rest_contract.py` `test_billing.py` `test_mcp_protocol.py` `test_gateway.py` `test_d1.py` `test_ph01.py` 共 215 通过、2 项 POSIX 跳过。联调、现场 C实、H1 后真实 WeKnora 仍停。未登记验收或发布 |
 | RM-01 目标机本地核查 | LOCAL_MATCH，非正式验收 | 2026-12-20。`key-10005` 只读 audit 退出 0，`remote_checked=false`，业务链、binding、同一 registry 条目一致。模型未配置、计费路由缺失单列。核查前收紧了 `src/private` 文件 ACL。运行库连接版本未变。H1 后真实 WeKnora 只读与开通仍受阻：工作树未冻结候选摘要，无本轮新批准文件，无管理策略，无样本甲乙受控邮箱 |
-| RM-01 增量修复 | 离线复测，未批准发布 | 2026-12-20。基线 ddb97ed。修正本地托管核查、开户互斥、签发回读、绑定确认与状态授权。参考[接入说明](RM01-Integration.md)与[回归用例](../tests/test_rm01_corrections.py)。历史目标机结果不继承为本版结论。 |
+| RM-01 增量修复 | 离线复测，未批准发布 | 2026-12-20。基线 ddb97ed。修正本地托管核查、开户互斥、签发回读、绑定确认与状态授权。参考[接入说明](RM01-Integration.md)与[回归用例](../../tests/test_rm01_corrections.py)。历史目标机结果不继承为本版结论。 |
 | RM-01 按名称托管空间 Key | 现场绑定通过，非正式验收 | 2026-12-21。`WEKNORA_API_KEY_NAME=wkgateway`。空间 `10003` 保留不同名 Key `octop`，新签 `wkgateway`/`22` 并绑定 `conn-luxingchen`。`luxingchen` 与 `wangdonghui` 列库互不可见对方自有库。相关 workspace/onboard 用例通过。模型协议兼容覆盖仍未下发。 |
 
 完成率不按源码文件数或 45/45 计算。分母仍是 12 个一期交付项各自的必需出口。

@@ -1,55 +1,145 @@
-# 运维与数据核对
+# Linux 部署与运维
 
-> 0.3.0rc3 RM-03 Fix1 的迁移、资源管理、凭证分工和数据库 006 操作见[交付入口](../README.md)。
+默认方式为 Linux 上安装 Python wheel，由 systemd 托管，用 `systemctl` 管理。使用独立 PostgreSQL 16。反向代理对业务网络只开放 `/mcp` 和 `/api/v1/knowledge/*`，`/api/v1/admin/*` 限管理网络。使用受保护的传输。文件直传需允许 20 MiB，并保留鉴权、幂等、MCP 会话及请求号相关头。代理不要记录头、请求体或响应体中的秘密。
 
+下面是目标机操作手册。整理文档、应用补丁、离线复测均不需要执行这些步骤。已有系统沿用已核实的库、主密钥和 registry，先核对路径再改服务配置。
 
-RM-03 增加[按连接查看健康指标、按请求号追踪和受控空间换钥](RM03-Integration.md)。生产进程保留 `--no-access-log`，采集网关输出的结构化事件。
+## 1. 安装和目录
 
-## 1. 访问边界
-
-`wkg` 只在受控终端执行。命令权限依靠宿主机账号、容器执行权限和私有配置访问权限。实例四字段只放在人工维护的 `.env`。`wkg config-check --env-file <绝对路径>` 只做本地检查。`wkg instance-check` 在 H1 放行前必须退出 3。首次开通由 `wkg workspace-resolve` 与 `wkg workspace-ensure-key` 从标准输入读取 `{"email":"..."}`。缺邮箱记 `WAIT_USER_EMAIL`。映射文件只用于一致性核对。`WKG_ACTOR` 用于登记经运维环境核实的操作人，本身不能证明身份。应限制 Docker 和数据库权限。不要把 CLI 包装成未鉴权的网络服务。业务面不提供任意 URL 代理、SQL、目录路径、原生管理操作或静态回退。
-
-Compose 对应的命令前缀为 `docker compose run --rm --no-deps -T gateway wkg`。下文示例使用安装 wheel 后的 `wkg`。向 CLI 传结构化输入时读取标准输入，密钥不作为命令行参数。`wkg inventory` 在受控终端返回主体、连接、授权、凭证状态和版本，输出包含资源代号，按受限资料处理。
-
-| 资源 | 命令（action） | 约束 |
-|---|---|---|
-| 主体 | subject.sync、subject.enable、subject.disable | 同来源、类型和外部标识唯一。禁用后不可访问，重新启用仍需满足其他链路 |
-| 连接 | connection.bind、connection.freeze、connection.resume | 使用私有清单中的 proof_ref，冻结后才可恢复，只准同实例同空间 |
-| 授权 | grant.publish、grant.revoke | 版本化整份替换，授权与主体、连接不得改绑。撤销后另建 |
-| Key | key.issue、key.acknowledge、key.rotate、key.revoke | 一次交付，换发确认与旧 Key 失效同事务。明文不可找回 |
-
-每次命令有唯一 op_id，创建期望版本为 0。重复操作同人同内容只返回脱敏回执。身份、口令、数据库地址或策略不应直接写入日志。下面的 ID 和版本均为示意，执行前先查实际值。
+用 Python 3.12 和 [requirements.lock](../requirements.lock)。构建机从仓库根目录执行，保存实际 wheel 与摘要。已有核准 wheel 的目标机直接安装该制品，不能重建后复用原批准。
 
 ```bash
-wkg inventory
-echo '{"action":"subject.disable","id":"employee01","op_id":"disable-001","expected_version":2}' | wkg apply
-echo '{"action":"key.revoke","id":"k-old","op_id":"revoke-001","expected_version":2}' | wkg apply
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.lock
+.venv/bin/python -m pip wheel --no-deps --no-build-isolation -w dist .
+sha256sum dist/weknora_gateway-0.3.0rc3-py3-none-any.whl
 ```
 
-对同一授权收窄到一个自有库的示例。未提供的可选权限默认关闭。重新发布会令旧会话失效。
+以下示例用于全新主机。由管理员准备服务账号和独立虚拟环境。先检查同名账号和目录，已有环境按现场路径适配。升级使用独立新环境，保留原程序可回退。离线主机从已核验的本地依赖源安装。
 
-```json
-{
-  "action":"grant.publish","id":"g-01","op_id":"narrow-01","expected_version":1,
-  "subject_id":"employee01","connection_id":"space-proof1",
-  "allow_read":true,"allow_write":false,"allow_shared_read":false,
-  "kb_scope_mode":"selected","allowed_kb_ids":["KB-A"]
-}
+```bash
+sudo useradd --system --user-group --home-dir /var/lib/weknora-gateway --no-create-home --shell /usr/sbin/nologin wkg
+sudo install -d -o root -g root -m 0755 /opt/weknora-gateway /etc/weknora-gateway
+sudo install -d -o wkg -g wkg -m 0700 /etc/weknora-gateway/private /var/lib/weknora-gateway /var/lib/weknora-gateway/vault
+sudo python3.12 -m venv /opt/weknora-gateway/venv
+sudo /opt/weknora-gateway/venv/bin/python -m pip install -r requirements.lock
+sudo /opt/weknora-gateway/venv/bin/python -m pip install --no-deps dist/weknora_gateway-0.3.0rc3-py3-none-any.whl
+/opt/weknora-gateway/venv/bin/python -m pip check
 ```
 
-`key.issue` 还支持 `limit_ids` 和 `read_only`。换发需用全新 id、独立 op_id 及 `previous` 指向活动旧 Key。命令输出只允许重定向到全新私有文件。确认接收前旧 Key 保持原始有效期。未确认的新 Key 不可用于业务请求。
+## 2. 分开配置服务与实例
+
+`/etc/weknora-gateway/service.conf` 由 root 维护，root 所有，wkg 组可读，0640。仅用下列简单赋值，不写秘密、shell 命令或变量插值。服务与受控 CLI 共用这组路径。示例为业务服务的最小配置。
+
+```dotenv
+WKG_DATABASE_URL_FILE=/etc/weknora-gateway/private/runtime.dsn
+WKG_MASTER_KEY_FILE=/etc/weknora-gateway/private/master
+WKG_REGISTRY=/var/lib/weknora-gateway/vault/registry.json
+```
+
+启用管理功能时再加入以下项。部署方独立填写实际运行号、候选摘要并核对审批。不要带占位值启动管理操作。
+
+```dotenv
+WKG_ADMIN_POLICY_FILE=/etc/weknora-gateway/private/admin-policy.json
+WKG_ADMIN_ENV_FILE=/etc/weknora-gateway/private/instance.env
+WKG_APPROVAL_FILE=/etc/weknora-gateway/private/approval.json
+WKG_RUN_ID=REPLACE_WITH_RUN_ID
+WKG_CANDIDATE_DIGEST=REPLACE_WITH_APPROVED_DIGEST
+```
+
+| 变量 | 内容 |
+|---|---|
+| `WKG_DATABASE_URL_FILE` | 只含 PostgreSQL DSN 的私有文件。也支持 `WKG_DATABASE_URL`。不会回退读取 `DATABASE_URL` |
+| `WKG_MASTER_KEY_FILE` | 原有实例沿用原主密钥。只在新库用 `wkg master` 生成并私下保存。也支持 `WKG_MASTER_KEY` |
+| `WKG_REGISTRY` | 空间凭证文件的绝对路径。全新实例可由开通流程在已有私有目录内创建。含原生空间 Key 明文，按秘密保管 |
+| `WKG_ADMIN_POLICY_FILE` | [管理调用方策略](../examples/admin-policy.example.json)，默认禁用。文件只存摘要和授权范围 |
+| `WKG_ADMIN_ENV_FILE` | 人工维护的 [实例环境文件](../.env.example) 的绝对路径，读 WeKnora 四项、可选 `WEKNORA_API_KEY_NAME` 和模型模板。该文件不自动注入服务进程 |
+| `WKG_RUN_ID`、`WKG_APPROVAL_FILE` | 对应本轮运行 ID 和 [H1 授权记录](../examples/approval.example.json)。样例已禁用且过期 |
+| `WKG_CANDIDATE_DIGEST` | 管理进程由部署方固定的候选清单摘要。与 H1 文件中的 `candidate_ref` 严格相等，禁止从请求或该文件反填。业务端不用设置 |
+| `WKG_CONFIRMED_BASE_URL`、`WKG_CA_FILE` | 可选。业务连接固定的 WeKnora 实例，以及私有 CA 证书路径 |
+
+- DSN 和主密钥优先取 `_FILE`，避免同时设置明文变量。服务不自动选择仓库根目录或 `src/` 的 `.env`、`private/`。实例文件的四项是 `WEKNORA_BASE_URL`、`WEKNORA_ADMIN_USERNAME`、`WEKNORA_ADMIN_PASSWORD`、`WEKNORA_PLATFORM_API_KEY`。同一文件放空间 Key 名称和[模型模板](RESOURCE_MANAGEMENT.md)，供应商 Key 按员工下发。
+- 私有目录 0700、私有文件 0600，归服务账号所有，使用普通文件。服务仅在指定的 vault 持久化目录写 registry 和锁文件。迁移到自定义路径时同步调整 unit 的 `ReadWritePaths`。`--registry-file` 和 `WKG_REGISTRY` 指向两个不同的已有文件会报 `REGISTRY_SOURCE_CONFLICT`。
+- 首次初始化空库时才可用 `wkg master`，以 `umask 077` 防覆盖地重定向到新私有文件。已有库必须用原密钥。管理授权和注册资料由负责人配置，禁止把示例文件当作真实许可。
+
+## 3. 首装、升级和恢复
+
+下文 `wkg` 命令使用受控运维终端和服务账号。可在以下 Bash 会话中运行。先核对 `service.conf` 仅包含受控路径和标识赋值。`WKG_ACTOR` 可按已核实的操作人设置，不能替代身份认证。
+
+```bash
+sudo -u wkg -H /bin/bash --noprofile --norc
+```
+
+进入后执行以下准备命令。`config-check` 只在已提供实例文件时使用，仅检查四项的本地格式。
 
 ```bash
 umask 077
-echo '{"action":"key.rotate","id":"k-new","previous":"k-old","op_id":"rotate-001","expected_version":0,"expires_at":"2027-01-15T00:00:00Z"}' | wkg apply > private/delivery/new-key.json
-echo '{"action":"key.acknowledge","id":"k-new","op_id":"ack-001","expected_version":1,"recipient_ref":"hermes"}' | wkg apply
+export PATH=/opt/weknora-gateway/venv/bin:/usr/bin:/bin
+set -a
+. /etc/weknora-gateway/service.conf
+set +a
+cd /var/lib/weknora-gateway
+wkg tools
+if [ -n "${WKG_ADMIN_ENV_FILE:-}" ]; then wkg config-check --env-file "$WKG_ADMIN_ENV_FILE"; fi
 ```
 
-上例日期须替换为将来的 UTC 时间且不超过授权截止时间。两个命令分两次执行，第二次由受信接收人完成确认后再执行。
+- **新库**使用空的专用数据库和已私存的主密钥。依次执行 `wkg migrate`、`wkg schema`。新库版本应为 6。在受控环境经授权后才执行 `wkg open`。无检查点的首次开放要求审计表为空。
+- **旧库**先停流量并排空写入。旧程序执行 `wkg close`，然后 `wkg checkpoint > checkpoint.json`。保留原库一致性备份、原主密钥、旧程序、registry、检查点。停止旧进程，切换到新包，使用原主密钥和同一数据库角色依次执行 `wkg migrate`、`wkg schema`。确认版本 6、连接及历史操作，再在隔离业务流量的条件下执行 `wkg open --checkpoint checkpoint.json`。复核就绪、旧连接读写策略和已撤权的状态后方可恢复流量。
+- **影响**　006 只在执行迁移时生效。保留连接、授权、业务 Key、空间模型版本、供应商凭证标识和审计链。旧引用保存在 `legacy_005_archive`，应用不读写。备份和访问控制按历史敏感记录管理。
+- **回退**　停止流量。用旧程序和升级前备份恢复到隔离数据库，核对检查点、registry 和撤权结果。已发生的远端签发、用户变更、模型轮换及业务写入必须逐项核对，恢复本地数据库无法撤销它们。不要让旧程序直接操作版本 6。
 
-## 2. 原生凭证和身份
+保存检查点用新的私有文件，校验成功并在独立位置保留最新可信副本。还原后隔离流量，关闭服务闸门，补齐备份后的撤权、冻结与未决写入。核对审计链和外部检查点。`wkg open --checkpoint /secure/latest.json` 遇到序号落后、摘要不符或仍有 SENDING 必须保持隔离。禁止用旧快照重新制作放行证据。
 
-[管理开通与下游接入](RM01-Integration.md)列明许可、核查、候选和业务授权交接。服务保全获准签发的候选，回读原生记录并探测真实空间。历史条目缺少同版凭证与原生 Key ID 的关联依据时保留原件并对账，禁止补字段、重算绑定或重签。新库没有旧记录不能证明历史操作已完成。
+## 4. 安装 systemd 服务
+
+先完成库结构和开闸核对。退出服务账号终端，在管理员终端从仓库根目录执行。安装前检查是否已有同名 unit 或覆盖配置，保留原配置。[服务单元](../deploy/systemd/weknora-gateway.service)以单 worker 运行 `wkg.server:app`，固定监听回环地址，失败自动重启，启动时不会迁移或开闸。
+
+```bash
+sudo systemd-analyze verify deploy/systemd/weknora-gateway.service
+sudo install -o root -g root -m 0644 deploy/systemd/weknora-gateway.service /etc/systemd/system/weknora-gateway.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now weknora-gateway.service
+sudo systemctl status weknora-gateway.service --no-pager
+curl -fsS http://127.0.0.1:8765/healthz
+curl -fsS http://127.0.0.1:8765/readyz
+```
+
+`active` 仅表示进程运行。等待启动完成，核对两个探针、错误日志和授权范围内的协议冒烟。停服或升级时先摘流、排空在途请求并按需关闭业务闸门。修改 unit 后执行 `daemon-reload`，修改环境文件后重启服务。重启后检查旧 Key 拒绝、有效主体可用、共享写入上游请求为零、旧回执无重发，再按发布决定恢复流量。
+
+```bash
+sudo systemctl is-enabled weknora-gateway.service
+sudo systemctl is-active weknora-gateway.service
+sudo journalctl -u weknora-gateway.service --since "30 min ago" --no-pager -o cat
+```
+
+按需使用 `sudo systemctl stop weknora-gateway.service`、`sudo systemctl start weknora-gateway.service` 或 `sudo systemctl restart weknora-gateway.service`。遇到频繁退出先查日志和依赖，排除故障后再清除启动限流。仅在目标机现场验证启动、重启、开机自启、日志留存与备份恢复。
+
+## 5. 监控和定位
+
+- `GET /healthz` 检查进程，`GET /readyz` 检查数据库、开闸及已启用连接的本地托管情况。没有绑定时允许初始开通。全部启用连接均缺有效凭证时返回 503。部分受损时保留其他员工服务，按连接告警。探针不向上游发请求。
+- `POST /api/v1/admin/operations/metrics` 需 `ops.metrics` 和实例、连接范围。请求如 `{"minutes":5,"connection_id":"conn-01"}`。省略连接时统计受权范围，时间窗 1～1440 分钟。`unavailable` 和 `open_unknown_now` 分别为当前不可用连接及发送中或未决回执数。窗口内业务请求看 `requests`、`incomplete`、`upstream_errors`、`unknown_submissions`、`max_ms`。监控系统可采集 `degraded`，分别跟踪当前状态和滑动窗口到期。数据库故障另看就绪和进程日志。
+- `POST /api/v1/admin/operations/events` 需 `ops.events`。无连接时按自身管理身份查询。指定连接时限制主体、应用及账户范围。可传 `request_id`、`operation_id`、`code`、`subject_id`、`app`、带时区的 `since` 和 `until`，按返回的 `after` 续查，每页最多 200 条。
+- 常规启动保留 `--no-access-log`。采集 Uvicorn 进程中的 JSON 事件，用 `X-Request-Id` 对应 `request_id`，关联协议、路由模板、HTTP 状态、业务码、耗时。操作号在进程日志仅留 `operation_tag`，完整号走受控审计。`AUDIT_UNAVAILABLE`、`MAINTENANCE_FAILED` 要立即检查服务依赖。不要采集身份头和正文。Compose 网关日志采用 local 驱动，每段 20 MiB，最多 5 段，部署前核对现场日志采集器。
+- 扩展控制记录复用 schema 006 的 `resource_operations` 表。备份需同时保留数据库、主密钥和 registry。启用多实例、换钥或退役后，代码回退前先隔离流量并逐项核对授权、已撤销的权限和远端动作。旧程序不了解新增控制记录。
+
+| 现象 | 优先核对 |
+|---|---|
+| 存活正常，就绪 503 | 数据库、开闸状态、所有已启用连接的本地托管。服务启动失败另查 schema、文件权限、主密钥 |
+| 两个探针都正常，部分请求失败 | 以请求号查事件，检查连接级不可用数和上游错误。模拟上游故障时列库可返回 HTTP 200 和 `SCOPE_INCOMPLETE` |
+| 408、超时、断连或 `SUBMISSION_UNKNOWN` | 保留原号，按下节查回执。切勿自动换号补发 |
+| 业务与管理核对不同 | 同一账号下执行本地只读检查，核对连接、凭证和绑定，保留未决记录 |
+
+```bash
+echo '{"business_key_id":"key-01","expected_space_ref":"10005"}' | wkg workspace-audit
+```
+
+使用实际 Key 编号，禁止输入业务 Key 明文。该检查不证明远端归属。审批缺失、过期或需真实 WeKnora 时，由负责人配置 H1 并确认授权范围。
+
+## 6. 受控操作
+
+### 原生凭证和身份
+
+[管理开通与下游接入](RESOURCE_MANAGEMENT.md)列明许可、核查、候选和业务授权交接。服务保全获准签发的候选，回读原生记录并探测真实空间。历史条目缺少同版凭证与原生 Key ID 的关联依据时保留原件并对账，禁止补字段、重算绑定或重签。新库没有旧记录不能证明历史操作已完成。
 
 - `tenant` 只向固定 API 写入 X-API-Key。
 - `direct` 另需 subject_id 和 external_user_id，使用受信绑定生成 X-External-User-ID。
@@ -57,9 +147,9 @@ echo '{"action":"key.acknowledge","id":"k-new","op_id":"ack-001","expected_versi
 - 变更凭证、私有 CA、抓取策略或绑定前先冻结相应连接。核验同一空间、更新清单与 secret_version，再用 `connection.resume` 提交当前版本和 proof_ref。更换实例或空间需建立新连接，重新授权。
 - `verified_write_ids` 仅登记上游已验证可写的自有文档库。显式目标和默认库仍校验归属。未传目标且未设默认，只有唯一已验证可写库时才自动选择。已指定目标失效时绝不改投。
 
-## 3. 附件与网页
+### 附件与网页
 
-通过持有受限执行权限的可信附件适配器传入原始文件。只接受 PDF 与 DOCX，最大 20 MiB。引用绑定用户、应用、授权和连接，10 分钟失效。暂存正文加密写入数据库，取用与提交资格同事务清空密文。未使用或预检拒绝的暂存到期后由 30 秒周期任务清理。需按组织规定处理数据库备份和 WAL 中的历史密文。
+下游首选业务 REST 上传。受控命令也可通过运维适配器传入原始文件。只接受 PDF 与 DOCX，最大 20 MiB。引用绑定用户、应用、授权和连接，10 分钟失效。暂存正文加密写入数据库，取用与提交资格同事务清空密文。未使用或预检拒绝的暂存到期后由 30 秒周期任务清理。需按组织规定处理数据库备份和 WAL 中的历史密文。
 
 ```bash
 wkg stage KEY_ID report.pdf < /secure/drop/report.pdf
@@ -69,7 +159,7 @@ wkg stage KEY_ID report.pdf < /secure/drop/report.pdf
 
 网页工具默认隐藏。先独立核验实际 WeKnora 抓取进程的 DNS 重解析、内网阻断、重定向和出站策略，确保重定向被禁止且连接时复核目标地址。然后在受控资源记录设置精确 `url_hosts` 并将 `fetch_policy_verified` 设为 true。网关拒绝用户信息、查询串、片段、未授权端口、非公网解析和非 HTTPS。网关无法替上游保证实际出站行为，缺证时保持关闭。
 
-## 4. 写入、待核和追溯
+### 写入、待核和追溯
 
 写入承诺以数据库的 SENDING 预占记录为界。失去响应或明确结果前中断时，操作返回 SUBMISSION_UNKNOWN，相同操作不会自动重发。超过 4 分钟的 SENDING 由后台转 UNKNOWN，核对前必须确认旧进程和上游工作已经结束。显式 Idempotency-Key 同域同号不同内容拒绝，未提供时按内容指纹归并相同未决操作或 24 小时内的终态。重试不能改传输策略、重生成操作号或更换授权来规避核对。
 
@@ -83,14 +173,11 @@ echo '{"kid":"KEY_ID","op":"OP_ID","mode":"verify","marker":"唯一测试标记"
 ```bash
 wkg events --after 0 --limit 100
 wkg metrics 2026-12-18T00:00:00Z 2026-12-19T00:00:00Z
-wkg checkpoint > private/checkpoint.json
+(set -C && wkg checkpoint > checkpoint-new.json)
 ```
 
 允许受信归档程序按序号拉取事件。持久归档成功后，将连续末条的 seq 与 checksum 以 JSON 传给 `wkg ack`。保留事件以供复核。指标只统计选定时间窗口内的业务请求。未核数反映当前存量，verified_ms 表示接受至读回确认的观测值，非精确上游索引耗时。
 
-## 5. 恢复与停机
+## 7. 可选 Docker 和 Compose 方案
 
-1. 在代理端摘流、等待在途任务结束，再执行 `wkg close`。关闭会话并暂停新业务。分开保管最新的 `wkg checkpoint`、数据库一致备份、必要的增量日志与密钥配置版本。
-2. 只在隔离实例还原。备份可能保留 ready=true，禁止直接暴露给客户端。使用相同 master，先运行 `wkg close` 和 `wkg schema`，检查权限和水位。权威撤销、冻结、待核提交和备份后变化需按数据库恢复流程补齐，不允许旧快照自行生成新证据替代外部最新检查点。
-3. 执行 `wkg open --checkpoint /secure/latest.json`。若序号落后、摘要不匹配或仍有 SENDING，保持隔离。对待核提交只查证，不重放。Compose 运行时把受控检查点挂到容器可读路径。
-4. 独立验证旧 Key 被拒、正常主体可用、共享外发写入为零，以及旧回执不会重发。再经运行负责人批准恢复流量。不能证明一致性时继续关闭。程序不自动恢复外部 WeKnora 已写入的文档，也不自动执行数据库时间点恢复。
+保留 [Dockerfile](../Dockerfile)、[Compose](../compose.yaml) 和[管理配置覆盖](../compose.management.yaml) 的设计。业务配置只读，管理模式另挂载受控文件与可写 vault，端口默认回环。配置检查可用 `docker compose -f compose.yaml -f compose.management.yaml config --quiet`。沿用原 registry 前核对路径、内容和权限。若单独选用这一路径，需在目标环境验证镜像、挂载、日志和恢复，勿与原生服务同时占用同一端口或管理同一组凭证。**原生服务上线不强制构建镜像或启动 Compose。**

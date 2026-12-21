@@ -179,7 +179,7 @@ approval_ref: null
 
 ## 1. 规则归属
 
-[产品蓝图](BP-WKG-v2.1.md) 第 12、15、17 章维护资产、ENG-001～016 和变更原则。[工程决策](BP-WKG-v2.1.1.md) 记录技术选型。[阶段基线](SB-WKG-v2.2.md) 分配 D0～D6，[原阶段基线](SB-WKG-v2.1.md) 保存出口、准入和发布判据。需求与断言以仓库 prd 目录适用版本为准。[交付索引](DI-WKG-v2.2.md) 是唯一进度记录。本文负责代码变更和版本动作，根目录 AGENTS.md 负责引导执行。
+[产品蓝图](../docs/archive/BP-WKG-v2.1.md) 第 12、15、17 章维护资产、ENG-001～016 和变更原则。[工程决策](../docs/archive/BP-WKG-v2.1.1.md) 记录技术选型。[阶段基线](../docs/archive/SB-WKG-v2.2.md) 分配 D0～D6，[原阶段基线](../docs/archive/SB-WKG-v2.1.md) 保存出口、准入和发布判据。需求与断言以仓库 prd 目录适用版本为准。[交付索引](../docs/archive/DI-WKG-v2.2.md) 是唯一进度记录。本文负责代码变更和版本动作，根目录 AGENTS.md 负责引导执行。
 
 变更先绑定实际仓库、基准 SHA、目标、PRD@版本、REQ、ITEM、EXIT、缺陷或决策及排除项。以实际代码和证据识别复用、修复、扩展与新增。纯文档引用所属条款即可。禁止修改历史事实或验收标准来使测试通过。
 
@@ -233,9 +233,9 @@ V1.1 修订重点为区分开发验证、合并、标签和发布条件，保留
 
 ## 开始工作
 
-先读 [文档导航](docs/README.md)、[产品蓝图](docs/BP-WKG-v2.1.md) 第 12、15、17 章、[工程决策](docs/BP-WKG-v2.1.1.md) 和 [版本规则](docs/weknora-gateway-repository-rules.md)。核对分支、工作树、远端完整 SHA、相关 PR 的真实差异与软件版本。历史快照不代表当前主线。
+先读 [文档导航](../docs/README.md)、[产品蓝图](../docs/archive/BP-WKG-v2.1.md) 第 12、15、17 章、[工程决策](../docs/archive/BP-WKG-v2.1.1.md) 和 [版本规则](../docs/archive/weknora-gateway-repository-rules.md)。核对分支、工作树、远端完整 SHA、相关 PR 的真实差异与软件版本。历史快照不代表当前主线。
 
-按 [阶段基线](docs/SB-WKG-v2.2.md) 确定里程碑，按 [原阶段基线](docs/SB-WKG-v2.1.md) 查 ITEM、EXIT、计划准入和交接。进度只查和更新 [交付索引](docs/DI-WKG-v2.2.md)。从当前导航找到有效计划，结合 [模块](docs/CODE-BASELINE-v0.1.0.md)、[差额](docs/GAP-WKG-v0.1.0.md)、[缺陷](docs/DEFECT-WKG-v0.1.0.md) 和 prd/ 对应卷核对存量，不能把开放 PR 当成未实现，也不能以版本号判断已发布。
+按 [阶段基线](../docs/archive/SB-WKG-v2.2.md) 确定里程碑，按 [原阶段基线](../docs/archive/SB-WKG-v2.1.md) 查 ITEM、EXIT、计划准入和交接。进度只查和更新 [交付索引](../docs/archive/DI-WKG-v2.2.md)。从当前导航找到有效计划，结合 [模块](../docs/archive/CODE-BASELINE-v0.1.0.md)、[差额](../docs/archive/GAP-WKG-v0.1.0.md)、[缺陷](../docs/archive/DEFECT-WKG-v0.1.0.md) 和 prd/ 对应卷核对存量，不能把开放 PR 当成未实现，也不能以版本号判断已发布。
 
 ## 确定范围
 

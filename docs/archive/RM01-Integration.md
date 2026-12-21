@@ -1,6 +1,6 @@
 # RM-01 管理开通与下游接入
 
-适用于 0.3.0rc3 的 RM-01 增量。按[管理及业务 OpenAPI 3.1](rest-v1.openapi.json)和 [MCP 工具定义](tools.json)实现。协议协商、分页和输入限制见[接口速查](API_CONTRACTS.md)。所有示例均使用虚构标识。
+适用于 0.3.0rc3 的 RM-01 增量。按[管理及业务 OpenAPI 3.1](../rest-v1.openapi.json)和 [MCP 工具定义](../tools.json)实现。协议协商、分页和输入限制见[接口速查](https://github.com/smc-copilot/weknora-gateway/blob/233ee84e733be2e10d7fbe3d8b3f66d46e6481e0/docs/API_CONTRACTS.md)。所有示例均使用虚构标识。
 
 ## 1. 谁调用哪个入口
 
@@ -20,7 +20,7 @@
 |---|---|---|
 | 只读定位 | `workspace.resolve`、邮箱范围 | `read`，不开户 |
 | 已有员工办理 | `workspace.ensure`、邮箱范围 | `read`，新签另需 `provision` 与明确 `issue_scope`，绑定另需 `bind`。不开户 |
-| [RM-02 员工读写开通](API_CONTRACTS.md#rm02) | `employee.onboard` 与读写策略 | 独立动作、明确允许 ingest、定向业务授权、接收确认 |
+| [RM-02 员工读写开通](https://github.com/smc-copilot/weknora-gateway/blob/233ee84e733be2e10d7fbe3d8b3f66d46e6481e0/docs/API_CONTRACTS.md#rm02) | `employee.onboard` 与读写策略 | 独立动作、明确允许 ingest、定向业务授权、接收确认 |
 | RM-01 邮箱绑定 | `workspace.onboard` 与 `workspace.ensure`、邮箱及连接范围 | `read`、`provision`、`bind`、明确 `issue_scope`。缺用户时管理方与运行许可都需 `user.create`，另需唯一受信记录 |
 | 单独显式开户 | `user.create`、受控邮箱和用户名 | `user.create`，与邮箱开通共用开户锁。无需在自动开通前调用 |
 | 原号查询 | `resource.status`、原 actor 和原动作、当前邮箱与受信目标、已关联连接等对象权限 | 仅读本地办理投影。缺少可复核的历史范围或已撤权时拒绝披露 |
@@ -89,7 +89,7 @@ REST 检查 HTTP、`code`、`complete`、`request_id`。MCP 先处理传输和 J
 1. 已鉴权的附件适配器按调用人的授权关联非秘密业务 Key 记录号，以标准输入把 PDF 或 DOCX（最大 20 MiB）交给 `wkg stage KEY_ID report.pdf`。文件名只用文件名部分。业务客户端和模型不接触本地路径或命令权限。
 2. 适配器通过当前受保护会话仅向原调用方返回 `attachment_ref` 和 `ttl_seconds=600`。引用绑定原业务域。客户端在期限内提交引用，提交资格和一次性消费在同一事务中处理。未消费且已过期时重新暂存。已提交但结果未知时先核对原回执。
 3. 已知 `knowledge_id` 时用文档状态接口查询。只有 `operation_id` 或遇到 `SUBMISSION_UNKNOWN` 时，将原操作号、请求号和关联记录号交给获授权运维，禁止转发业务 Key 明文。管理 `resources/status` 不查询知识写入回执。
-4. 运维将 `{"kid":"KEY_ID","op":"OP_ID","mode":"inspect"}` 经标准输入交给 `wkg receipt`。需要核实受理或检索结果时遵循[运维核对流程](OPERATIONS.md)，只向原调用方反馈脱敏状态和获准的文档标识。未获独立依据前不得人工改判或换号重发。
+4. 运维将 `{"kid":"KEY_ID","op":"OP_ID","mode":"inspect"}` 经标准输入交给 `wkg receipt`。需要核实受理或检索结果时遵循[运维核对流程](https://github.com/smc-copilot/weknora-gateway/blob/233ee84e733be2e10d7fbe3d8b3f66d46e6481e0/docs/OPERATIONS.md)，只向原调用方反馈脱敏状态和获准的文档标识。未获独立依据前不得人工改判或换号重发。
 
 ## 6. 只读核查边界
 
