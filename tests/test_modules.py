@@ -68,7 +68,7 @@ def test_layer_imports():
             assert '.execute("SELECT ' not in f.read_text(encoding="utf-8")
     assert set(BUSINESS.values()) == set(TOOLS)
     assert ROUTES["/employees/onboard"] == "employee.onboard"
-    assert len(ROUTES) == len(set(ROUTES.values())) == 38
+    assert len(ROUTES) == len(set(ROUTES.values())) == 40
 
 
 def auth(token):

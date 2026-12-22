@@ -10,7 +10,7 @@ from scripts.export_openapi import OUT, admin, business, document
 def test_openapi_matches_routes():
     doc = json.loads(OUT.read_text(encoding="utf-8"))
     assert doc == document()
-    assert len(doc["paths"]) == 46
+    assert len(doc["paths"]) == 48
     operation = doc["paths"]["/api/v1/admin/employees/onboard"]["post"]
     assert operation["parameters"][0]["required"] is True
     request = operation["requestBody"]["content"]["application/json"]["schema"]

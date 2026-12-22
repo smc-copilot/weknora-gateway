@@ -87,7 +87,7 @@ def runtime(action, transport=None):
 
 
 def create_management(environment=runtime):
-    from wkg.infrastructure import directory, governance, instances, observability, rotation
+    from wkg.infrastructure import directory, facade, governance, instances, observability, rotation
 
     return Management(
         admin_auth.authenticate,
@@ -103,6 +103,7 @@ def create_management(environment=runtime):
         SimpleNamespace(
             instances=instances,
             directory=directory,
+            facade=facade,
             observability=observability,
             governance=governance,
             rotation=rotation,

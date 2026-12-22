@@ -27,7 +27,7 @@ def embedding_compat(template):
     return {"compat": value}
 
 
-def plan(template, dimension):
+def plan(template, dimension, *, dedicated_vision=False):
     url = template["MODEL_BASE_URL"].rstrip("/")
     u = urlsplit(url)
     check(
@@ -53,7 +53,7 @@ def plan(template, dimension):
             "MODEL_CONFIG_INVALID",
         )
         # An explicit equal chat and vision template declares one multimodal selection.
-        if role == "vision" and name == template["MODEL_CHAT"]:
+        if role == "vision" and name == template["MODEL_CHAT"] and not dedicated_vision:
             specs["chat"]["parameters"]["supports_vision"] = True
             roles[slot] = "chat"
             continue

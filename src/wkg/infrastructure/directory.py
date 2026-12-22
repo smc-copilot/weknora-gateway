@@ -28,13 +28,14 @@ def extend(actor, target, p):
     return Actor(actor.name, policy, target["email"])
 
 
-def by_tag(actor, tag):
+def by_tag(actor, tag, *, facade=False):
     with db() as c:
         info = control.read(c, control.ref("directory", instance_id(), tag))
     if not info:
         return actor
     check(info["owner"] == actor.name, "SCOPE_DENIED")
-    actor.require("actions", "employee.sync")
+    if not facade:
+        actor.require("actions", "employee.sync")
     data = clean_json(crypt("directory").decrypt(info["payload"].encode()))
     email = data["target"]["email"]
     check(email_tag(email) == tag, "IDENTITY_CONFLICT")
@@ -48,7 +49,7 @@ def trusted(actor, email):
     return by_tag(actor, email_tag(email))
 
 
-def refresh_secret(actor, email):
+def refresh_secret(actor, email, subject_id):
     from pathlib import Path
 
     from .employee import provider_key
@@ -66,6 +67,7 @@ def refresh_secret(actor, email):
         if isinstance(row, dict) and row.get("employee_ref") == refs[0]
     ]
     check(len(profiles) == 1, "MODEL_KEY_REQUIRED")
+    check(profiles[0].get("subject_id") == subject_id, "BINDING_CONFLICT")
     path = profiles[0].get("model_key_file")
     check(isinstance(path, str) and Path(path).is_absolute(), "MODEL_KEY_REQUIRED")
     secret = provider_key({"model_key_file": path}, {})
@@ -107,6 +109,13 @@ def sync(manager, actor, d):
         replay = control.begin(c, actor, "employee.sync", d)
         if replay:
             return replay
+        check(
+            not control.read(c, control.ref("employee-email", instance_id(), email.casefold()))
+            and not control.read(
+                c, control.ref("employee-number", instance_id(), target["username"].casefold())
+            ),
+            "IDENTITY_CONFLICT",
+        )
         old = control.read(c, key)
         other = control.read(c, emp)
         check(not other or other["key"] == key, "IDENTITY_CONFLICT")
@@ -150,3 +159,21 @@ def sync(manager, actor, d):
             d,
             dict(op_id=op, version=n + 1, employee_ref=target["employee_ref"]),
         )
+
+
+def check_refresh(manager, actor, rt, data, template):
+    from .admin_auth import refresh
+    from .instances import same_runtime
+
+    current = refresh(actor)
+    check(current.policy == actor.policy, "SCOPE_DENIED")
+    check(
+        same_runtime(rt)
+        and manager.runtime("model.configure").parsed == rt.parsed
+        and manager.models.store.template(rt.path) == template,
+        "CONFIG_DRIFT",
+    )
+    check(
+        refresh_secret(current, data["email"], data["subject_id"]) == data["api_key"],
+        "MODEL_CREDENTIAL_CONFLICT",
+    )

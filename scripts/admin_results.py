@@ -182,6 +182,21 @@ EMPLOYEE = dict(
     model_revision=POS,
 )
 ADMIN = {
+    "employee.ensure": response(
+        dict(
+            employee_no=ID,
+            email=TEXT,
+            created=BOOL,
+            business_key={**TEXT, "pattern": "^wkg_[A-Za-z0-9_-]+$", "readOnly": True},
+        ),
+        ["USER_READY"],
+    ),
+    "employee.models": response(
+        dict(
+            employee_no=ID, email=TEXT, confirmed_defaults={"const": 4}, library_ready={"const": True}
+        ),
+        ["MODELS_READY"],
+    ),
     "employee.onboard": {
         "oneOf": [
             response(

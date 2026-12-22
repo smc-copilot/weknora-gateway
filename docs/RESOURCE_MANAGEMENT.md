@@ -2,7 +2,80 @@
 
 调用前缀为 `/api/v1/admin`，全部使用 POST、JSON 和单独的管理 Bearer。每个操作同时核对管理身份允许的动作和资源范围。管理 Key、业务 Key、空间 Key 和模型供应商 Key 分别保管。请求中不得指定 registry 路径、主密钥、实例地址或代用身份。
 
-## 1. 选对开通入口
+## 1. NocoBase 只用两个入口
+
+统一使用 HTTPS。两个入口只接受 `Content-Type: application/json` 和管理身份 `Authorization: Bearer <management-key>`。禁止通过查询串、扩展字段或附加身份头传入上游参数。请求不需要 `Idempotency-Key`、`op_id`、内部 ID 或版本号。重试沿用同一工号和邮箱。接口按管理身份选择实例。
+
+### 1.1 创建或复用知识库用户
+
+`POST /api/v1/admin/employees/ensure`
+
+```json
+{"employee_no":"E1001","email":"employee@example.org"}
+```
+
+工号同时是 WeKnora 用户名，限 2～50 位英文字母、数字、下划线、连字符和非首位的点。邮箱需精确匹配。网关核对用户名、员工和个人空间 Owner，办理专用空间 Key、连接和个人业务 Key。无需先发 NEW-API Token，无需客户端另行签收。成功示例中的 Key 为占位符。
+
+```json
+{"request_id":"example-1","code":"USER_READY","complete":true,"employee_no":"E1001","email":"employee@example.org","created":true,"business_key":"wkg_example_only"}
+```
+
+`created` 只表示本次请求新建了上游账号。新员工可先安全保存 Key。此时 grant 关闭，业务请求会返回 401。已有可写员工重查时原范围不变。只有同一获准管理身份、员工与实例可回读当前有效 Key。请在服务端保管，禁止记录请求头、响应正文、模型凭证或用户文件。响应带 `Cache-Control: no-store`。
+
+### 1.2 配置个人空间模型
+
+`POST /api/v1/admin/employees/models`
+
+```json
+{"employee_no":"E1001","email":"employee@example.org","model_api_key":"<employee-new-api-token>"}
+```
+
+三项均必填。模型模板、默认库和权限由网关提供。可先调用此接口，网关自动补齐开通步骤，取得业务 Key 时调用 1.1。新建个人库前，四个默认角色须全部回读。模型名、地址等由实例文件给定。请求携带新的员工 Token 时按空间更新，不能回退到全局凭证或其他员工的 Token。
+
+```json
+{"request_id":"example-2","code":"MODELS_READY","complete":true,"employee_no":"E1001","email":"employee@example.org","confirmed_defaults":4,"library_ready":true}
+```
+
+仅在获得该结果后，把网关地址和原业务 Key 交给下游。用[下游指南](API_CONTRACTS.md)的二进制上传、检索和读正文调用核对同一文档。默认只开放该员工的自有文档库。共享仍只读，默认个人授权不包含共享。再次提交相同配置时只复核模型和库，保留已有 ID。
+
+| 响应 | 接入方处理 |
+|---|---|
+| 200，`complete=true` | 按场景检查成功码与员工。仅 ensure 返回业务 Key |
+| 202，`IN_PROGRESS` / `CONFIRM_PENDING` | 对同一员工用原业务字段稍后重查。模型操作需再次传本次 Token |
+| 400 / 413 | 检查字段、格式与 2 MiB 上限。禁止透传内部字段 |
+| 401 / 403 | 核验管理身份、动作和允许范围。业务 Key 不可调用这两个接口 |
+| 409，身份、授权、Token 或托管冲突 | 停止自动重试，保留请求号，核实身份、连接和已有凭证。已撤销的 Key 禁止重签恢复 |
+| 409，`USER_CREATE_UNKNOWN`、`KB_CREATE_UNKNOWN`、`PROVISION_UNKNOWN`、`RECONCILE_REQUIRED` | 用原参数重查已存在资源，仍未明确则人工对账。禁止换号强发 |
+| 502 / 503，超时、审批、审计不可用 | 保留请求号，修复依赖后以原参数复查。响应丢失时也按相同方式找回 Key |
+
+### 1.3 网关侧配置与旧员工迁移
+
+以下为管理策略中单个 client 的权限片段，由运维维护。已有 `actor`、`sha256`、`enabled`、带时区的管理身份到期时间仍需配置。示例只授权一名员工，生产按受信员工范围配置。通配连接和主体仅为允许网关生成初始编号，勿同时授予此身份其他低层管理动作。
+
+```json
+{
+  "actor":"portal",
+  "actions":["employee.ensure","employee.models"],
+  "emails":["employee@example.org"],
+  "connections":["*"],"subjects":["*"],"apps":["personal"],
+  "sources":["hr"],"recipients":["portal"],
+  "employee_defaults":{
+    "app_instance":"personal","source":"hr","recipient_ref":"portal",
+    "kb_name":"个人文档","expires_at":"2030-12-31T00:00:00Z",
+    "target_ref":"approved-site"
+  }
+}
+```
+
+- `employee_defaults` 可省略。默认应用 `personal`、来源 `hr`、接收方为当前 actor、库名“个人文档”、个人 Key 和授权到期时间 `2099-12-31T00:00:00Z`。建议按实际安全期限设置。配置 `target_ref` 时须与 H1 一致。身份、应用和授权参数已绑定后禁止通过改默认值强制接管。
+- H1 继续使用原有 `read`、`employee.onboard`、`provision`、`bind`、`allow_ingest=true` 和明确的 `issue_scope`。默认新库模式要求空间层 `{"mode":"all"}`，业务层仅开放一个获核实的自有库。缺人开户需 `user.create`。模型场景另需 `model.configure`，按名建库需 `kb.create`。请核实运行号、目标、实例、许可到期时间和候选摘要。多员工请勿固定同一 `WKG_CONNECTION_ID`。
+- 实例文件提供 `WEKNORA_API_KEY_NAME` 及第 4 节的模型模板。NocoBase 无需配置模型名、维度和库名。每次模型调用都传员工自己的 Token，网关只持久化校验标识。
+- 旧员工保留原管理身份、可信资料、应用、接收方和原连接。历史绑定、已签收记录、有效 Key、权限及本人归属均能证明时，缺少加密副本的旧版摘要 Key 在首次 ensure 时执行一次受控轮换，原 Key 同一事务失效。先安排下游换钥窗口。模型接口本身不会替换已有员工 Key。撤销、待签收、旧账缺失、密文损坏或冲突时先人工核对。不得删记录、手改 registry 或用旧摘要推算明文。
+- 备份数据库时保留 `resource_operations` 的受保护记录，配套保管原主密钥和 registry。只切回旧代码不能恢复已撤销的 Key、还原上游模型或删除远端资源。
+
+## 2. 运维和旧客户端兼容路径
+
+下列接口保留给已有系统和运维工具。NocoBase 新接入按第 1 节即可。
 
 | 目标 | 路径 | 到哪里结束 |
 |---|---|---|
@@ -13,7 +86,7 @@
 
 邮箱只用于查询。用户、个人空间和成员资格由 WeKnora 真实记录确定。管理系统的稳定员工号、主体、应用和接收方标识必须与受信资料一致。找不到个人空间时停下核对，不用管理员默认空间代替。
 
-## 2. 员工自动开通
+### 2.1 旧流程的员工自动开通
 
 [部署与运维](OPERATIONS.md)说明实例文件、策略、H1 授权与候选摘要。管理策略限定调用人，H1 限定本轮能对哪个实例执行哪些操作。
 
@@ -70,13 +143,13 @@ HTTP 200 和 `DELIVERY_PENDING` 同时出现时，`complete=false`。此时业�
 
 异名 Key 原样保留。仅在没有同名 Key 且本地无冲突时新建。导入要求同名唯一、权限与范围完全匹配、能取得秘密并通过探测。已绑定的只读 Key 仅在 profile 明确指定 `upgrade_key_id`、H1 与管理方都允许 `key.upgrade` 时可按原 ID 增加 `ingest`。操作前要求确认原连接和托管凭证一致、原权限仅 `retrieve`、无其他已启用的写授权，范围与到期时间不变。冲突或失联时停止自动处理。
 
-已有主体复用原 `source`、`employee_ref` 和 `subject_id`。为可写用途分配新的 `grant_id` 和 `key_id`，旧 grant 和业务 Key 保持原样。禁止直接修改 registry 或手工把 pending 改为 active。上线前先在授权环境核对模型、存储、密钥更新与空间访问契约。
+旧版只读升级流程中，已有主体复用原 `source`、`employee_ref` 和 `subject_id`。为可写用途分配新的 `grant_id` 和 `key_id`，旧 grant 和业务 Key 保持原样。禁止直接修改 registry 或手工把 pending 改为 active。上线前先在授权环境核对模型、存储、密钥更新与空间访问契约。
 
 出现 `KEY_RECONCILIATION_REQUIRED`，先用 [workspace-audit](OPERATIONS.md) 检查 registry 的实际来源和业务连接，再由有权限的人员核对远端。新库没有旧操作记录不能证明旧操作已经完成。
 
 ## 4. 空间模型与供应商 Key
 
-使用管理 Bearer 和获准的目标邮箱。上游管理系统为每个空间准备独立供应商 Key。首次 `employees/onboard` 可通过 `model_api_key` 交付。单独配置或轮换用 `POST /api/v1/admin/models/configure`，字段名为 `api_key`。已配置员工按当前模板更新用 `POST /api/v1/admin/models/refresh`，正文只收 `email` 和 `op_id`。刷新从该员工 profile 的 `model_key_file` 读取专用供应商 Key，没有该文件时改走 `models/configure`。两种方式按场景择一。密钥只写入目标 WeKnora 空间的模型配置，网关本地仅保存凭证校验标识和必要的配置进度。不得将密钥放入日志、审计、目录同步或业务接口。
+NocoBase 使用第 1 节的 models 完成配置、更新和 Token 轮换。以下低层接口使用管理 Bearer 和获准的目标邮箱。上游管理系统为每个空间准备独立供应商 Key。首次 `employees/onboard` 可通过 `model_api_key` 交付。单独配置或轮换用 `POST /api/v1/admin/models/configure`，字段名为 `api_key`。已配置员工按当前模板更新用 `POST /api/v1/admin/models/refresh`，正文只收 `email` 和 `op_id`。刷新从该员工 profile 的 `model_key_file` 读取专用供应商 Key，没有该文件时改走 `models/configure`。两种方式按场景择一。密钥只写入目标 WeKnora 空间的模型配置，网关本地仅保存凭证校验标识和必要的配置进度。不得将密钥放入日志、审计、目录同步或业务接口。
 
 ```json
 {"email":"employee@example.org","subject_id":"person-01","op_id":"model-01","revision":1,"api_key":"<space-provider-key>","embedding_dimension":2560}
@@ -86,7 +159,7 @@ HTTP 200 和 `DELIVERY_PENDING` 同时出现时，`complete=false`。此时业�
 
 `POST /api/v1/admin/models/status` 仅传 `{"email":"employee@example.org"}`。核实 `CONFIGURED`、`confirmed_defaults=4`、`revision` 和 `model_ids`，不回显供应商 Key。对话与视觉同名时可共用一个模型。配置漂移或未完成时先核对状态，禁止盲目重发。已授权业务请求不依赖本地模型登记，也无需额外确认。上游拒绝或模型调用失败时按真实结果处理。
 
-`POST /api/v1/admin/models/refresh` 只更新已经 `CONFIGURED` 的空间。模板取当前实例文件的四个模型名、维度和可选 `MODEL_EMBEDDING_CONFIG`。已有模型按原标记原地改名和参数，保留模型 ID。模板未变则回读后返回已是最新。未配置、缺 `model_key_file`、角色集合变化或结果未知时停止。
+`POST /api/v1/admin/models/refresh` 从已确认的配置开始更新。相同操作中断后沿用原 `op_id`、模板和同一员工的凭证继续。模板取当前实例文件的四个模型名、维度和可选 `MODEL_EMBEDDING_CONFIG`。已有模型按原标记原地改名和参数，保留模型 ID。模板未变则回读后返回已是最新。文件凭证标识必须匹配最新配置，员工主体也须一致。旧凭证返回 `MODEL_CREDENTIAL_CONFLICT`，不能覆盖已轮换 Token。变更前检查全部已有模型及默认角色。对话和视觉共用时，拆分只补缺少的视觉模型。已有独立视觉模型时保留独立 ID。未配置、缺文件、发现漂移或无法确认创建结果时停止。
 
 ## 5. 变更与停用
 
@@ -107,7 +180,8 @@ HTTP 200 和 `DELIVERY_PENDING` 同时出现时，`complete=false`。此时业�
 
 | 管理对象 | 路径 |
 |---|---|
-| 员工 | `/employees/sync`、`/employees/onboard` |
+| NocoBase | `/employees/ensure`、`/employees/models` |
+| 兼容员工接口 | `/employees/sync`、`/employees/onboard` |
 | 实例 | `/instances/register`、`/instances/status`、`/instances/probe`、`/instances/set-enabled` |
 | 授权 | `/grants/draft`、`/grants/publish-draft`、`/grants/preview`、`/grants/publish`、`/grants/revoke` |
 | 连接 | `/connections/inspect`、`/connections/freeze`、`/connections/resume` |

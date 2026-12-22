@@ -11,6 +11,8 @@ from wkg.interfaces import rest as business
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "rest-v1.openapi.json"
 REQUIRED = {
+    "employee.ensure": "employee_no email",
+    "employee.models": "employee_no email model_api_key",
     "employee.sync": "op_id expected_version target profile",
     "instance.register": "op_id expected_version",
     "instance.probe": "",
@@ -55,6 +57,7 @@ NUM = {"type": "integer", "minimum": 0}
 ROLES = {"type": "string", "enum": ["viewer", "contributor", "admin", "owner"]}
 ARRAY = {"type": "array", "minItems": 1, "maxItems": 200, "items": ID}
 TYPES = {
+    "employee_no": {**ID, "minLength": 2, "maxLength": 50},
     "enabled": {"type": "boolean"},
     "details": {"type": "boolean"},
     "minutes": {**NUM, "minimum": 1, "maximum": 1440},
@@ -179,6 +182,9 @@ def document():
                 "200": answer("检查业务结果及完整性", ref(result_name)),
                 "413": {"description": "请求体超过 2 MiB，无响应体"},
             }
+            if name in ("employee.ensure", "employee.models"):
+                responses["413"] = answer("请求体超过 2 MiB", ref("Error"))
+                responses["202"] = answer("同一员工正在办理。用同一组业务字段重查。", ref("Error"))
             if name == "employee.onboard":
                 responses["202"] = answer("办理中，请用原幂等号重查", ref("Error"))
             if name == "workspace.onboard":
@@ -301,6 +307,12 @@ def document():
                     "attachment_ref": "uploaded-ref"
                 }
             examples = {
+                "employee.ensure": {"employee_no": "E1001", "email": "employee@example.org"},
+                "employee.models": {
+                    "employee_no": "E1001",
+                    "email": "employee@example.org",
+                    "model_api_key": "<employee-token>",
+                },
                 "employee.onboard": {
                     "email": "employee@example.org",
                     "model_api_key": "<space-provider-key>",

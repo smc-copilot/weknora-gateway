@@ -18,6 +18,15 @@ def active(c, table, id):
     return row
 
 
+def issue_key(c, id, gid, app, recipient, limits, ro, until, previous, n, *, state="pending"):
+    token = "wkg_" + secrets.token_urlsafe(32)
+    c.execute(
+        "INSERT INTO business_keys VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+        (id, mac("key", token), gid, app, recipient, limits, ro, until, state, previous, n),
+    )
+    return token
+
+
 def change(c, d, old, n, runtime, probe):
     action = d["action"]
     table = TABLES[action.split(".")[0]]
@@ -152,12 +161,7 @@ def change(c, d, old, n, runtime, probe):
             )
         until = expiry(d["expires_at"])
         check(until and (not g["expires"] or until <= g["expires"]), "EXPIRED")
-        token = "wkg_" + secrets.token_urlsafe(32)
-        c.execute(
-            "INSERT INTO business_keys VALUES(%s,%s,%s,%s,%s,%s,%s,%s,'pending',%s,%s)",
-            (id, mac("key", token), gid, app, recipient, limits, ro, until, previous, n),
-        )
-        return token
+        return issue_key(c, id, gid, app, recipient, limits, ro, until, previous, n)
     elif action == "key.acknowledge":
         check(
             old

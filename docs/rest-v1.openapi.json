@@ -2017,6 +2017,529 @@
         ]
       }
     },
+    "/api/v1/admin/employees/ensure": {
+      "post": {
+        "operationId": "employee_ensure",
+        "summary": "employee.ensure",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "employee_no": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$",
+                    "minLength": 2,
+                    "maxLength": 50
+                  },
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "format": "email"
+                  }
+                },
+                "required": [
+                  "employee_no",
+                  "email"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "employee_no": "E1001",
+                "email": "employee@example.org"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查业务结果及完整性",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/employee_ensureResult"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "413": {
+            "description": "请求体超过 2 MiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "202": {
+            "description": "同一员工正在办理。用同一组业务字段重查。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "400": {
+            "description": "参数或协议字段无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/employees/models": {
+      "post": {
+        "operationId": "employee_models",
+        "summary": "employee.models",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "AdminKey": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "employee_no": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$",
+                    "minLength": 2,
+                    "maxLength": 50
+                  },
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "format": "email"
+                  },
+                  "model_api_key": {
+                    "type": "string",
+                    "minLength": 1,
+                    "writeOnly": true,
+                    "maxLength": 4096,
+                    "pattern": "^[!-~]+$"
+                  }
+                },
+                "required": [
+                  "employee_no",
+                  "email",
+                  "model_api_key"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "employee_no": "E1001",
+                "email": "employee@example.org",
+                "model_api_key": "<employee-token>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查业务结果及完整性",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/employee_modelsResult"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "413": {
+            "description": "请求体超过 2 MiB",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "202": {
+            "description": "同一员工正在办理。用同一组业务字段重查。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "400": {
+            "description": "参数或协议字段无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "401": {
+            "description": "缺少有效凭证",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "403": {
+            "description": "未获授权或策略拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "404": {
+            "description": "对象不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "409": {
+            "description": "冲突、未决或条件未满足，先核对原操作",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "502": {
+            "description": "上游响应异常",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "503": {
+            "description": "运行条件、审计或依赖不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          },
+          "default": {
+            "description": "失败，检查 code 与 complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+                },
+                "description": "服务端生成的请求号"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/employees/sync": {
       "post": {
         "operationId": "employee_sync",
@@ -12532,6 +13055,91 @@
           "knowledge_id",
           "submission",
           "retrieval_verified"
+        ],
+        "additionalProperties": false
+      },
+      "employee_ensureResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "USER_READY"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "employee_no": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "email": {
+            "type": "string",
+            "minLength": 1
+          },
+          "created": {
+            "type": "boolean"
+          },
+          "business_key": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^wkg_[A-Za-z0-9_-]+$",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "employee_no",
+          "email",
+          "created",
+          "business_key"
+        ],
+        "additionalProperties": false
+      },
+      "employee_modelsResult": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "code": {
+            "enum": [
+              "MODELS_READY"
+            ]
+          },
+          "complete": {
+            "const": true
+          },
+          "employee_no": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
+          },
+          "email": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confirmed_defaults": {
+            "const": 4
+          },
+          "library_ready": {
+            "const": true
+          }
+        },
+        "required": [
+          "request_id",
+          "code",
+          "complete",
+          "employee_no",
+          "email",
+          "confirmed_defaults",
+          "library_ready"
         ],
         "additionalProperties": false
       },

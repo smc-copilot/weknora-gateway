@@ -28,11 +28,11 @@ def control(email, target, action):
 
 
 @contextmanager
-def account_guard(op, meta):
+def account_guard(op, meta, *, aliases=()):
     # A separate connection owns only transaction locks. Journal updates commit independently.
     with db() as c:
         live(c)
-        for ref in ("operation:" + op, meta["email"], meta["employee"]):
+        for ref in ("operation:" + op, meta["email"], meta["employee"], *aliases):
             if ref:
                 got = one(
                     c,
@@ -106,7 +106,7 @@ def record(actor, op, meta, status, result, *, transaction=None):
         )
         audit(
             c,
-            meta["action"],
+            meta.get("current_action", meta["action"]),
             result["code"],
             actor=actor.name,
             operation_id=op,

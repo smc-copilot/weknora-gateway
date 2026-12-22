@@ -65,6 +65,7 @@ def outcome(
 
 def onboard(workspace, actor, email, operation_id, runtime, *, employee=None):
     op = ident(operation_id)
+    facade = employee and employee.facade
     try:
         permit = workspace.policy.preflight(runtime.path, runtime.run, runtime.approval_path, False)
         actions = permit.record["actions"]
@@ -76,11 +77,13 @@ def onboard(workspace, actor, email, operation_id, runtime, *, employee=None):
             return outcome("REGISTRY_UNREADABLE"), 3
         target_ref = permit.record.get("target_ref")
         check(isinstance(target_ref, str) and target_ref, "SCOPE_NOT_APPROVED")
-        target = onboarding_target(actor, email, target_ref)
+        target = (
+            employee.target(target_ref) if facade else onboarding_target(actor, email, target_ref)
+        )
         meta = control(email, target, "workspace.onboard")
         if employee:
             employee.prepare(permit, target, meta)
-            meta["action"] = "employee.onboard"
+            meta["action"] = "employee.ensure" if facade else "employee.onboard"
         fingerprint = mac(
             "workspace-onboard-v2",
             [
@@ -93,9 +96,11 @@ def onboard(workspace, actor, email, operation_id, runtime, *, employee=None):
             ]
             + ([employee.fingerprint] if employee else []),
         )
-        with account_guard(op, meta):
+        with account_guard(op, meta, aliases=employee.aliases() if facade else ()):
             old = reserve(actor, op, fingerprint, meta, validate=employee.start if employee else None)
             meta.update({k: v for k, v in old.get("_control", {}).items() if v is not None})
+            if facade:
+                meta["current_action"] = employee.action
             result, rc = _run(
                 workspace, actor, email, op, runtime, permit, target, meta, old, employee
             )
@@ -121,14 +126,15 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old, employee):
         permit.recheck()
         try:
             current = refresh(actor)
-            current.require("actions", "workspace.onboard")
-            current.require("actions", "workspace.ensure")
+            if not facade:
+                current.require("actions", "workspace.onboard")
+                current.require("actions", "workspace.ensure")
             current.require("emails", email)
             if employee:
                 employee.guard()
             if connection_id:
                 current.require("connections", connection_id)
-            if meta.get("creating"):
+            if meta.get("creating") and not facade:
                 current.require("actions", "user.create")
             if meta.get("connection"):
                 current.require("connections", meta["connection"])
@@ -160,6 +166,7 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old, employee):
         record(actor, op, meta, state, result)
         return result, 0 if result["complete"] else 3
 
+    facade = employee and employee.facade
     confirmed = None
 
     def finalize(c, child, connection, version, key_status):
@@ -217,7 +224,7 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old, employee):
             transport=rt.transport,
             registry_file=rt.registry,
             _permit=permit,
-            expected_username=username,
+            expected_username=employee.expected_username if facade else username,
         )[0]
 
     try:
@@ -255,7 +262,8 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old, employee):
                 or "user.create" not in permit.record["actions"]
             ):
                 raise Error("SCOPE_DENIED")
-            actor.require("actions", "user.create")
+            if not facade:
+                actor.require("actions", "user.create")
             check_connection()
             stage = "CREATE_USER"
             meta["creating"] = True
@@ -279,6 +287,8 @@ def _run(workspace, actor, email, op, rt, permit, target, meta, old, employee):
                 return save("USER_CREATE_UNKNOWN", "UNKNOWN")
             user, tenant = created["user_id"], created["tenant_id"]
             identity = "CREATED" if created["code"] == "USER_CREATED" else "EXISTING"
+            if facade:
+                employee.created = identity == "CREATED"
             meta["creating"] = False
             stage = "VERIFY_SPACE"
             save("IN_PROGRESS", "VERIFYING")

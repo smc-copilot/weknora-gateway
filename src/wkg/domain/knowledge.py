@@ -9,6 +9,7 @@ def permission(p, kb, i, source, verified):
         and p["allow_write"]
         and kb.get("type") == "document"
         and (str(kb.get("tenant_id")) == p["space_ref"] or i in verified)
+        and kb.get("is_shared") is not True
         and kb.get("writable") is not False
     )
     return {

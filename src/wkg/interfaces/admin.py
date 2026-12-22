@@ -11,6 +11,8 @@ from .telemetry import request_id
 
 router = APIRouter(prefix="/api/v1/admin")
 ROUTES = {
+    "/employees/ensure": "employee.ensure",
+    "/employees/models": "employee.models",
     "/employees/sync": "employee.sync",
     "/instances/register": "instance.register",
     "/instances/status": "instance.status",
@@ -94,12 +96,21 @@ def process(req, body, cancel, action):
         )
     except Exception:
         return response(rid, {"code": "AUDIT_UNAVAILABLE"}, True)
-    return response(rid, data, failed, onboarding=action in ("workspace.onboard", "employee.onboard"))
+    return response(
+        rid,
+        data,
+        failed,
+        onboarding=action
+        in ("workspace.onboard", "employee.onboard", "employee.ensure", "employee.models"),
+    )
 
 
 def endpoint_for(action):
     async def endpoint(request: Request):
-        return await stream(request, lambda req, body, cancel: process(req, body, cancel, action))
+        result = await stream(request, lambda req, body, cancel: process(req, body, cancel, action))
+        if result.status_code == 413 and action in ("employee.ensure", "employee.models"):
+            return response(request_id(), {"code": "PAYLOAD_TOO_LARGE"}, True)
+        return result
 
     return endpoint
 

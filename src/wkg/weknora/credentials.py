@@ -182,6 +182,14 @@ def resolve(parsed, transport, simulate, email, *, expected_username=None):
     with _client(parsed, transport, simulate) as client:
         token, admin, cross = _admin_session(client, parsed)
         rows = _list_users(client, token, email)
+        if expected_username:
+            by_name = _list_users(client, token, expected_username)
+            if any(
+                str(r.get("username", "")).casefold() == expected_username.casefold()
+                and r.get("email") != email
+                for r in by_name
+            ):
+                raise WorkspaceError("IDENTITY_CONFLICT")
         user, tenant = _match_user(rows, email)
         if expected_username and not any(
             str(row.get("id")) == user

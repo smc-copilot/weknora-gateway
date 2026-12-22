@@ -7,7 +7,7 @@
 | 使用者 | 入口 |
 |---|---|
 | 业务开发 | [列库、上传、检索、读回](docs/API_CONTRACTS.md) · [OpenAPI](docs/rest-v1.openapi.json) · [MCP 工具](docs/tools.json) |
-| 管理系统开发 | [员工开通、交付确认和空间凭证管理](docs/RESOURCE_MANAGEMENT.md) |
+| 管理系统开发 | [NocoBase 两次调用、员工 Key 回传和空间凭证管理](docs/RESOURCE_MANAGEMENT.md) |
 | 运维 | [Linux 安装、systemctl、监控与恢复](docs/OPERATIONS.md) · [服务单元](deploy/systemd/weknora-gateway.service) |
 | 网关维护者 | [源码导航](docs/ARCHITECTURE.md) · [开发约束](AGENTS.md) · [历史索引](docs/archive/README.md) |
 

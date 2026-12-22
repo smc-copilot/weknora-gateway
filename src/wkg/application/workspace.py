@@ -215,6 +215,7 @@ class Workspace:
             mapping_file=mapping_file,
             registry_file=registry_file,
             _permit=permit,
+            expected_username=employee.expected_username if employee else None,
         )
         if code not in (0, 3) or not body.get("space_verified"):
             return body, code

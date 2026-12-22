@@ -59,6 +59,9 @@ def provider_key(p, data):
 
 
 class Employee:
+    facade = False
+    expected_username = None
+
     def __init__(self, manager, actor, email, op, rt, data):
         self.manager, self.actor, self.email, self.op = manager, actor, email, op
         self.rt, self.data = rt, data

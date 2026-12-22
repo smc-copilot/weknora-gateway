@@ -22,11 +22,15 @@
 
 ## A2 身份、授权与凭证
 
-[员工开通](RESOURCE_MANAGEMENT.md)与原邮箱绑定共用账户锁、空间目标锁、受控 registry 和 `resource_operations`。员工操作在绑定回读后仍为待办。[业务编排](../src/wkg/application/employees.py)调用既有模型、授权和发钥服务。[持久化与复查](../src/wkg/infrastructure/employee.py)根据[员工策略](../src/wkg/domain/employee.py)核验模型版本、库归属和业务 Key 状态。已配置空间可用 `models/refresh` 按当前模板原地更新四个默认角色。独立接收确认沿用 `key.acknowledge`。旧令牌的只读属性不变，业务请求继续通过同一授权和资源范围检查。
+管理端 [两个员工场景](RESOURCE_MANAGEMENT.md) 由 [admin](../src/wkg/interfaces/admin.py) 鉴权，[Management](../src/wkg/application/management.py) 分派，[Personal](../src/wkg/infrastructure/facade.py) 复用账户锁、空间目标锁、用户名与邮箱核验与绑定回读。工号、邮箱与管理身份按实例绑定。未决创建先查原目标，不能盲发。前端无需持有低层动作授权，H1 仍控制实际操作。
+
+[个人 Key 托管](../src/wkg/infrastructure/personal_keys.py) 复用 schema 006 的受保护记录。账户映射和密钥状态按用途分离，密文用主密钥派生的独立 Fernet 密钥加密，业务鉴权只查摘要。禁止单独清理这些控制记录。新员工的禁用 grant 与只读 Key、加密副本在同一事务持久化。已验证的历史摘要 Key 仅在 ensure 首次接管时原子轮换。传统 `/keys/issue` 和 `/employees/onboard` 保持一次性交付、独立签收。
+
+[模型与建库编排](../src/wkg/application/employees.py) 在空间锁内按当前模板、员工凭证校验标识和最新版本决定回读、续办或更新。先核验已有模型，再写并复查默认角色和自有库。确认可写后，在同一事务启用单库授权和 Key 限制。模型或库的远端写入无法随本地事务回滚，超时保留原进度。旧刷新接口核实匹配的主体和当前令牌标识，禁止用旧文件回退令牌。
 
 需求定位为 PRD-WKG-01 的 REQ-IAM-002～007。资源管理口径见 [一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md)。
 
-- **登记**　受控命令 `wkg apply` 进入 [application/authorization.py](../src/wkg/application/authorization.py) 的 `apply`，由 [commands.py](../src/wkg/infrastructure/commands.py) 提交。沿用操作标识和版本检查。业务 Key 签发后为 pending，确认后生效，轮换确认时撤销旧 Key。
+- **登记**　受控命令 `wkg apply` 进入 [application/authorization.py](../src/wkg/application/authorization.py) 的 `apply`，由 [commands.py](../src/wkg/infrastructure/commands.py) 提交。沿用操作标识和版本检查。该命令签发的业务 Key 为 pending，确认后生效，轮换确认时撤销旧 Key。
 - **解析**　[infrastructure/identity.py](../src/wkg/infrastructure/identity.py) 的 `resolve` 按摘要查 `business_keys → grants → subjects + connections`，检查启用、过期和运行开关。[registry.py](../src/wkg/infrastructure/registry.py) 的 `bound` 按 `proof_ref` 核对 registry、实例、空间和绑定摘要。
 - **资源管理**　[workspace.py](../src/wkg/application/workspace.py) 在管理面核实用户与个人空间。受控的 [registry 来源](../src/wkg/infrastructure/registry_source.py) 和 [本机托管检查](../src/wkg/infrastructure/custody_audit.py) 分别负责选定文件和核验证据。遇到同名但归属、权限、范围、秘密或探测不符合约束的 Key，必须停下，禁止直接另签。
 - **管理范围**　[resources.guard](../src/wkg/infrastructure/resources.py) 等检查管理动作与目标范围。实例选择受 [instances.py](../src/wkg/infrastructure/instances.py) 约束。换钥及旧钥退役由 [rotation.py](../src/wkg/infrastructure/rotation.py) 分步处理。启用前先核对连接、版本、批准和远端归属。
@@ -77,9 +81,10 @@ Python 3.12、PostgreSQL 16、psycopg 3 显式 SQL。依赖与格式见 [pyproje
 
 | 需要判断什么 | 查哪份记录 | 不能用来替代它的结果 |
 |---|---|---|
-| 某员工对应哪个目标 | [目录](../src/wkg/infrastructure/directory.py)中的可信资料加上游用户、个人空间与成员实况 | 一个邮箱字符串或管理员自己的空间 |
+| 某员工对应哪个目标 | [工号与邮箱绑定](../src/wkg/infrastructure/facade.py)或[历史目录](../src/wkg/infrastructure/directory.py)中的可信资料加上游用户、个人空间与成员实况 | 一个邮箱字符串或管理员自己的空间 |
 | 空间 Key 已托管并能访问该连接 | `workspace_ops`、`connections` 与 registry 中 `proof_ref` 的有效条目，核对原生 Key ID 和绑定 | 只有候选密钥、HTTP 200 或新库空记录 |
-| 员工可以调用 | [employee.py](../src/wkg/infrastructure/employee.py) 的操作进度、主体和连接现态、默认库、授权范围、业务 Key 确认及复查 | 单独的 `CONNECTION_BOUND`、`DELIVERY_PENDING` 或旧成功缓存 |
+| 员工个人 Key 可交付 | [托管记录](../src/wkg/infrastructure/personal_keys.py)、管理身份、员工映射、连接及 Key 现态 | 仅凭邮箱、历史摘要、模型状态 |
+| 员工可以调用 | [employee.py](../src/wkg/infrastructure/employee.py) 的操作进度、主体和连接现态、默认库、授权范围、个人 Key 的库限制或旧流程签收结果 | 单独的 `USER_READY`、`CONNECTION_BOUND`、`DELIVERY_PENDING` 或旧成功缓存 |
 | 空间模型已配置 | [模型配置](../src/wkg/application/models.py)、`model_rollouts` 和上游四个角色回读 | 日志中的请求成功或全局供应商密钥 |
 | 文件已经进入知识库并可检索 | [receipts.py](../src/wkg/infrastructure/receipts.py)、同库同文档的状态、实际命中与正文标记 | 只看提交响应或解析完成 |
 | 撤权已经生效 | 当前授权、会话复核、拒绝响应和上游调用次数 | 旧的工具清单 |

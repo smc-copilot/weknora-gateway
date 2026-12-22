@@ -1,6 +1,6 @@
 # 业务应用接入指南
 
-只需网关根地址和已激活的业务 Key。由[管理系统](RESOURCE_MANAGEMENT.md)完成开通、交付和确认。员工不用填写空间、用户 ID、上游凭证或模型配置。所有请求走受保护的连接，用单个 `Authorization: Bearer <业务 Key>` 请求头。禁止放在 URL 或日志中。
+只需网关根地址和已激活的业务 Key。由[管理系统](RESOURCE_MANAGEMENT.md)完成员工开通和模型配置。新员工收到 `USER_READY` 后先保管 Key，等管理端收到 `MODELS_READY` 再按下文调用。员工不用填写空间、用户 ID、上游凭证或模型配置。所有请求走受保护的连接，用单个 `Authorization: Bearer <业务 Key>` 请求头。禁止放在 URL 或日志中。
 
 ## 1. 先列库，再选择读写目标
 

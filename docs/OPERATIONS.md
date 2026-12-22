@@ -58,7 +58,7 @@ WKG_CANDIDATE_DIGEST=REPLACE_WITH_APPROVED_DIGEST
 | `WKG_CANDIDATE_DIGEST` | 管理进程由部署方固定的候选清单摘要。与 H1 文件中的 `candidate_ref` 严格相等，禁止从请求或该文件反填。业务端不用设置 |
 | `WKG_CONFIRMED_BASE_URL`、`WKG_CA_FILE` | 可选。业务连接固定的 WeKnora 实例，以及私有 CA 证书路径 |
 
-- DSN 和主密钥优先取 `_FILE`，避免同时设置明文变量。服务不自动选择仓库根目录或 `src/` 的 `.env`、`private/`。实例文件的四项是 `WEKNORA_BASE_URL`、`WEKNORA_ADMIN_USERNAME`、`WEKNORA_ADMIN_PASSWORD`、`WEKNORA_PLATFORM_API_KEY`。同一文件放空间 Key 名称和[模型模板](RESOURCE_MANAGEMENT.md)，供应商 Key 按员工下发。
+- DSN 和主密钥优先取 `_FILE`，避免同时设置明文变量。服务不自动选择仓库根目录或 `src/` 的 `.env`、`private/`。实例文件的四项是 `WEKNORA_BASE_URL`、`WEKNORA_ADMIN_USERNAME`、`WEKNORA_ADMIN_PASSWORD`、`WEKNORA_PLATFORM_API_KEY`。同一文件放空间 Key 名称和[模型模板](RESOURCE_MANAGEMENT.md)，供应商 Key 按员工下发。NocoBase 的管理策略、默认值和旧员工换钥影响见[接入指南](RESOURCE_MANAGEMENT.md)。数据库中的 `resource_operations` 含员工身份绑定和加密后的个人 Key，禁止将其作为临时日志清空，恢复时与原主密钥、registry 一起核对。
 - 私有目录 0700、私有文件 0600，归服务账号所有，使用普通文件。服务仅在指定的 vault 持久化目录写 registry 和锁文件。迁移到自定义路径时同步调整 unit 的 `ReadWritePaths`。`--registry-file` 和 `WKG_REGISTRY` 指向两个不同的已有文件会报 `REGISTRY_SOURCE_CONFLICT`。
 - 首次初始化空库时才可用 `wkg master`，以 `umask 077` 防覆盖地重定向到新私有文件。已有库必须用原密钥。管理授权和注册资料由负责人配置，禁止把示例文件当作真实许可。
 

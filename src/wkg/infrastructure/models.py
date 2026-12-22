@@ -67,11 +67,15 @@ def current(instance, space):
         return latest(c, instance, space)
 
 
+def provider_tag(secret):
+    return mac("provider", secret)
+
+
 def begin(actor, target, body, desired):
     i, t, user = target
     op = body["op_id"]
     revision = body["revision"]
-    tag = mac("provider", body["api_key"])
+    tag = provider_tag(body["api_key"])
     fp = mac("model-operation", [actor, target, body, desired])
     subject = body["subject_id"]
     with db() as c:
@@ -107,6 +111,22 @@ def begin(actor, target, body, desired):
             check(row["user_id"] == user and row["subject_id"] == subject, "BINDING_CONFLICT")
             if row["revision"] == revision:
                 check(row["fingerprint"] == fp and row["operation_id"] == op, "IDEMPOTENCY_CONFLICT")
+                # Resume an interrupted pre-upgrade refresh whose checkpoints had no prior spec.
+                p = row["progress"]
+                if revision > 1 and row["state"] == "CONFIGURING" and "previous_specs" not in p:
+                    previous = one(
+                        c,
+                        """SELECT progress FROM model_rollouts WHERE
+                       instance_id=%s AND space_ref=%s AND revision=%s AND subject_id=%s
+                       AND user_id=%s AND state='CONFIGURED'""",
+                        i,
+                        t,
+                        revision - 1,
+                        subject,
+                        user,
+                    )
+                    check(previous, "RECONCILE_REQUIRED")
+                    p["previous_specs"] = previous["progress"]["specs"]
                 return row
             check(row["state"] != "CONFIGURING", "RECONCILE_REQUIRED")
         check(revision == (row["revision"] + 1 if row else 1), "VERSION_CONFLICT")
@@ -114,13 +134,15 @@ def begin(actor, target, body, desired):
             not one(c, "SELECT 1 FROM model_rollouts WHERE operation_id=%s", op),
             "IDEMPOTENCY_CONFLICT",
         )
-        progress = {"ids": {}, "markers": {}, "done": [], "snapshots": {}}
+        progress = {"ids": {}, "markers": {}, "done": [], "snapshots": {}, "specs": desired}
         if row:
             prev = row["progress"]
             progress.update(
                 ids=prev["ids"], markers=prev["markers"], snapshots=prev.get("snapshots", {})
             )
-            check(set(prev["ids"]) == set(desired), "MODEL_TOPOLOGY_CONFLICT")
+            progress["previous_specs"] = prev.get("specs", {})
+            progress["rotate_secret"] = row["credential_tag"] != tag
+            check(set(prev["ids"]) <= set(desired), "MODEL_TOPOLOGY_CONFLICT")
         for role in desired:
             progress["markers"].setdefault(role, "wkg-" + uid())
         result = one(

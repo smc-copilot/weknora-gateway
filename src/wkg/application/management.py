@@ -46,6 +46,8 @@ class Management:
 
     def _run(self, actor, action, data):
         o = self.operations
+        if action in ("employee.ensure", "employee.models"):
+            return o.facade.run(self, actor, action, data)
         if action == "employee.sync":
             return o.directory.sync(self, actor, data)
         if action == "grant.draft":
@@ -144,6 +146,11 @@ class Management:
                 template = self.models.store.template(rt.path)
                 if action == "model.refresh":
                     data = self._refresh_body(actor, email, target, data)
+
+                    def guard_refresh():
+                        self.operations.directory.check_refresh(self, actor, rt, data, template)
+
+                    client.before_write = guard_refresh
                 return (
                     self.models.configure(actor.name, target, data, template, client)
                     if action == "model.configure"
@@ -155,7 +162,7 @@ class Management:
         current = self.models.store.current(*target[:2])
         check(current and current["user_id"] == target[2], "NOT_FOUND")
         actor.require("subjects", current["subject_id"])
-        secret = self.operations.directory.refresh_secret(actor, email)
+        secret = self.operations.directory.refresh_secret(actor, email, current["subject_id"])
         return dict(
             email=email,
             op_id=data["op_id"],

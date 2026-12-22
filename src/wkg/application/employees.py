@@ -44,6 +44,7 @@ def ensure_library(flow, client, ids):
     if not kb:
         # Never blindly repeat a POST after a timeout, process death or delayed visibility.
         check(not meta.get("kb_post") and not meta.get("kb"), "KB_CREATE_UNKNOWN")
+        check("kb.create" in flow.permit.record["actions"], "WAIT_KB_APPROVAL")
         flow.guard()
         meta["kb_post"] = True
         flow.checkpoint("IN_PROGRESS")
@@ -118,3 +119,38 @@ def deliver(flow):
         model_revision=p["revision"],
         knowledge_write_authorized=ready,
     ), issued.get("business_key")
+
+
+def configure_personal(flow, existing_kb, custody):
+    """Verify all four defaults, library ownership and the effective business scope."""
+    flow.step = "MODELS"
+    service = flow.manager.models
+    with flow.manager.remote.models(flow.rt, flow.email) as (target, client):
+        check(target == (instance_id(), flow.tenant, flow.user), "IDENTITY_CONFLICT")
+        client.before_write = flow.guard
+        with service.store.exclusive(*target[:2]):
+            row = service.store.current(*target[:2])
+            n = 1 if not row else row["revision"] + int(row["state"] == "CONFIGURED")
+            body = dict(
+                subject_id=flow.p["subject_id"],
+                email=flow.email,
+                api_key=flow.secret,
+                op_id=flow.child("models-" + str(n)),
+            )
+            result = service.converge_locked(flow.actor.name, target, body, flow.template, client)
+            check(result["complete"] and result["confirmed_defaults"] == 4, "MODEL_DRIFT")
+            flow.step = "LIBRARY"
+            if existing_kb and flow.legacy_ready:
+                # The previous operation's verified ID is authoritative for an imported library.
+                flow.p = {**flow.p, "kb_id": existing_kb}
+            kb = ensure_library(flow, client, result["model_ids"])
+            flow.step = "GRANT"
+            conn = flow.check_binding()
+            service.verify_locked(flow.actor.name, target, result, client)
+            if existing_kb:
+                bases = flow.manager.commands.probe(
+                    {**conn, "subject_id": flow.p["subject_id"]}, False, True
+                )
+                check(kb in bases and bases[kb]["writable"], "TARGET_INVALID")
+            custody(flow, kb=kb)
+            return result["revision"]

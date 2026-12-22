@@ -106,6 +106,8 @@ def response(request_id, data, failed=False, *, onboarding=False):
             "MISDIRECTED_TARGET",
         }:
             status = 403
+        elif code == "PAYLOAD_TOO_LARGE":
+            status = 413
         elif code == "UNSUPPORTED_MEDIA":
             status = 415
         elif code in {"NOT_FOUND", "USER_NOT_FOUND"}:
