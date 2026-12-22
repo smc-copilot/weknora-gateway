@@ -46,7 +46,7 @@
 | 401 / 403 | 核验管理身份、动作和允许范围。业务 Key 不可调用这两个接口 |
 | 409，身份、授权、Token 或托管冲突 | 停止自动重试，保留请求号，核实身份、连接和已有凭证。已撤销的 Key 禁止重签恢复 |
 | 409，`USER_CREATE_UNKNOWN`、`KB_CREATE_UNKNOWN`、`PROVISION_UNKNOWN`、`RECONCILE_REQUIRED` | 用原参数重查已存在资源，仍未明确则人工对账。禁止换号强发 |
-| 502 / 503，超时、审批、审计不可用 | 保留请求号，修复依赖后以原参数复查。响应丢失时也按相同方式找回 Key |
+| 502 / 503，超时、实例未配置、审计不可用 | 保留请求号，修复依赖后以原参数复查。响应丢失时也按相同方式找回 Key |
 
 ### 1.3 网关侧配置与旧员工迁移
 
@@ -67,8 +67,8 @@
 }
 ```
 
-- `employee_defaults` 可省略。默认应用 `personal`、来源 `hr`、接收方为当前 actor、库名“个人文档”、个人 Key 和授权到期时间 `2099-12-31T00:00:00Z`。建议按实际安全期限设置。配置 `target_ref` 时须与 H1 一致。身份、应用和授权参数已绑定后禁止通过改默认值强制接管。
-- H1 继续使用原有 `read`、`employee.onboard`、`provision`、`bind`、`allow_ingest=true` 和明确的 `issue_scope`。默认新库模式要求空间层 `{"mode":"all"}`，业务层仅开放一个获核实的自有库。缺人开户需 `user.create`。模型场景另需 `model.configure`，按名建库需 `kb.create`。请核实运行号、目标、实例、许可到期时间和候选摘要。多员工请勿固定同一 `WKG_CONNECTION_ID`。
+- `employee_defaults` 可省略。默认应用 `personal`、来源 `hr`、接收方为当前 actor、库名“个人文档”、个人 Key 和授权到期时间 `2099-12-31T00:00:00Z`。建议按实际安全期限设置。身份、应用和授权参数已绑定后禁止通过改默认值强制接管。
+- 日常 `ensure` / `models` 只校验管理 Key、工号和邮箱，以及管理策略中的动作和邮箱范围。不再每轮核对待批文件、运行号或候选摘要。H1 只保留为首次上线或更换 WeKnora 实例时的一次现场确认。实例地址变化后须重新确认，确认前返回配置漂移。多员工请勿固定同一 `WKG_CONNECTION_ID`。
 - 实例文件提供 `WEKNORA_API_KEY_NAME` 及第 4 节的模型模板。NocoBase 无需配置模型名、维度和库名。每次模型调用都传员工自己的 Token，网关只持久化校验标识。
 - 旧员工保留原管理身份、可信资料、应用、接收方和原连接。历史绑定、已签收记录、有效 Key、权限及本人归属均能证明时，缺少加密副本的旧版摘要 Key 在首次 ensure 时执行一次受控轮换，原 Key 同一事务失效。先安排下游换钥窗口。模型接口本身不会替换已有员工 Key。撤销、待签收、旧账缺失、密文损坏或冲突时先人工核对。不得删记录、手改 registry 或用旧摘要推算明文。
 - 备份数据库时保留 `resource_operations` 的受保护记录，配套保管原主密钥和 registry。只切回旧代码不能恢复已撤销的 Key、还原上游模型或删除远端资源。
@@ -88,9 +88,9 @@
 
 ### 2.1 旧流程的员工自动开通
 
-[部署与运维](OPERATIONS.md)说明实例文件、策略、H1 授权与候选摘要。管理策略限定调用人，H1 限定本轮能对哪个实例执行哪些操作。
+[部署与运维](OPERATIONS.md)说明实例文件和管理策略。管理策略限定调用人。H1 只用于首次上线或更换实例。旧低层开通接口仍核对本轮许可。
 
-- H1 实例、版本、有效期及候选校验仍适用。标准员工读写许可应包含 `read`、`employee.onboard`、`provision`、`bind`、`model.configure` 和明确的 `allow_ingest=true`。缺人需 `user.create`，按名称新建个人库需 `kb.create` 及 `issue_scope={"mode":"all"}`。写入禁止、范围不明或不允许新建时不能以只读降级交付。
+- 旧低层开通仍要求 H1 含 `read`、`employee.onboard`、`provision`、`bind`、`model.configure` 和明确的 `allow_ingest=true`。缺人需 `user.create`，按名称新建个人库需 `kb.create` 及 `issue_scope={"mode":"all"}`。写入禁止、范围不明或不允许新建时不能以只读降级交付。
 - 管理方动作包括 `employee.onboard`、`workspace.onboard`、`workspace.ensure`、`model.configure`、`model.refresh`、`subject.sync`、`subject.enable`、`grant.publish`、`key.issue`。按需加 `user.create`、`kb.create`、`resource.status`。授予匹配的 `emails`、`subjects`、`connections`、`apps`。多员工办理时避免固定同一 `WKG_CONNECTION_ID`。
 - 实例环境文件指定 `WEKNORA_API_KEY_NAME`、`MODEL_BASE_URL`、`MODEL_CHAT`、`MODEL_VISION`、`MODEL_EMBEDDING`、`MODEL_RERANK`、`MODEL_EMBEDDING_DIMENSION`，可选 `MODEL_PROVIDER` 和 `MODEL_EMBEDDING_CONFIG`。维度以实际模型为准。四个默认角色须全部回读，聊天与视觉同名时共用一个多模态模型。
 - 使用可信本地资料的开通请求体为 `{"email":"new@example.org"}`。首次调用时，若上游管理系统已将员工专用供应商 Key 放在独立私有文件，可在该条 profile 配置 `model_key_file` 绝对路径。否则管理方须在同一 JSON 中以只写字段 `model_api_key` 提供该员工专用值。二选一。禁止记录请求和响应体。无全局 `MODEL_API_KEY` 回退。模型配置未完成时重试仍需原凭证，配置完成后可只发邮箱。

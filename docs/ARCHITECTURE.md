@@ -22,7 +22,7 @@
 
 ## A2 身份、授权与凭证
 
-管理端 [两个员工场景](RESOURCE_MANAGEMENT.md) 由 [admin](../src/wkg/interfaces/admin.py) 鉴权，[Management](../src/wkg/application/management.py) 分派，[Personal](../src/wkg/infrastructure/facade.py) 复用账户锁、空间目标锁、用户名与邮箱核验与绑定回读。工号、邮箱与管理身份按实例绑定。未决创建先查原目标，不能盲发。前端无需持有低层动作授权，H1 仍控制实际操作。
+管理端 [两个员工场景](RESOURCE_MANAGEMENT.md) 由 [admin](../src/wkg/interfaces/admin.py) 鉴权，[Management](../src/wkg/application/management.py) 分派，[Personal](../src/wkg/infrastructure/facade.py) 复用账户锁、空间目标锁、用户名与邮箱核验与绑定回读。工号、邮箱与管理身份按实例绑定。未决创建先查原目标，不能盲发。日常 `ensure` / `models` 只校验管理 Key、工号和邮箱。H1 只用于首次上线或更换实例时的一次现场确认。
 
 [个人 Key 托管](../src/wkg/infrastructure/personal_keys.py) 复用 schema 006 的受保护记录。账户映射和密钥状态按用途分离，密文用主密钥派生的独立 Fernet 密钥加密，业务鉴权只查摘要。禁止单独清理这些控制记录。新员工的禁用 grant 与只读 Key、加密副本在同一事务持久化。已验证的历史摘要 Key 仅在 ensure 首次接管时原子轮换。传统 `/keys/issue` 和 `/employees/onboard` 保持一次性交付、独立签收。
 

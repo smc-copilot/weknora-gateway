@@ -37,11 +37,16 @@ WKG_MASTER_KEY_FILE=/etc/weknora-gateway/private/master
 WKG_REGISTRY=/var/lib/weknora-gateway/vault/registry.json
 ```
 
-启用管理功能时再加入以下项。部署方独立填写实际运行号、候选摘要并核对审批。不要带占位值启动管理操作。
+启用管理功能时再加入以下项。NocoBase 日常 `ensure` / `models` 只需要管理策略和实例文件。H1 运行号、审批文件和候选摘要只在首次上线或更换实例时配置，不要带占位值做现场确认。
 
 ```dotenv
 WKG_ADMIN_POLICY_FILE=/etc/weknora-gateway/private/admin-policy.json
 WKG_ADMIN_ENV_FILE=/etc/weknora-gateway/private/instance.env
+```
+
+首次上线或更换实例时再追加：
+
+```dotenv
 WKG_APPROVAL_FILE=/etc/weknora-gateway/private/approval.json
 WKG_RUN_ID=REPLACE_WITH_RUN_ID
 WKG_CANDIDATE_DIGEST=REPLACE_WITH_APPROVED_DIGEST
@@ -54,8 +59,8 @@ WKG_CANDIDATE_DIGEST=REPLACE_WITH_APPROVED_DIGEST
 | `WKG_REGISTRY` | 空间凭证文件的绝对路径。全新实例可由开通流程在已有私有目录内创建。含原生空间 Key 明文，按秘密保管 |
 | `WKG_ADMIN_POLICY_FILE` | [管理调用方策略](../examples/admin-policy.example.json)，默认禁用。文件只存摘要和授权范围 |
 | `WKG_ADMIN_ENV_FILE` | 人工维护的 [实例环境文件](../.env.example) 的绝对路径，读 WeKnora 四项、可选 `WEKNORA_API_KEY_NAME` 和模型模板。该文件不自动注入服务进程 |
-| `WKG_RUN_ID`、`WKG_APPROVAL_FILE` | 对应本轮运行 ID 和 [H1 授权记录](../examples/approval.example.json)。样例已禁用且过期 |
-| `WKG_CANDIDATE_DIGEST` | 管理进程由部署方固定的候选清单摘要。与 H1 文件中的 `candidate_ref` 严格相等，禁止从请求或该文件反填。业务端不用设置 |
+| `WKG_RUN_ID`、`WKG_APPROVAL_FILE` | 仅首次上线或更换实例时使用，对应本轮运行 ID 和 [H1 授权记录](../examples/approval.example.json)。样例已禁用且过期。日常 `ensure` / `models` 不读取这两项 |
+| `WKG_CANDIDATE_DIGEST` | 仅首次上线或更换实例时使用。由部署方固定的候选清单摘要，与 H1 文件中的 `candidate_ref` 严格相等，禁止从请求或该文件反填。日常员工办理和业务端不用设置 |
 | `WKG_CONFIRMED_BASE_URL`、`WKG_CA_FILE` | 可选。业务连接固定的 WeKnora 实例，以及私有 CA 证书路径 |
 
 - DSN 和主密钥优先取 `_FILE`，避免同时设置明文变量。服务不自动选择仓库根目录或 `src/` 的 `.env`、`private/`。实例文件的四项是 `WEKNORA_BASE_URL`、`WEKNORA_ADMIN_USERNAME`、`WEKNORA_ADMIN_PASSWORD`、`WEKNORA_PLATFORM_API_KEY`。同一文件放空间 Key 名称和[模型模板](RESOURCE_MANAGEMENT.md)，供应商 Key 按员工下发。NocoBase 的管理策略、默认值和旧员工换钥影响见[接入指南](RESOURCE_MANAGEMENT.md)。数据库中的 `resource_operations` 含员工身份绑定和加密后的个人 Key，禁止将其作为临时日志清空，恢复时与原主密钥、registry 一起核对。
@@ -133,7 +138,7 @@ sudo journalctl -u weknora-gateway.service --since "30 min ago" --no-pager -o ca
 echo '{"business_key_id":"key-01","expected_space_ref":"10005"}' | wkg workspace-audit
 ```
 
-使用实际 Key 编号，禁止输入业务 Key 明文。该检查不证明远端归属。审批缺失、过期或需真实 WeKnora 时，由负责人配置 H1 并确认授权范围。
+使用实际 Key 编号，禁止输入业务 Key 明文。该检查不证明远端归属。首次上线或更换实例时，由负责人确认实例和授权范围。日常员工办理不重复提交 H1。
 
 ## 6. 受控操作
 

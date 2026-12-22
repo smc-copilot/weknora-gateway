@@ -42,9 +42,13 @@ class Workspace:
     ):
         approval = None
         try:
-            permit = self.policy.preflight(env_file, run_id, approval_file, simulate)
-            if _permit is not None and _permit != permit:
-                raise WorkspaceError("CONFIG_DRIFT")
+            if _permit is not None and getattr(_permit, "daily", False):
+                permit = _permit
+                permit.recheck()
+            else:
+                permit = self.policy.preflight(env_file, run_id, approval_file, simulate)
+                if _permit is not None and _permit != permit:
+                    raise WorkspaceError("CONFIG_DRIFT")
             approval = permit.record
             try:
                 email = parse_email_input(payload if payload else {})
@@ -200,7 +204,11 @@ class Workspace:
         employee=None,
     ):
         try:
-            permit = self.policy.preflight(env_file, run_id, approval_file, simulate)
+            if expected_permit is not None and getattr(expected_permit, "daily", False):
+                permit = expected_permit
+                permit.recheck()
+            else:
+                permit = self.policy.preflight(env_file, run_id, approval_file, simulate)
         except WorkspaceError as exc:
             return self.policy._result(None, run_id, exc.code, exc.http, exc.status, **exc.fields)
         if expected_permit is not None and expected_permit != permit:

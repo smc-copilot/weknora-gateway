@@ -521,17 +521,19 @@ def test_oversize_has_error_contract(fac, path):
     assert not fac.directory.user_posts
 
 
-def test_denied_h1_creation_or_models_do_not_partially_write(fac):
+def test_daily_ensure_and_models_do_not_need_h1(fac, monkeypatch):
     s = fac
-    s.approval["actions"].remove("kb.create")
-    s.save()
-    assert request(s, MODELS, token=s.provider).json()["code"] == "WAIT_KB_APPROVAL"
-    s.approval["allow_ingest"] = False
-    s.save()
-    assert request(s).json()["code"] == "WAIT_WRITE_APPROVAL"
     s.permit.unlink()
-    assert request(s).json()["code"] == "WAIT_MANUAL_CONFIG"
-    assert not s.directory.user_posts and not s.writes
+    monkeypatch.delenv("WKG_APPROVAL_FILE", raising=False)
+    monkeypatch.delenv("WKG_RUN_ID", raising=False)
+    monkeypatch.delenv("WKG_CANDIDATE_DIGEST", raising=False)
+    a = ensure(s)
+    configure(s)
+    assert a["business_key"].startswith("wkg_")
+    s.actor["actions"] = ["employee.ensure"]
+    s.save()
+    denied = request(s, MODELS, token=s.provider)
+    assert denied.status_code == 403 and denied.json()["code"] == "SCOPE_DENIED"
 
 
 def test_missing_dimension_and_no_global_token_fallback(fac):

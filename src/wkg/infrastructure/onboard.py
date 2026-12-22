@@ -67,7 +67,16 @@ def onboard(workspace, actor, email, operation_id, runtime, *, employee=None):
     op = ident(operation_id)
     facade = employee and employee.facade
     try:
-        permit = workspace.policy.preflight(runtime.path, runtime.run, runtime.approval_path, False)
+        permit = (
+            workspace.policy.daily_permit(
+                runtime.path,
+                "employee.models" if employee.action == "employee.models" else "employee.ensure",
+            )
+            if facade
+            else workspace.policy.preflight(
+                runtime.path, runtime.run, runtime.approval_path, False
+            )
+        )
         actions = permit.record["actions"]
         if not {"bind", "provision"} <= set(actions):
             return outcome("WAIT_BIND_APPROVAL"), 3

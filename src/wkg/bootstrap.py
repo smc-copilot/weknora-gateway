@@ -72,9 +72,14 @@ def runtime(action, transport=None):
     path = cfg["env_file"]
     approval_file = cfg["approval_file"]
     run = os.getenv("WKG_RUN_ID")
-    check(path and approval_file and run, "WAIT_MANUAL_CONFIG")
+    daily = action in ("employee.ensure", "employee.models")
+    check(path and (daily or (approval_file and run)), "WAIT_MANUAL_CONFIG")
     try:
-        parsed = approval.preflight(path, run, approval_file, action=action).parsed
+        parsed = (
+            approval.daily_permit(path, action).parsed
+            if daily
+            else approval.preflight(path, run, approval_file, action=action).parsed
+        )
     except WorkspaceError as exc:
         raise Error(exc.code) from None
     from wkg.infrastructure.instances import verify_pin
@@ -83,7 +88,7 @@ def runtime(action, transport=None):
     verify_pin(parsed)
     source = resolve_registry_source(None)
     registry = source.path if source.state in {"LOADED", "EMPTY"} else os.getenv("WKG_REGISTRY")
-    return Environment(run, path, approval_file, registry, parsed, transport)
+    return Environment(run or "", path, approval_file or "", registry, parsed, transport)
 
 
 def create_management(environment=runtime):

@@ -38,7 +38,7 @@ def same_runtime(rt):
     cfg = descriptor(instance_id())
     return (
         cfg["env_file"] == rt.path
-        and cfg["approval_file"] == rt.approval_path
+        and (not rt.approval_path or cfg["approval_file"] == rt.approval_path)
         and os.getenv("WKG_REGISTRY") == rt.registry
         and (
             not cfg["base_url"]

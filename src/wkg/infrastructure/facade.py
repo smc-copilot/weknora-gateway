@@ -24,7 +24,7 @@ def run(manager, actor, action, data):
     actor.require("emails", email)
     secret = provider_key({}, data) if configure else None
     check(not configure or secret not in (number, email), "INVALID_CREDENTIAL")
-    rt = manager.runtime("employee.onboard")
+    rt = manager.runtime(action)
     check(rt.registry, "REGISTRY_REQUIRED")
     op = "personal-" + mac("personal-op", [instance_id(), number, email])[:40]
     flow = Personal(manager, actor, email, op, rt, {})
@@ -62,7 +62,7 @@ class Personal(Employee):
         ]
         self.p = None
         if matches:
-            t = admin_auth.onboarding_target(scoped, self.email, ref)
+            t = admin_auth.onboarding_target(scoped, self.email, None)
             check(len(matches) == 1 and t and t["username"] == number, "IDENTITY_CONFLICT")
             profiles = [
                 p
@@ -88,11 +88,6 @@ class Personal(Employee):
     def prepare(self, permit, target, meta):
         self.permit, self.meta = permit, meta
         check(permit.parsed == self.rt.parsed, "CONFIG_DRIFT")
-        actions = set(permit.record["actions"])
-        check(
-            "employee.onboard" in actions and permit.record.get("allow_ingest") is True,
-            "WAIT_WRITE_APPROVAL",
-        )
         settings = self.actor.policy.get("employee_defaults", {})
         fields(settings, "", "source app_instance recipient_ref kb_name expires_at target_ref")
         check(
@@ -137,7 +132,6 @@ class Personal(Employee):
             )
         self.template = None
         if self.action == "employee.models":
-            check("model.configure" in actions, "WAIT_WRITE_APPROVAL")
             self.template = models.template(self.rt.path)
             dim = self.template.get("MODEL_EMBEDDING_DIMENSION", "")
             check(dim.isascii() and dim.isdigit() and len(dim) <= 5, "EMBEDDING_DIMENSION_REQUIRED")
@@ -211,12 +205,6 @@ class Personal(Employee):
                 )
                 self.legacy_ready = True
         if self.secret:
-            if (
-                not self.legacy_ready
-                and "kb_id" not in self.p
-                and not (previous and previous.get("kb"))
-            ):
-                check("kb.create" in self.permit.record["actions"], "WAIT_KB_APPROVAL")
             check(
                 not one(
                     c,
