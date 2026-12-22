@@ -1,0 +1,547 @@
+{
+  "repository": "smc-copilot/WeKnora",
+  "commit": "1ac70d7ee04e220bb1fd234caf847a00abfb7834",
+  "version": "0.9.1",
+  "files": [
+    {
+      "path": "src/LICENSE",
+      "git_blob_sha1": "08ad298cc277d43af6caa1df8218fd4d9d86b5bf",
+      "sha256": "5935f49975d7daf97857d7053b6fe45500a3b2ec31cc92a42a89a5fd98a86cea",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/LICENSE"
+    },
+    {
+      "path": "src/VERSION",
+      "git_blob_sha1": "f374f6662e9a1983e9b8a534a3295df618772ffe",
+      "sha256": "179a5390966e85c2071a87c1b31de13df67460665196f6529f8c4986842f81e5",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/VERSION"
+    },
+    {
+      "path": "src/internal/application/access/context.go",
+      "git_blob_sha1": "fbfe0796bf903ff6136bf00aa8736f457b779fed",
+      "sha256": "78021d66de6773d2330f48a42fabad3612c148dabb2525ab1463456a1e60271b",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/access/context.go"
+    },
+    {
+      "path": "src/internal/application/access/kb_search.go",
+      "git_blob_sha1": "ce29cc4a8da2fe57d7da3c50fcceca1247ec222b",
+      "sha256": "b55cc66b5b8413296e163f0f680a95c20af93246ac6a387226fd04d83bffb003",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/access/kb_search.go"
+    },
+    {
+      "path": "src/internal/application/access/kb_shares.go",
+      "git_blob_sha1": "b73957dbefb1f249d6ab10b52b46db4edac3b74b",
+      "sha256": "171b61807dcad49df776731b501fbed70401343ac659974e06cc34e9650c2f07",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/access/kb_shares.go"
+    },
+    {
+      "path": "src/internal/application/access/kb_transfer.go",
+      "git_blob_sha1": "b0ff9df87f086dbee5337c2853b7cedcec6e09ff",
+      "sha256": "48d7391eef7264789b19d52cf8f400cda4b3dbfacb9ed5df9e32cd7ff2246e94",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/access/kb_transfer.go"
+    },
+    {
+      "path": "src/internal/application/access/kb_write.go",
+      "git_blob_sha1": "282f663c18a19b4542d53066773617ef096925ce",
+      "sha256": "ce5fa590f7fb3c12f5d3700eb02f4fde103d6c8130eb660da0fde96d49d88385",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/access/kb_write.go"
+    },
+    {
+      "path": "src/internal/application/access/knowledgebase.go",
+      "git_blob_sha1": "4a875aab57d3dbe47a8155fd66b0773b3d12d54b",
+      "sha256": "9cb07a663d6d8cda80beae69eefacc6d43adad53156039557f732f972bac2e7c",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/access/knowledgebase.go"
+    },
+    {
+      "path": "src/internal/application/access/ownership.go",
+      "git_blob_sha1": "111c62f246f3bc73019c06434a2c3421607ab874",
+      "sha256": "791bbafe8f6ccfe4315b6f6aea383e1d2104d361f89c1b28cc26a2f8f98bb481",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/access/ownership.go"
+    },
+    {
+      "path": "src/internal/application/repository/chunk.go",
+      "git_blob_sha1": "780f7f65876cc4cfeb1a526eae0f6894514cf7fb",
+      "sha256": "9f90cf8aab25cd2ad8dca99d78969c2b5ee087aade64948a78fcf7e8f7103e2b",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/repository/chunk.go"
+    },
+    {
+      "path": "src/internal/application/repository/kbshare.go",
+      "git_blob_sha1": "1883735a39198c32ff46587f8ee5545937617c30",
+      "sha256": "252be1ef06b631414d516f05e5f84570822febd74805e90f83b48501e534acf2",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/repository/kbshare.go"
+    },
+    {
+      "path": "src/internal/application/repository/knowledge.go",
+      "git_blob_sha1": "236cf1a64d131664b61fa4f4fd983f74073794e7",
+      "sha256": "1a5f02aa2450120999c63b29d12a8032d8c9ae86b7d25d8c548e81882106f39f",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/repository/knowledge.go"
+    },
+    {
+      "path": "src/internal/application/repository/knowledgebase.go",
+      "git_blob_sha1": "3985943d60d74b8b1ec8f4ebf00d61e3fae9c74e",
+      "sha256": "a65bf6e219cec8379ae8e121a171fe7621878d03899db30dbfb6214fb4ba0086",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/repository/knowledgebase.go"
+    },
+    {
+      "path": "src/internal/application/repository/organization.go",
+      "git_blob_sha1": "4cc0e99e76b8d86e5a0b56c95de46c39bf492f59",
+      "sha256": "5549c18e8812fe6a670008fe5dfe8d88d407ed73ee977a2ba099503a6b2da58f",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/repository/organization.go"
+    },
+    {
+      "path": "src/internal/application/repository/tenant_api_key.go",
+      "git_blob_sha1": "de106a48528847271d02bfea89bf843870086398",
+      "sha256": "3dd55ed3ebb86491051a27057d1aca948201c1b9b5e88472efb575b57179e48c",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/repository/tenant_api_key.go"
+    },
+    {
+      "path": "src/internal/application/service/agent_share.go",
+      "git_blob_sha1": "7730e48c83316128ffa17d3efd43d8872b8d8475",
+      "sha256": "b056ab47c0ad24670d5820549e1ae31a7de2aa6afa51c9365478b5c441177271",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/agent_share.go"
+    },
+    {
+      "path": "src/internal/application/service/agent_share_scope.go",
+      "git_blob_sha1": "07e1ea950adb763bf87fc79b73d5ad97fcc49819",
+      "sha256": "424d39718a40ff34be478680f95fe200c7f5e5289e0fdf64a2e69856917cb6b2",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/agent_share_scope.go"
+    },
+    {
+      "path": "src/internal/application/service/chat_pipeline/filter_top_k.go",
+      "git_blob_sha1": "936a3b8c8d9ac0369be3e0b01923b46015e92f06",
+      "sha256": "b749c4f6d622eac5c054042ee79a03c029d8539d5ce626d22909b3933dabe20e",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/chat_pipeline/filter_top_k.go"
+    },
+    {
+      "path": "src/internal/application/service/chat_pipeline/merge.go",
+      "git_blob_sha1": "78af6e0cf0cfff2dcb37583b11901f611805aeba",
+      "sha256": "8aee520c8363bce6675cf74c8c874c1b7755c8e49bb41b3f047fd82b0ef11b95",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/chat_pipeline/merge.go"
+    },
+    {
+      "path": "src/internal/application/service/chat_pipeline/search.go",
+      "git_blob_sha1": "ef41363d37ced19e3b1aaf1a8e8c22b96315e1f0",
+      "sha256": "577eb78eb3d809fa8e8197527bf25eb4216a84d80f73c25b8b19b3284ff7e1b6",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/chat_pipeline/search.go"
+    },
+    {
+      "path": "src/internal/application/service/chat_pipeline/search_parallel.go",
+      "git_blob_sha1": "fb8ba98200d3b37b90de50fda3235711b84de53a",
+      "sha256": "bf3e13e66e80a11a007a3115cf89e07c64b12ebc429bda8424aa8e36e610ef9d",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/chat_pipeline/search_parallel.go"
+    },
+    {
+      "path": "src/internal/application/service/chat_pipeline/search_test.go",
+      "git_blob_sha1": "21a58a5fff297ec2d5143879c0e12c0cd743d000",
+      "sha256": "53b6165a0f1b2ee7cad10fb234158e151879fc818a39df6e18359955ef4142c1",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/chat_pipeline/search_test.go"
+    },
+    {
+      "path": "src/internal/application/service/chunk.go",
+      "git_blob_sha1": "f68794c052c0a79d16c2780734cc20173b09274b",
+      "sha256": "9e79c6f2a59c092307304a74f3682113a8568bcade748e45ca0169faab244aa6",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/chunk.go"
+    },
+    {
+      "path": "src/internal/application/service/kbshare.go",
+      "git_blob_sha1": "05b7b390b4eb85ee2654d6dbc06bd3cf833792d7",
+      "sha256": "e74b24b5fc390bb57eed887100707737610912abaa6138661ef21b9df929cefa",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/kbshare.go"
+    },
+    {
+      "path": "src/internal/application/service/knowledge.go",
+      "git_blob_sha1": "69561d43c56b8d1d783da99d1d9b45b7c2767b47",
+      "sha256": "c20ec3fe347373dc5779aab1cf4e0ad9b2c06ce042fa515057bbfdb950bdac90",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/knowledge.go"
+    },
+    {
+      "path": "src/internal/application/service/knowledge_shared_access_test.go",
+      "git_blob_sha1": "a405ec0dca88cf0ca5e968124dd4fa89bfe52a1b",
+      "sha256": "f8259b41fbfb727f711c5aa0a370cc42601327b739f2dad1bb1c34a38af48d8b",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/knowledge_shared_access_test.go"
+    },
+    {
+      "path": "src/internal/application/service/knowledgebase.go",
+      "git_blob_sha1": "1df57900910b6a3fb10f8feba264ff144b4e1f1f",
+      "sha256": "1c239bff0c853b13ced693b8501ecba956e4ffe9752db915a6ff259beb7795ba",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/knowledgebase.go"
+    },
+    {
+      "path": "src/internal/application/service/knowledgebase_access.go",
+      "git_blob_sha1": "b08bf99dfcf09142cba3c2ec568a4db861bfab64",
+      "sha256": "7cc318fc1a2b8b4d01d62ac04b0d99e4529de710617e84a19a5c0543b7f96c50",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/knowledgebase_access.go"
+    },
+    {
+      "path": "src/internal/application/service/knowledgebase_search.go",
+      "git_blob_sha1": "60c5d3409b2f4cbfffd371f8317219739e63093e",
+      "sha256": "6cdca32fbd3b37b5c2075fc6ed6ff25d9c658b0378f19c1f36a68629eb749bc3",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/knowledgebase_search.go"
+    },
+    {
+      "path": "src/internal/application/service/knowledgebase_search_fanout.go",
+      "git_blob_sha1": "923336ad9539b2f5c0f6722abe340c0b35a95015",
+      "sha256": "4e54e68f853707e4a6e3e1a5d3cc4344f4182bfaaf3d064afcd090ef8f550c17",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/knowledgebase_search_fanout.go"
+    },
+    {
+      "path": "src/internal/application/service/knowledgebase_search_results.go",
+      "git_blob_sha1": "a32ac52675e30d8fb8e4b6e573a0ded4a1d3a9ab",
+      "sha256": "130ee12a05aa771e55e6dc4e02353c0101d9d57fcc3f2718bc44302af22647f7",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/knowledgebase_search_results.go"
+    },
+    {
+      "path": "src/internal/application/service/knowledgebase_search_shared.go",
+      "git_blob_sha1": "95a8d887c8d35da2e66016581855a688d3c4685c",
+      "sha256": "ef1da287af1a190256dfe49d1243c778dcb74c6c3552177ad9bb4af3ffe37cba",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/knowledgebase_search_shared.go"
+    },
+    {
+      "path": "src/internal/application/service/knowledgebase_search_storegroup.go",
+      "git_blob_sha1": "d65493487a2f4ea8cc7c892be98009d5137595c4",
+      "sha256": "17b31becfc2187b8a11a90bb79b12812c57dfb48a7475ee7c9e87a1e856fdefa",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/knowledgebase_search_storegroup.go"
+    },
+    {
+      "path": "src/internal/application/service/organization.go",
+      "git_blob_sha1": "1cda5f90e7e9ead0bda1973441e51a001ffc13e8",
+      "sha256": "c349678c839705216974cef4abf1732c6a4e5501c0dc280ac619bde7e41def06",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/organization.go"
+    },
+    {
+      "path": "src/internal/application/service/session_knowledge_qa.go",
+      "git_blob_sha1": "15b1b3615adafb10ef299878a0d34f37a6302e6a",
+      "sha256": "abbb82b5950feeb3b81ece4c5cff35e383fb2d468ca38b191b4f0f43f85f24ef",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/session_knowledge_qa.go"
+    },
+    {
+      "path": "src/internal/application/service/session_qa_api_key_scope_test.go",
+      "git_blob_sha1": "c37a2a8a0662d397c8f8b1ef9a164beb53e89ddf",
+      "sha256": "2952b12040239ad5fcaeb95f915b584f64817b0bcee7fd709dac06f42f421803",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/session_qa_api_key_scope_test.go"
+    },
+    {
+      "path": "src/internal/application/service/tenant_api_key.go",
+      "git_blob_sha1": "09a5243da7ba3e4a01a33a5c60f8f547a57f9a32",
+      "sha256": "c38b6bb13805f8bb74ffc49fe5f4c0ffbd5166a764620030de6cfd1ce8d2adfd",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/tenant_api_key.go"
+    },
+    {
+      "path": "src/internal/application/service/tenant_api_key_test.go",
+      "git_blob_sha1": "ba9f56f93466f40b63167e00baf68b0e518ad965",
+      "sha256": "17e0f785d06dba6412e8b29ad1a31335e497c548884ef29da2be1d8e718160d0",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/application/service/tenant_api_key_test.go"
+    },
+    {
+      "path": "src/internal/handler/audit_log.go",
+      "git_blob_sha1": "0aa285e0883f5a6d070724bcfc4a291f5670f5b5",
+      "sha256": "2507d06865362fcca00eff7f3931431293445e6873c3e31b896a95d42f93ad0e",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/audit_log.go"
+    },
+    {
+      "path": "src/internal/handler/auth.go",
+      "git_blob_sha1": "af97cf249b5a5d4fed6af81c8f02c28b71007959",
+      "sha256": "b0845ac25dac162411fcf13cb7f8cb9f4b01fbfcfa485dd2df0fa5b2d72f1c4a",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/auth.go"
+    },
+    {
+      "path": "src/internal/handler/chunk.go",
+      "git_blob_sha1": "5bce7cd67d5f739bc8a25f57663145a54719725d",
+      "sha256": "b7c1bad70361eb3643a71562a7d2a63a6e4bfd8642327a76dad66d1497df36da",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/chunk.go"
+    },
+    {
+      "path": "src/internal/handler/chunker_debug.go",
+      "git_blob_sha1": "3ece73af3e984e4cb8e716dad7b25f36e5a2eb7b",
+      "sha256": "820d29305d3526d9da03ac97a0c0e403f60d082bb615a38c479e34bb3ad65f75",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/chunker_debug.go"
+    },
+    {
+      "path": "src/internal/handler/faq.go",
+      "git_blob_sha1": "bdaec1e00ed15812f9247506766a2c7ed02b6ca1",
+      "sha256": "84f427f5dc97a2799cd82dc6045b2a69701b82ec5eaaf667f82b3ff2aed8ebfb",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/faq.go"
+    },
+    {
+      "path": "src/internal/handler/faq_batch_patch.go",
+      "git_blob_sha1": "b890689470056eaa89ded9c33a7af310877bfa3e",
+      "sha256": "6109aed8fd201b9d33afc9dfb7445125f4db2726be70808af21245f0af0ac860",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/faq_batch_patch.go"
+    },
+    {
+      "path": "src/internal/handler/graph_search.go",
+      "git_blob_sha1": "7aee3726a9bca6aa73a65ea42201435727e9d0d9",
+      "sha256": "fc8da9fb78e3af6b1d8e7d223b77b87b857260b865f9e84a846f863154202375",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/graph_search.go"
+    },
+    {
+      "path": "src/internal/handler/initialization.go",
+      "git_blob_sha1": "3597b00c0945d9857341c5409a8c000c50599e83",
+      "sha256": "8c3c51f9de73eb28a396ca0353f2c9a6ea54d83e9a406e9605c80187e151a63c",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/initialization.go"
+    },
+    {
+      "path": "src/internal/handler/kb_access.go",
+      "git_blob_sha1": "6cc1a4e1fb1138b6c2c7e1860ade3c4107dbaf13",
+      "sha256": "d484efe7943511d17a661a68a9a395e4fded02e7095b94dc82c8880634d2df17",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/kb_access.go"
+    },
+    {
+      "path": "src/internal/handler/knowledge.go",
+      "git_blob_sha1": "01e57bf4698317ed80e74830e3ef83470f92c845",
+      "sha256": "0c2d142e865fff7cf780db88f87733a80dc12a21151eff331887bf0510d26ad4",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/knowledge.go"
+    },
+    {
+      "path": "src/internal/handler/knowledge_api_key_scope_test.go",
+      "git_blob_sha1": "fb3c8ac47420bcccfabc7ec6e0f600213ee6fe7c",
+      "sha256": "5063924e8716624376b565480373f4afac647a0e30048867715e983c7e9a985d",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/knowledge_api_key_scope_test.go"
+    },
+    {
+      "path": "src/internal/handler/knowledge_download.go",
+      "git_blob_sha1": "cf9ad0cd3a5952f71cefb629487c1753aa4d715b",
+      "sha256": "dcb81fe723e42dcf30dcf7be30c7e9ca0978f701b94a086c866929c0099d743d",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/knowledge_download.go"
+    },
+    {
+      "path": "src/internal/handler/knowledgebase.go",
+      "git_blob_sha1": "6251608543b0fc1d368a4a5737a7d479944aebb4",
+      "sha256": "75025bd552f14f2359d83c254397a7b0cea59385355b57bd452db0304de69795",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/knowledgebase.go"
+    },
+    {
+      "path": "src/internal/handler/organization.go",
+      "git_blob_sha1": "7d3d82828b00815d5be61daa893caf3ca2b95c99",
+      "sha256": "2a80b744af906cee80e4555d31dd6d5e01a6e35601f0f31d55ac148981164491",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/organization.go"
+    },
+    {
+      "path": "src/internal/handler/session/qa.go",
+      "git_blob_sha1": "a27fbe26fddfde52bf963a11e9741174368eba5e",
+      "sha256": "9fdbdcc1c11d10bc8c8e64698f04f065cb18d5a7386e1e69d9041d4ea492da07",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/session/qa.go"
+    },
+    {
+      "path": "src/internal/handler/session/types.go",
+      "git_blob_sha1": "2bb03c979574d34e000a5bea26dcebc9d52430f8",
+      "sha256": "55aa37f97b4fc6360a76c78a11151f096c9c5db00987e50d2b9ea83de540349a",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/session/types.go"
+    },
+    {
+      "path": "src/internal/handler/shared_agent_access.go",
+      "git_blob_sha1": "e89494f0f10d5b19ebf54ae98633936f330984b2",
+      "sha256": "a0435762a4faf36240e48902926b0ac24f781ca2bae68a216e004919de981adf",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/shared_agent_access.go"
+    },
+    {
+      "path": "src/internal/handler/tag.go",
+      "git_blob_sha1": "c41548600f877104756cded45868dfe09037b20a",
+      "sha256": "e8d8fbf57f4fc9129472c0e46d46bf2f425f482f8e79feba2144aaaaf749ea2d",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/tag.go"
+    },
+    {
+      "path": "src/internal/handler/tenant.go",
+      "git_blob_sha1": "e249d950ec7ddb46758b8793b9e4aa6bbdb6b6cf",
+      "sha256": "01ee0960fcad720a24b40ec2d128e89f52118a6018904e9c4589b2a2f0af7ff7",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/tenant.go"
+    },
+    {
+      "path": "src/internal/handler/tenant_api_key_validation_test.go",
+      "git_blob_sha1": "020cfd777f789d552536b48a7193846e0365671c",
+      "sha256": "06f116b92ecfeb381635740694c48e0819a1995f5de0d6ebc14a0e2d0cfae022",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/tenant_api_key_validation_test.go"
+    },
+    {
+      "path": "src/internal/handler/wiki_page.go",
+      "git_blob_sha1": "08f3ebac8770ae92bdebf3b97cf30ea8e3c7e820",
+      "sha256": "d45e1a33f214e4ca16c94980fb19b4bf791aeea25d471478559d3708d0e72f32",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/wiki_page.go"
+    },
+    {
+      "path": "src/internal/handler/wiki_recovery.go",
+      "git_blob_sha1": "375c91105e6e429171935031e5a260c3adefe31d",
+      "sha256": "a7351baeb59fc5ec5590d8c2230ec49748646fa6ccdf2cb5f446e22d2047f583",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/handler/wiki_recovery.go"
+    },
+    {
+      "path": "src/internal/logger/logger.go",
+      "git_blob_sha1": "8c2990a4ae06d4ff071b33968a3eae65fb9f57f9",
+      "sha256": "ebbc51ea22b46a9e843935d40135e70ae406c722260e383dfe2da2ff0c8c9d58",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/logger/logger.go"
+    },
+    {
+      "path": "src/internal/middleware/api_key_gate.go",
+      "git_blob_sha1": "3963e80c556e446f7ea9c4713e7e1d3b4f2de31e",
+      "sha256": "3837920e76ffb84ef3a6783fa2cc16c89bcb4bba3e9e401a9402edb9f548c16f",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/middleware/api_key_gate.go"
+    },
+    {
+      "path": "src/internal/middleware/auth.go",
+      "git_blob_sha1": "2429b96702ab650c307e12e306e8586df003f53d",
+      "sha256": "684cfb26f16c5857f8979203732d22f4efaa4de8072564f85f27548cd64be6bc",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/middleware/auth.go"
+    },
+    {
+      "path": "src/internal/middleware/auth_context.go",
+      "git_blob_sha1": "bb231f8c8e39c95e92bdcde0d846c2183fc17e1b",
+      "sha256": "2f41ae23fbf846a31e333a28e5de8e7593615bcfee8c04430e422bc64c883c46",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/middleware/auth_context.go"
+    },
+    {
+      "path": "src/internal/middleware/kb_access.go",
+      "git_blob_sha1": "102e45a290a4d405f4bd14e7b15d98b5ec4b0b2a",
+      "sha256": "83a03791014daa17852994886815e835e020f6e75150a3a4338660fbf1f7680f",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/middleware/kb_access.go"
+    },
+    {
+      "path": "src/internal/middleware/kb_access_test.go",
+      "git_blob_sha1": "585b5e2f054194d23f63583750bcbd6979b244ad",
+      "sha256": "7d1868db6241fab7e2abeff5215755f8b50ae71b9d4d07e3b5b841a1910bf142",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/middleware/kb_access_test.go"
+    },
+    {
+      "path": "src/internal/middleware/rbac.go",
+      "git_blob_sha1": "2d5c62b657086473538177277207268cc409d9db",
+      "sha256": "3712beb70ea54c102497d3c2800a9c378655bc1a86c70c2a219b9dc72b6b45cf",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/middleware/rbac.go"
+    },
+    {
+      "path": "src/internal/router/rbac.go",
+      "git_blob_sha1": "d23b21ad5b04620245a872307f2f27a91893d820",
+      "sha256": "6183b1d7bea550274787ca651ddc5fde326a219a58f632802fba8b016f3d087b",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/rbac.go"
+    },
+    {
+      "path": "src/internal/router/router.go",
+      "git_blob_sha1": "00ce75f969e15ee4e341beff32704acc8e79ed3c",
+      "sha256": "ca822008a662c09a79d39c50f917d14e82cfe1361d21a6e58c4b71abca9fc4e3",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/router.go"
+    },
+    {
+      "path": "src/internal/router/routes_agent.go",
+      "git_blob_sha1": "8a0046dee419cd45caf1673dd7607a7b7c2f3463",
+      "sha256": "a95c59f4b89d1cb67fab9b48d2c4c36ad781716cae0f0a36027bedd1c7ed8452",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_agent.go"
+    },
+    {
+      "path": "src/internal/router/routes_auth_tenant.go",
+      "git_blob_sha1": "fb4e0e645dcc5895760ba6e0ec70807627ec1edd",
+      "sha256": "e97d3e7863094348edf4a3746fff00e0aa0c1a83b7ee9f3e3810a279992cd906",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_auth_tenant.go"
+    },
+    {
+      "path": "src/internal/router/routes_chat.go",
+      "git_blob_sha1": "ce55653b5394764b62f62341ab0178ba9d2595c0",
+      "sha256": "b2a8112e18c9a6db1c0fbc4465e357248f3af351c20d4effa64b6a43d5c697b8",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_chat.go"
+    },
+    {
+      "path": "src/internal/router/routes_graph.go",
+      "git_blob_sha1": "f81729e77dd55b1b8dcaffbf061c051f57271985",
+      "sha256": "8d6e366813c2aa5dbeac275b604c0a79af9f5d378af213a74162f9d29eff17ff",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_graph.go"
+    },
+    {
+      "path": "src/internal/router/routes_infra.go",
+      "git_blob_sha1": "a65e4918493372464f0226112175f9a4cfd1b16a",
+      "sha256": "0a03390de168e87364681901656caca1b58c2e497c5a13939563bf7d1b52d7a9",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_infra.go"
+    },
+    {
+      "path": "src/internal/router/routes_knowledge.go",
+      "git_blob_sha1": "7611313069f8b8b196b23336ce1fd5aa350f557d",
+      "sha256": "5569cfc2acf1b1bfe2cc93a1ef5f186ccb5f2a9b866ae547c5da7f0f2665264b",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_knowledge.go"
+    },
+    {
+      "path": "src/internal/router/routes_mcp_endpoint.go",
+      "git_blob_sha1": "aa7b622a2707bc561261d58b1193757de80498bd",
+      "sha256": "f6ab5c96604b6b1f5d4e9b592ab5e3fc566442c15f0eec23f87246ce4c2b435e",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/router/routes_mcp_endpoint.go"
+    },
+    {
+      "path": "src/internal/types/agent_share_source.go",
+      "git_blob_sha1": "d6eaf073e2d9bd51f9926798b451cff4fa7b3949",
+      "sha256": "cab308f46e54c17bb483a9bab97a8ac0edf6fb35e1ed8fd6887c77ff9751069d",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/agent_share_source.go"
+    },
+    {
+      "path": "src/internal/types/chat_manage.go",
+      "git_blob_sha1": "862b0b7e6cadffeb68d836d8856a29dd93716f9b",
+      "sha256": "854dd146e4f2cd794c71a9812c3ad9b3cc826204da8d7a6dfaec2723d898669a",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/chat_manage.go"
+    },
+    {
+      "path": "src/internal/types/chunk.go",
+      "git_blob_sha1": "61487a162ab7d2147b5b8c2ac68ef71d170aea9d",
+      "sha256": "abaeb806baa9c8bd2cf9bb93da636b692e7a37ba3af59486e64184513e4052d8",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/chunk.go"
+    },
+    {
+      "path": "src/internal/types/context_clone.go",
+      "git_blob_sha1": "92959ed3bb586078084159ba42a675eaa3315dd8",
+      "sha256": "e3c032716fa7a48e2191679969d21360089acb2f649a60c66ac10e863eb77c50",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/context_clone.go"
+    },
+    {
+      "path": "src/internal/types/context_helpers.go",
+      "git_blob_sha1": "d43534e533a2dbd8c09d6dc3e01cb25a2ee492e2",
+      "sha256": "848f4355da33157b926e08b8a94b083e177f8d6f0e1b9253f78946aabe0f55f1",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/context_helpers.go"
+    },
+    {
+      "path": "src/internal/types/graph_search.go",
+      "git_blob_sha1": "e930e39d5e2e0a83bd5e99ebc113eaf179852930",
+      "sha256": "3c8337ffb92b4af005e5a69583cff188dab4255b61127998caf8710c5f522339",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/graph_search.go"
+    },
+    {
+      "path": "src/internal/types/interfaces/organization.go",
+      "git_blob_sha1": "65b5cc57561a940d54b7dca12242b71da0628413",
+      "sha256": "f9ee4e60e311c11cf6d178dda77178bf6ed7db3d9d77676ec9299041b2290b5b",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/interfaces/organization.go"
+    },
+    {
+      "path": "src/internal/types/knowledge.go",
+      "git_blob_sha1": "789e8eb72ffb6b1723673ecbe4e20663b0ef733b",
+      "sha256": "23cf4bf72415a324bc44a8d91fd16157222cbe785f0b14fad32287dc3ec15c35",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/knowledge.go"
+    },
+    {
+      "path": "src/internal/types/knowledgebase.go",
+      "git_blob_sha1": "c3ff61a474da49636cdf27d8bf7835c6c23e87af",
+      "sha256": "5586b1103269ca3252372273fbc889c6261188f372f83f28c3e7a5de68d8397e",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/knowledgebase.go"
+    },
+    {
+      "path": "src/internal/types/organization.go",
+      "git_blob_sha1": "6de430ee02e7e9cc8b81e36d5cd6459e361d0f7c",
+      "sha256": "4510dd4e9ae3e8680747a650f52b7245d2f1c021484d506cb0cec7aae558807d",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/organization.go"
+    },
+    {
+      "path": "src/internal/types/principal.go",
+      "git_blob_sha1": "71d02577b170a03b3e9d7d7e77001e09d37893bd",
+      "sha256": "c0611eb1a8cd62533fa506d522bef1fd50c0b3f8e6eacfdc10396062b1e320f5",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/principal.go"
+    },
+    {
+      "path": "src/internal/types/search.go",
+      "git_blob_sha1": "8c8d13d910f12bda824a37105fd1f7837e8a7b04",
+      "sha256": "2900ef2d1ce3482bc7429493f1705c171939d665453426e34e568d480e5cbeb8",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/search.go"
+    },
+    {
+      "path": "src/internal/types/tenant_api_key.go",
+      "git_blob_sha1": "3ca48e12281a0355c4ea0dcd8edfcbcb1701ffed",
+      "sha256": "7d021b05584b02f095112266ac349392b7a5464c43dc238a9845ad014a27caa0",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/tenant_api_key.go"
+    },
+    {
+      "path": "src/internal/types/tenant_api_key_scope_test.go",
+      "git_blob_sha1": "c560d868df968710f0050a363ce41a3cfc0654e8",
+      "sha256": "c45450b3db32e92576616e640e6b7656444a5fa831e18117184cb66510f59eaf",
+      "url": "https://github.com/smc-copilot/WeKnora/blob/1ac70d7ee04e220bb1fd234caf847a00abfb7834/internal/types/tenant_api_key_scope_test.go"
+    }
+  ]
+}
