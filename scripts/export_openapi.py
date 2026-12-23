@@ -306,7 +306,26 @@ def document():
                 operation["requestBody"]["content"]["application/json"]["example"] = {
                     "attachment_ref": "uploaded-ref"
                 }
+            if name in ("employee.ensure", "employee.models"):
+                purpose = (
+                    "用工号和邮箱创建或复用员工，返回同一有效业务 Key。无需模型 Token。"
+                    if name == "employee.ensure"
+                    else "传工号、邮箱及员工的模型 Token，核实四个默认角色和自有文档库。"
+                )
+                operation["description"] = purpose + (
+                    "由运维先登记实例。日常调用免 H1，无需传目标引用或内部编号。"
+                    "主实例未登记或地址不符返回 409 CONFIG_DRIFT，停用返回 503 INSTANCE_DISABLED。"
+                )
+            if name in ("instance.register", "instance.status", "instance.probe"):
+                operation["description"] = {
+                    "instance.register": "运维凭有效 H1 登记实例，首次版本为 0。保存地址约束和稳定目标，不开通员工。",
+                    "instance.status": "运维核实实例状态。员工办理要求 registered 和 enabled 同时为 true。",
+                    "instance.probe": "凭 H1 访问上游验证管理员。探测结果不写入实例登记。",
+                }[name]
             examples = {
+                "instance.register": {"op_id": "register-primary-01", "expected_version": 0},
+                "instance.status": {},
+                "instance.probe": {},
                 "employee.ensure": {"employee_no": "E1001", "email": "employee@example.org"},
                 "employee.models": {
                     "employee_no": "E1001",

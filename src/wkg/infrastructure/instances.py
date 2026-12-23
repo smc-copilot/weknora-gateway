@@ -66,11 +66,16 @@ def available(c, key, base=None, *, management=False):
     return row["version"]
 
 
-def verify_pin(parsed):
+def verify_pin(parsed, *, registered=False):
     with db() as c:
         row = current(c, instance_id())
-        if row:
-            check(row["pin"] == mac("endpoint", parsed["normalized_base_url"]), "CONFIG_DRIFT")
+    if registered:
+        # The primary fallback in available() is for existing connections, not enrolment.
+        check(row is not None, "CONFIG_DRIFT")
+        check(row["enabled"], "INSTANCE_DISABLED")
+    if row:
+        check(row["pin"] == mac("endpoint", parsed["normalized_base_url"]), "CONFIG_DRIFT")
+    return row
 
 
 def ensure():
@@ -125,8 +130,10 @@ def operate(manager, actor, action, d):
                 check(same == (bound["instance_id"] == key), "INSTANCE_CONFLICT")
             other = control.read(c, control.ref("origin", pin))
             check(not other or other["id"] == key, "INSTANCE_CONFLICT")
+            # Keep the same target when an operator renews H1 or re-enables the instance.
+            rt.permit.recheck()
             control.put(c, control.ref("origin", pin), actor.name, {"id": key})
-            row = dict(pin=pin, enabled=True, version=1)
+            row = dict(pin=pin, enabled=True, version=1, target_ref=rt.permit.record["target_ref"])
         else:
             check(old and type(d["enabled"]) is bool, "INSTANCE_CONFLICT")
             if d["enabled"]:

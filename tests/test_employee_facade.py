@@ -22,6 +22,36 @@ ENSURE = "/employees/ensure"
 MODELS = "/employees/models"
 
 
+def register_site(s):
+    # The portal retains its two actions. Only the temporary deployment identity can register.
+    operator = generate()
+    original = s.path.read_bytes()
+    client = dict(
+        actor="registrar",
+        enabled=True,
+        expires_at=s.actor["expires_at"],
+        sha256=operator["sha256"],
+        actions=["instance.register"],
+        instances=["primary"],
+    )
+    try:
+        s.path.write_text(json.dumps({"clients": [client]}))
+        r = _post(
+            s.client,
+            operator["admin_key"],
+            "/instances/register",
+            dict(op_id=uid(), expected_version=0),
+        )
+        assert r.status_code == 200, r.json()["code"]
+    finally:
+        s.path.write_bytes(original)
+
+
+@pytest.fixture(autouse=True)
+def registered_instance(svc):
+    register_site(svc)
+
+
 def request(s, path=ENSURE, staff=STAFF, token=None, **extra):
     body = {**staff, **extra}
     if token is not None:
@@ -110,8 +140,11 @@ def test_no_template_required_and_no_early_access(fac):
     assert not s.docs and s.directory.user_posts == s.directory.key_posts == 1
 
 
-def test_facade_roundtrip(fac, caplog, capsys):
+def test_facade_roundtrip(fac, caplog, capsys, monkeypatch):
     s = fac
+    s.permit.unlink()
+    for key in ("WKG_APPROVAL_FILE", "WKG_RUN_ID", "WKG_CANDIDATE_DIGEST"):
+        monkeypatch.delenv(key, raising=False)
     key = ensure(s)["business_key"]
     configure(s)
     before = list(s.writes)

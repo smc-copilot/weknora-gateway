@@ -22,7 +22,11 @@
 
 ## A2 身份、授权与凭证
 
-管理端 [两个员工场景](RESOURCE_MANAGEMENT.md) 由 [admin](../src/wkg/interfaces/admin.py) 鉴权，[Management](../src/wkg/application/management.py) 分派，[Personal](../src/wkg/infrastructure/facade.py) 复用账户锁、空间目标锁、用户名与邮箱核验与绑定回读。工号、邮箱与管理身份按实例绑定。未决创建先查原目标，不能盲发。日常 `ensure` / `models` 只校验管理 Key、工号和邮箱。H1 只用于首次上线或更换实例时的一次现场确认。
+管理端 [两个员工场景](RESOURCE_MANAGEMENT.md) 由 [admin](../src/wkg/interfaces/admin.py) 鉴权，[Management](../src/wkg/application/management.py) 分派，[Personal](../src/wkg/infrastructure/facade.py) 复用账户锁、空间目标锁、用户名与邮箱核验与绑定回读。工号、邮箱与管理身份按实例绑定。未决创建先查原目标，不能盲发。
+
+[实例登记](../src/wkg/infrastructure/instances.py)在 H1 校验后将规范化地址的校验值、稳定的 `target_ref`、启用状态和版本写入既有受完整性保护的控制记录。探测不写登记。仅有地址校验值的早期登记在空站点使用实例标签作为稳定目标。所有路径都保留员工身份、地址与授权范围的幂等检查，禁止依据重试重写已存指纹。
+
+[启动组装](../src/wkg/bootstrap.py)只对 `employee.ensure`、`employee.models` 选择[日常办理许可](../src/wkg/infrastructure/approval.py)。两者按管理身份选择实例，核对地址、登记及启用状态，不合成 H1 批准结果。一次请求复用同一许可快照，写入前重查登记版本、配置与身份。实例在请求中停用再启用也会使原快照失效。实例版本参与请求内检查，独立于跨请求的员工幂等标识。其他受控操作继续核验其 H1。
 
 [个人 Key 托管](../src/wkg/infrastructure/personal_keys.py) 复用 schema 006 的受保护记录。账户映射和密钥状态按用途分离，密文用主密钥派生的独立 Fernet 密钥加密，业务鉴权只查摘要。禁止单独清理这些控制记录。新员工的禁用 grant 与只读 Key、加密副本在同一事务持久化。已验证的历史摘要 Key 仅在 ensure 首次接管时原子轮换。传统 `/keys/issue` 和 `/employees/onboard` 保持一次性交付、独立签收。
 
@@ -81,6 +85,7 @@ Python 3.12、PostgreSQL 16、psycopg 3 显式 SQL。依赖与格式见 [pyproje
 
 | 需要判断什么 | 查哪份记录 | 不能用来替代它的结果 |
 |---|---|---|
+| 实例是否允许员工办理 | 已登记且启用的实例控制记录，核对规范化地址和请求开始时的版本 | 探针成功、单独设置固定地址或旧业务连接可用 |
 | 某员工对应哪个目标 | [工号与邮箱绑定](../src/wkg/infrastructure/facade.py)或[历史目录](../src/wkg/infrastructure/directory.py)中的可信资料加上游用户、个人空间与成员实况 | 一个邮箱字符串或管理员自己的空间 |
 | 空间 Key 已托管并能访问该连接 | `workspace_ops`、`connections` 与 registry 中 `proof_ref` 的有效条目，核对原生 Key ID 和绑定 | 只有候选密钥、HTTP 200 或新库空记录 |
 | 员工个人 Key 可交付 | [托管记录](../src/wkg/infrastructure/personal_keys.py)、管理身份、员工映射、连接及 Key 现态 | 仅凭邮箱、历史摘要、模型状态 |

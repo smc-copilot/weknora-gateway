@@ -62,6 +62,7 @@ class Environment:
     registry: str | None
     parsed: dict = field(repr=False)
     transport: object = None
+    permit: approval.Permit | None = field(default=None, repr=False)
 
 
 def runtime(action, transport=None):
@@ -70,25 +71,27 @@ def runtime(action, transport=None):
 
     cfg = descriptor(instance_id())
     path = cfg["env_file"]
-    approval_file = cfg["approval_file"]
-    run = os.getenv("WKG_RUN_ID")
-    daily = action in ("employee.ensure", "employee.models")
+    daily = action in approval.DAILY_ACTIONS
+    approval_file = None if daily else cfg["approval_file"]
+    run = None if daily else os.getenv("WKG_RUN_ID")
     check(path and (daily or (approval_file and run)), "WAIT_MANUAL_CONFIG")
     try:
-        parsed = (
-            approval.daily_permit(path, action).parsed
+        permit = (
+            approval.daily_permit(path, action)
             if daily
-            else approval.preflight(path, run, approval_file, action=action).parsed
+            else approval.preflight(path, run, approval_file, action=action)
         )
+        parsed = permit.parsed
     except WorkspaceError as exc:
         raise Error(exc.code) from None
     from wkg.infrastructure.instances import verify_pin
     from wkg.infrastructure.registry_source import resolve_registry_source
 
-    verify_pin(parsed)
+    if not daily:
+        verify_pin(parsed)
     source = resolve_registry_source(None)
     registry = source.path if source.state in {"LOADED", "EMPTY"} else os.getenv("WKG_REGISTRY")
-    return Environment(run or "", path, approval_file or "", registry, parsed, transport)
+    return Environment(permit.run, path, permit.approval_file, registry, parsed, transport, permit)
 
 
 def create_management(environment=runtime):

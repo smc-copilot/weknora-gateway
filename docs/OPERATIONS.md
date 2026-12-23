@@ -37,14 +37,14 @@ WKG_MASTER_KEY_FILE=/etc/weknora-gateway/private/master
 WKG_REGISTRY=/var/lib/weknora-gateway/vault/registry.json
 ```
 
-启用管理功能时再加入以下项。NocoBase 日常 `ensure` / `models` 只需要管理策略和实例文件。H1 运行号、审批文件和候选摘要只在首次上线或更换实例时配置，不要带占位值做现场确认。
+启用管理功能时再加入以下项。NocoBase 的两个员工入口依赖管理策略、实例文件和有效的实例登记。首次登记或更换实例时由运维完成人工确认。登记完成后，日常办理免 H1。
 
 ```dotenv
 WKG_ADMIN_POLICY_FILE=/etc/weknora-gateway/private/admin-policy.json
 WKG_ADMIN_ENV_FILE=/etc/weknora-gateway/private/instance.env
 ```
 
-首次上线或更换实例时再追加：
+首次登记、更换实例或办理其他要求 H1 的运维操作时，按实际批准内容追加下列变量。示例占位值不能作为许可。
 
 ```dotenv
 WKG_APPROVAL_FILE=/etc/weknora-gateway/private/approval.json
@@ -59,9 +59,9 @@ WKG_CANDIDATE_DIGEST=REPLACE_WITH_APPROVED_DIGEST
 | `WKG_REGISTRY` | 空间凭证文件的绝对路径。全新实例可由开通流程在已有私有目录内创建。含原生空间 Key 明文，按秘密保管 |
 | `WKG_ADMIN_POLICY_FILE` | [管理调用方策略](../examples/admin-policy.example.json)，默认禁用。文件只存摘要和授权范围 |
 | `WKG_ADMIN_ENV_FILE` | 人工维护的 [实例环境文件](../.env.example) 的绝对路径，读 WeKnora 四项、可选 `WEKNORA_API_KEY_NAME` 和模型模板。该文件不自动注入服务进程 |
-| `WKG_RUN_ID`、`WKG_APPROVAL_FILE` | 仅首次上线或更换实例时使用，对应本轮运行 ID 和 [H1 授权记录](../examples/approval.example.json)。样例已禁用且过期。日常 `ensure` / `models` 不读取这两项 |
-| `WKG_CANDIDATE_DIGEST` | 仅首次上线或更换实例时使用。由部署方固定的候选清单摘要，与 H1 文件中的 `candidate_ref` 严格相等，禁止从请求或该文件反填。日常员工办理和业务端不用设置 |
-| `WKG_CONFIRMED_BASE_URL`、`WKG_CA_FILE` | 可选。业务连接固定的 WeKnora 实例，以及私有 CA 证书路径 |
+| `WKG_RUN_ID`、`WKG_APPROVAL_FILE` | 登记和受控操作对应本轮运行 ID 和 [H1 授权记录](../examples/approval.example.json)。样例已禁用且过期。日常 `ensure` / `models` 不读取这两项 |
+| `WKG_CANDIDATE_DIGEST` | 由部署方固定的候选清单摘要，与 H1 文件中的 `candidate_ref` 严格相等，禁止从请求或该文件反填。日常员工办理和业务端不用设置 |
+| `WKG_CONFIRMED_BASE_URL`、`WKG_CA_FILE` | 可选。主实例附加地址约束，以及私有 CA 证书路径。单独指定固定地址不能代替登记 |
 
 - DSN 和主密钥优先取 `_FILE`，避免同时设置明文变量。服务不自动选择仓库根目录或 `src/` 的 `.env`、`private/`。实例文件的四项是 `WEKNORA_BASE_URL`、`WEKNORA_ADMIN_USERNAME`、`WEKNORA_ADMIN_PASSWORD`、`WEKNORA_PLATFORM_API_KEY`。同一文件放空间 Key 名称和[模型模板](RESOURCE_MANAGEMENT.md)，供应商 Key 按员工下发。NocoBase 的管理策略、默认值和旧员工换钥影响见[接入指南](RESOURCE_MANAGEMENT.md)。数据库中的 `resource_operations` 含员工身份绑定和加密后的个人 Key，禁止将其作为临时日志清空，恢复时与原主密钥、registry 一起核对。
 - 私有目录 0700、私有文件 0600，归服务账号所有，使用普通文件。服务仅在指定的 vault 持久化目录写 registry 和锁文件。迁移到自定义路径时同步调整 unit 的 `ReadWritePaths`。`--registry-file` 和 `WKG_REGISTRY` 指向两个不同的已有文件会报 `REGISTRY_SOURCE_CONFLICT`。
@@ -141,6 +141,18 @@ echo '{"business_key_id":"key-01","expected_space_ref":"10005"}' | wkg workspace
 使用实际 Key 编号，禁止输入业务 Key 明文。该检查不证明远端归属。首次上线或更换实例时，由负责人确认实例和授权范围。日常员工办理不重复提交 H1。
 
 ## 6. 受控操作
+
+### 员工办理前的实例登记
+
+先隔离外部流量，核实服务就绪。使用独立运维管理 Key，通过受保护连接向 `/api/v1/admin` 下的路径发送 POST、JSON 和管理 Bearer。此处的步骤由运维办理。不要给 NocoBase 授予实例管理动作。首次涉及真实实例时停下，由现场负责人配置和确认目标。
+
+1. 运维管理身份固定 `instance_id` 和 `instances` 范围，例如 `primary` 与 `["primary"]`，按需授予 `instance.status`、`instance.register`。调用 `/instances/status`，请求体为 `{}`。同时查看 `registered`、`enabled` 和 `version`。未登记的主实例也可能显示 `enabled=true`。健康探针和该字段都不能单独证明已登记。
+2. 已登记且启用时核实实例配置，跳过登记。仅有旧版地址登记、尚无员工的环境沿用已确认地址，以实例标签作为目标，无需换钥或改库。未登记时人工核对 H1 有效期、`approved`、`live_read`、`read` 动作、运行号、独立候选摘要、规范化地址、实例和稳定的 `target_ref`，按[授权样例](../examples/approval.example.json)补齐操作者、授权、环境和配置版本。不要把员工邮箱或凭证写入目标引用。
+3. 对未登记实例调用 `/instances/register`，示例为 `{"op_id":"register-primary-01","expected_version":0}`。每次新操作使用唯一操作号，响应丢失先查状态。同号重试保持原意图。登记保存本地地址约束和目标引用，不调用上游创建员工。需要核实管理员连通时另授予 `instance.probe` 并调用 `/instances/probe`，请求体为 `{}`。探测会访问上游，不会保存登记。
+4. 复查状态，应有 `registered=true`、`enabled=true`，新登记版本为 1。日常办理可撤掉临时 H1 环境变量并重启服务。其他实例仍保留目录中规定的文件路径。仅保留[管理接入指南](RESOURCE_MANAGEMENT.md)中的员工动作，核对工号、邮箱、同一业务 Key 和模型配置结果。
+5. 地址不符时先停止办理。误改地址可恢复登记时的正确配置。确定更换实例须按新标签、独立身份和新 H1 登记，禁止覆盖原记录。停用后如需恢复同一实例，由有 `instance.set` 权限的运维人员核对原目标，使用当前版本及有效 H1 重新启用。不要通过删库、删控制记录或修改 registry 解除冲突。
+
+此修订沿用 schema 006。已在 006 的站点无需执行数据迁移。恢复数据库须同时核对实例登记、原主密钥和 registry。
 
 ### 原生凭证和身份
 

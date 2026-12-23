@@ -62,7 +62,7 @@ class Personal(Employee):
         ]
         self.p = None
         if matches:
-            t = admin_auth.onboarding_target(scoped, self.email, None)
+            t = admin_auth.onboarding_target(scoped, self.email, ref)
             check(len(matches) == 1 and t and t["username"] == number, "IDENTITY_CONFLICT")
             profiles = [
                 p

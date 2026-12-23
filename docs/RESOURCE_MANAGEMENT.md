@@ -4,6 +4,8 @@
 
 ## 1. NocoBase 只用两个入口
 
+由运维在[首次启用时登记实例](OPERATIONS.md#员工办理前的实例登记)。登记完成后，NocoBase 只持有本节两个动作的管理 Key，日常办理免 H1。
+
 统一使用 HTTPS。两个入口只接受 `Content-Type: application/json` 和管理身份 `Authorization: Bearer <management-key>`。禁止通过查询串、扩展字段或附加身份头传入上游参数。请求不需要 `Idempotency-Key`、`op_id`、内部 ID 或版本号。重试沿用同一工号和邮箱。接口按管理身份选择实例。
 
 ### 1.1 创建或复用知识库用户
@@ -44,11 +46,13 @@
 | 202，`IN_PROGRESS` / `CONFIRM_PENDING` | 对同一员工用原业务字段稍后重查。模型操作需再次传本次 Token |
 | 400 / 413 | 检查字段、格式与 2 MiB 上限。禁止透传内部字段 |
 | 401 / 403 | 核验管理身份、动作和允许范围。业务 Key 不可调用这两个接口 |
+| 409，`CONFIG_DRIFT` | 暂停办理，通知运维核实是否登记、实例地址及本次请求期间配置是否变化。不要换工号或重新签发 |
+| 503，`INSTANCE_DISABLED` | 实例已停用或所选非默认实例尚未启用。请运维核对实例标签和状态，禁止改投其他实例 |
 | 409，身份、授权、Token 或托管冲突 | 停止自动重试，保留请求号，核实身份、连接和已有凭证。已撤销的 Key 禁止重签恢复 |
 | 409，`USER_CREATE_UNKNOWN`、`KB_CREATE_UNKNOWN`、`PROVISION_UNKNOWN`、`RECONCILE_REQUIRED` | 用原参数重查已存在资源，仍未明确则人工对账。禁止换号强发 |
 | 502 / 503，超时、实例未配置、审计不可用 | 保留请求号，修复依赖后以原参数复查。响应丢失时也按相同方式找回 Key |
 
-### 1.3 网关侧配置与旧员工迁移
+### 1.3 网关侧配置
 
 以下为管理策略中单个 client 的权限片段，由运维维护。已有 `actor`、`sha256`、`enabled`、带时区的管理身份到期时间仍需配置。示例只授权一名员工，生产按受信员工范围配置。通配连接和主体仅为允许网关生成初始编号，勿同时授予此身份其他低层管理动作。
 
@@ -61,15 +65,18 @@
   "sources":["hr"],"recipients":["portal"],
   "employee_defaults":{
     "app_instance":"personal","source":"hr","recipient_ref":"portal",
-    "kb_name":"个人文档","expires_at":"2030-12-31T00:00:00Z",
-    "target_ref":"approved-site"
+    "kb_name":"个人文档","expires_at":"2030-12-31T00:00:00Z"
   }
 }
 ```
 
 - `employee_defaults` 可省略。默认应用 `personal`、来源 `hr`、接收方为当前 actor、库名“个人文档”、个人 Key 和授权到期时间 `2099-12-31T00:00:00Z`。建议按实际安全期限设置。身份、应用和授权参数已绑定后禁止通过改默认值强制接管。
-- 日常 `ensure` / `models` 只校验管理 Key、工号和邮箱，以及管理策略中的动作和邮箱范围。不再每轮核对待批文件、运行号或候选摘要。H1 只保留为首次上线或更换 WeKnora 实例时的一次现场确认。实例地址变化后须重新确认，确认前返回配置漂移。多员工请勿固定同一 `WKG_CONNECTION_ID`。
+- 省略 `employee_defaults.target_ref`。网关从已登记实例取固定目标。显式填写时必须与登记目标完全一致，冲突返回 403 `SCOPE_DENIED`。工号、邮箱、模型 Token 以外的内部参数不由 NocoBase 提交。多员工请勿固定同一 `WKG_CONNECTION_ID`。
+- 两个入口都核实管理身份、动作及资源范围、实例登记、启用状态和规范化地址。缺少登记的 `primary` 在访问 WeKnora 前返回 409 `CONFIG_DRIFT`。仅配置固定地址或执行探测均无法启用员工办理。登记后无需员工逐次提交审批文件、运行号或候选摘要。
 - 实例文件提供 `WEKNORA_API_KEY_NAME` 及第 4 节的模型模板。NocoBase 无需配置模型名、维度和库名。每次模型调用都传员工自己的 Token，网关只持久化校验标识。
+
+**已有员工的兼容说明**仅供已有绑定的部署参考。尚无已开通员工的环境无需迁移、换钥或补写绑定。
+
 - 旧员工保留原管理身份、可信资料、应用、接收方和原连接。历史绑定、已签收记录、有效 Key、权限及本人归属均能证明时，缺少加密副本的旧版摘要 Key 在首次 ensure 时执行一次受控轮换，原 Key 同一事务失效。先安排下游换钥窗口。模型接口本身不会替换已有员工 Key。撤销、待签收、旧账缺失、密文损坏或冲突时先人工核对。不得删记录、手改 registry 或用旧摘要推算明文。
 - 备份数据库时保留 `resource_operations` 的受保护记录，配套保管原主密钥和 registry。只切回旧代码不能恢复已撤销的 Key、还原上游模型或删除远端资源。
 
@@ -88,7 +95,7 @@
 
 ### 2.1 旧流程的员工自动开通
 
-[部署与运维](OPERATIONS.md)说明实例文件和管理策略。管理策略限定调用人。H1 只用于首次上线或更换实例。旧低层开通接口仍核对本轮许可。
+[部署与运维](OPERATIONS.md)说明实例文件和管理策略。管理策略限定调用人。员工两入口免逐次 H1 的规则不适用于旧开通、实例登记与探测、低层模型配置、刷新或空间换钥操作。这些入口各自核对其许可。
 
 - 旧低层开通仍要求 H1 含 `read`、`employee.onboard`、`provision`、`bind`、`model.configure` 和明确的 `allow_ingest=true`。缺人需 `user.create`，按名称新建个人库需 `kb.create` 及 `issue_scope={"mode":"all"}`。写入禁止、范围不明或不允许新建时不能以只读降级交付。
 - 管理方动作包括 `employee.onboard`、`workspace.onboard`、`workspace.ensure`、`model.configure`、`model.refresh`、`subject.sync`、`subject.enable`、`grant.publish`、`key.issue`。按需加 `user.create`、`kb.create`、`resource.status`。授予匹配的 `emails`、`subjects`、`connections`、`apps`。多员工办理时避免固定同一 `WKG_CONNECTION_ID`。
@@ -165,12 +172,12 @@ NocoBase 使用第 1 节的 models 完成配置、更新和 Token 轮换。以�
 
 | 接口 | 条件和结果 |
 |---|---|
-| `instances/register`、`status`、`probe`、`set-enabled` | 分别授权 `instance.register`、`instance.status`、`instance.probe`、`instance.set`。管理身份固定 `instance_id` 及 `instances` 范围。登记使用版本 0，固定地址。探测需 read 许可，只验证管理员。停用阻止后续访问，禁止自动切换 |
+| `instances/register`、`status`、`probe`、`set-enabled` | 分别授权 `instance.register`、`instance.status`、`instance.probe`、`instance.set`。管理身份固定 `instance_id` 及 `instances` 范围。登记使用版本 0，凭 H1 的 `read` 许可固定地址与目标。状态查询使用空对象，须同时核对 `registered` 和 `enabled`。探测需 `read` 许可，只验证管理员，结果不落为登记。停用阻止后续访问，禁止自动切换 |
 | `connections/inspect` | `connection.inspect` 只能查看范围内连接、版本、可见数量及关联授权和业务 Key 编号。探测不返回正文或凭证 |
 | `grants/preview`、`draft`、`publish-draft` | `grant.preview` 加 `details=true` 可看请求范围的 NOT_VISIBLE 与 READ_ONLY。草稿另需 `grant.draft`，不改变现行策略。用返回的 draft_id 加新 op_id、期望版本发布，需 `grant.publish_draft` 与 `grant.publish`。旧草稿重用另需 `grant.restore`，重校验范围，不复活已撤销授权 |
 | `space-keys/preview`、`rotate`、`revoke` | 分别授予 `space_key.preview`、`space_key.rotate`、`space_key.revoke`。只处理已确认的同一 tenant 空间。换钥与退役分两次授权，详见下文 |
 
-多实例时，`primary` 沿用原配置。其他实例由 `WKG_INSTANCE_CATALOG_FILE` 指向受控私有 JSON，例如 `{"instances":{"east":{"base_url":"https://kb-east.example.org","env_file":"/management/east.env","approval_file":"/management/east.json"}}}`。许可中 `instance_id` 要等于管理策略固定的实例，候选及运行号仍受现有约束。私有文件权限 0600。使用同一服务下的受控 registry。登记和停用均需 `op_id` 与 `expected_version`。实例标签不可用于修改已绑定地址。不同实例使用不同管理身份，不向业务客户端提供选址参数。
+多实例时，`primary` 沿用原配置。其他实例由 `WKG_INSTANCE_CATALOG_FILE` 指向受控私有 JSON，例如 `{"instances":{"east":{"base_url":"https://kb-east.example.org","env_file":"/management/east.env","approval_file":"/management/east.json"}}}`。执行需要 H1 的运维操作时，许可中的 `instance_id` 要等于管理策略固定的实例，候选及运行号仍受现有约束。私有文件权限 0600。使用同一服务下的受控 registry。登记和停用均需 `op_id` 与 `expected_version`。实例标签不可用于修改已绑定地址。不同实例使用不同管理身份，不向业务客户端提供选址参数。
 
 空间换钥先用 `email` 与 `connection_id` 预览版本、当前 Key ID 和影响。切换请求另传 `expected_version`、`op_id`、`key_id`。H1 须含 read、provision、bind、space_key.rotate、原范围与能力，以及 `credential_target={"connection_id":"conn-01","key_id":"22"}`。新 Key 用独立版本名。核对用户、空间、能力、期限、回读秘密和探测结果后才切换，业务 Key 保持不变。`SPACE_KEY_SWITCHED` 表示旧钥尚待退出。核对使用结果后以新版本、新操作号、旧 key_id 和独立 space_key.revoke 许可退役旧钥。只接受被本次切换替代的 ID。结果未知先保留现场、核对原号，禁止重签、盲删或手改 registry。
 

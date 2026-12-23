@@ -136,22 +136,7 @@ def validate_target(record, parsed, action, simulate=False):
             raise WorkspaceError("WAIT_MANUAL_CONFIG")
 
 
-DAILY_RECORD = {
-    "approved": True,
-    "live_read": True,
-    "actions": [
-        "read",
-        "provision",
-        "bind",
-        "user.create",
-        "employee.onboard",
-        "model.configure",
-        "kb.create",
-    ],
-    "allow_ingest": True,
-    "issue_scope": {"mode": "all"},
-    "target_ref": "daily",
-}
+DAILY_ACTIONS = frozenset({"employee.ensure", "employee.models"})
 
 
 @dataclass(frozen=True, repr=False)
@@ -175,14 +160,46 @@ class Permit:
             raise WorkspaceError("CONFIG_DRIFT")
 
 
-def daily_permit(path, action="employee.ensure"):
+def daily_permit(path, action):
+    """Resolve the operator-registered site without consulting a per-employee H1 file."""
+    from wkg.domain.common import Error
+    from wkg.domain.workspace import instance_id
+
+    from .instances import descriptor, verify_pin
+
+    if action not in DAILY_ACTIONS:
+        raise WorkspaceError("SCOPE_DENIED")
     try:
         parsed = parse_env_file(path)
     except ConfigError as exc:
         raise WorkspaceError(exc.code, status="FAIL", missing_fields=exc.missing) from None
     except (OSError, ValueError, TypeError):
         raise WorkspaceError("CONFIG_INVALID", status="FAIL") from None
-    return Permit(path, "", "", False, action, dict(DAILY_RECORD), parsed, True)
+    key = instance_id()
+    try:
+        cfg = descriptor(key)
+        if cfg["env_file"] != path or (
+            cfg["base_url"] and normalize_base_url(cfg["base_url"]) != parsed["normalized_base_url"]
+        ):
+            raise WorkspaceError("CONFIG_DRIFT")
+        row = verify_pin(parsed, registered=True)
+    except Error as exc:
+        raise WorkspaceError(exc.code) from None
+    except (ConfigError, ValueError):
+        raise WorkspaceError("CONFIG_DRIFT") from None
+    actions = ["read", "provision", "bind", "user.create"]
+    if action == "employee.models":
+        actions.extend(("model.configure", "kb.create"))
+    record = dict(
+        actions=actions,
+        allow_ingest=True,
+        issue_scope={"mode": "all"},
+        instance_id=key,
+        instance_version=row["version"],
+        # Earlier registrations pinned the URL only. A registered empty site has a stable ID.
+        target_ref=row.get("target_ref", key),
+    )
+    return Permit(path, "", "", False, action, record, parsed, True)
 
 
 def preflight(path, run_id, approval_file, simulate=False, action="read"):
