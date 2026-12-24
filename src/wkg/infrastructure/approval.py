@@ -189,7 +189,7 @@ def daily_permit(path, action):
         raise WorkspaceError("CONFIG_DRIFT") from None
     actions = ["read", "provision", "bind", "user.create"]
     if action == "employee.models":
-        actions.extend(("model.configure", "kb.create"))
+        actions.append("model.configure")
     record = dict(
         actions=actions,
         allow_ingest=True,

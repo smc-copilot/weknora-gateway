@@ -239,6 +239,10 @@ def read(state_store, api, p, name, args):
 
 def catalog(p, api, scope="all", partial=False):
     check(scope != "shared" or p["allow_shared_read"], "ACCESS_DENIED")
+    dynamic = p.get("scope_kind") == "employee_dynamic"
+    if dynamic:
+        check(api.verify_owner(), "ACCESS_DENIED")
+    seen = set()
     found = {}
     conflicts = set()
     complete = True
@@ -249,15 +253,41 @@ def catalog(p, api, scope="all", partial=False):
         if scope not in (source, "all") or (source == "shared" and not p["allow_shared_read"]):
             continue
         try:
-            rows = query()["data"]
+            response = api.directory(source) if dynamic else query()
+            rows = response["data"]
             check(isinstance(rows, list), "UPSTREAM_INVALID")
+            if p.get("scope_kind") == "employee_dynamic":
+                check(
+                    not response.get("has_more") and response.get("total", len(rows)) == len(rows),
+                    "SCOPE_INCOMPLETE",
+                )
             new = {}
             for row in rows:
                 kb = row if source == "own" else row.get("knowledge_base")
                 check(isinstance(kb, dict), "UPSTREAM_INVALID")
                 i = ident(kb.get("id"))
+                if dynamic:
+                    if i in seen:
+                        conflicts.add(i)
+                    seen.add(i)
                 if source == "own" and kb.get("tenant_id") is not None:
                     check(str(kb["tenant_id"]) == p["space_ref"], "SPACE_MISMATCH")
+                if source == "shared" and p.get("scope_kind") == "employee_dynamic":
+                    # v0.9.0 lists direct shares to the authenticated tenant via
+                    # organization membership; the employee owns this personal space.
+                    check(
+                        row.get("share_id")
+                        and row.get("organization_id")
+                        and row.get("permission") in ("admin", "editor", "viewer")
+                        and row.get("source_tenant_id")
+                        and str(row["source_tenant_id"]) == str(kb.get("tenant_id"))
+                        and str(row["source_tenant_id"]) != p["space_ref"]
+                        and str(row.get("target_tenant_id", p["space_ref"])) == p["space_ref"]
+                        and row.get("target_user_id", p["employee_user"]) == p["employee_user"]
+                        and not row.get("source_from_agent")
+                        and not row.get("is_mine"),
+                        "SCOPE_INCOMPLETE",
+                    )
                 entry = permission(p, kb, i, source, api.item.get("verified_write_ids", []))
                 if entry is not None:
                     if i in found or i in new:

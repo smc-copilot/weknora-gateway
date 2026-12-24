@@ -2076,4 +2076,4 @@ python scripts/release_gate.py --stage handover
 | A-OPS-017 | REQ-OPS-006 | 缺测、缺证或人工上传替代 |
 | A-OPS-018 | REQ-OPS-006 | 合并途中中断或证据摘要不符 |
 
-当前候选 WKG-PH01-Acceptance-v2.0.json 的 SHA-256 为 `e64e777f2529385e28d196229dae4249ac6658caa11ba3ab6ae01709147db797`。RM-03 Fix1 沿用 98 条原始断言，追加迁移 006，固定迁移 001 至 006 与各文件摘要，N=6，重复迁移预期 [6,6]。清单处于 CANDIDATE_REVIEW，原计划准入仅适用于计划。正式判定须由责任人独立核准当前清单和迁移序列，不能继承历史签署。
+当前候选 WKG-PH01-Acceptance-v2.0.json 的 SHA-256 为 `9ec59d43c5c2205a338efe506ea5f7f072cfe6afc07eb1eac1bf8c2de463e038`。RM-05 沿用 98 条原始断言，追加迁移 007，固定迁移 001 至 007 与各文件摘要，N=7，重复迁移预期 [7,7]。清单处于 CANDIDATE_REVIEW，原计划准入仅适用于计划。正式判定须由责任人独立核准当前清单和迁移序列，不能继承历史签署。

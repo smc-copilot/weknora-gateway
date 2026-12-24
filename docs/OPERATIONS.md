@@ -88,10 +88,10 @@ wkg tools
 if [ -n "${WKG_ADMIN_ENV_FILE:-}" ]; then wkg config-check --env-file "$WKG_ADMIN_ENV_FILE"; fi
 ```
 
-- **新库**使用空的专用数据库和已私存的主密钥。依次执行 `wkg migrate`、`wkg schema`。新库版本应为 6。在受控环境经授权后才执行 `wkg open`。无检查点的首次开放要求审计表为空。
-- **旧库**先停流量并排空写入。旧程序执行 `wkg close`，然后 `wkg checkpoint > checkpoint.json`。保留原库一致性备份、原主密钥、旧程序、registry、检查点。停止旧进程，切换到新包，使用原主密钥和同一数据库角色依次执行 `wkg migrate`、`wkg schema`。确认版本 6、连接及历史操作，再在隔离业务流量的条件下执行 `wkg open --checkpoint checkpoint.json`。复核就绪、旧连接读写策略和已撤权的状态后方可恢复流量。
-- **影响**　006 只在执行迁移时生效。保留连接、授权、业务 Key、空间模型版本、供应商凭证标识和审计链。旧引用保存在 `legacy_005_archive`，应用不读写。备份和访问控制按历史敏感记录管理。
-- **回退**　停止流量。用旧程序和升级前备份恢复到隔离数据库，核对检查点、registry 和撤权结果。已发生的远端签发、用户变更、模型轮换及业务写入必须逐项核对，恢复本地数据库无法撤销它们。不要让旧程序直接操作版本 6。
+- **新库**使用空的专用数据库和已私存的主密钥。依次执行 `wkg migrate`、`wkg schema`。新库版本应为 7。在受控环境经授权后才执行 `wkg open`。无检查点的首次开放要求审计表为空。
+- **旧库**先停流量并排空写入。旧程序执行 `wkg close`，然后 `wkg checkpoint > checkpoint.json`。保留原库一致性备份、原主密钥、旧程序、registry、检查点。停止旧进程，切换到新包，使用原主密钥和同一数据库角色依次执行 `wkg migrate`、`wkg schema`。确认版本 7、连接及历史操作，再在隔离业务流量的条件下执行 `wkg open --checkpoint checkpoint.json`。复核就绪、旧连接读写策略和已撤权的状态后方可恢复流量。
+- **影响**　007 增加动态授权和绑定，不自动改变已有员工范围。006 只在执行迁移时生效。保留连接、授权、业务 Key、空间模型版本、供应商凭证标识和审计链。旧引用保存在 `legacy_005_archive`，应用不读写。备份和访问控制按历史敏感记录管理。
+- **回退**　停止流量。用旧程序和升级前备份恢复到隔离数据库，核对检查点、registry 和撤权结果。已发生的远端签发、用户变更、模型轮换及业务写入必须逐项核对，恢复本地数据库无法撤销它们。不要让旧程序直接操作版本 7。
 
 保存检查点用新的私有文件，校验成功并在独立位置保留最新可信副本。还原后隔离流量，关闭服务闸门，补齐备份后的撤权、冻结与未决写入。核对审计链和外部检查点。`wkg open --checkpoint /secure/latest.json` 遇到序号落后、摘要不符或仍有 SENDING 必须保持隔离。禁止用旧快照重新制作放行证据。
 
@@ -152,7 +152,7 @@ echo '{"business_key_id":"key-01","expected_space_ref":"10005"}' | wkg workspace
 4. 复查状态，应有 `registered=true`、`enabled=true`，新登记版本为 1。日常办理可撤掉临时 H1 环境变量并重启服务。其他实例仍保留目录中规定的文件路径。仅保留[管理接入指南](RESOURCE_MANAGEMENT.md)中的员工动作，核对工号、邮箱、同一业务 Key 和模型配置结果。
 5. 地址不符时先停止办理。误改地址可恢复登记时的正确配置。确定更换实例须按新标签、独立身份和新 H1 登记，禁止覆盖原记录。停用后如需恢复同一实例，由有 `instance.set` 权限的运维人员核对原目标，使用当前版本及有效 H1 重新启用。不要通过删库、删控制记录或修改 registry 解除冲突。
 
-此修订沿用 schema 006。已在 006 的站点无需执行数据迁移。恢复数据库须同时核对实例登记、原主密钥和 registry。
+RM05 必须升级到 schema 007。恢复时同时核对实例、原主密钥、数据库与 registry。旧版不得加载动态授权。
 
 ### 原生凭证和身份
 
@@ -162,7 +162,7 @@ echo '{"business_key_id":"key-01","expected_space_ref":"10005"}' | wkg workspace
 - `direct` 另需 subject_id 和 external_user_id，使用受信绑定生成 X-External-User-ID。
 - `signed` 还需 signing_key，使用 HS256，受众 weknora，有效期 300 秒，tenant_id 与空间对应。私有签名材料由运维托管，未接外部 KMS。
 - 变更凭证、私有 CA、抓取策略或绑定前先冻结相应连接。核验同一空间、更新清单与 secret_version，再用 `connection.resume` 提交当前版本和 proof_ref。更换实例或空间需建立新连接，重新授权。
-- `verified_write_ids` 仅登记上游已验证可写的自有文档库。显式目标和默认库仍校验归属。未传目标且未设默认，只有唯一已验证可写库时才自动选择。已指定目标失效时绝不改投。
+- 动态员工无默认库。写前明确选择本人可写库，旧版 `verified_write_ids` 不能替代创建者或成员核验。
 
 ### 附件与网页
 
@@ -198,3 +198,18 @@ wkg metrics 2026-12-18T00:00:00Z 2026-12-19T00:00:00Z
 ## 7. 可选 Docker 和 Compose 方案
 
 保留 [Dockerfile](../Dockerfile)、[Compose](../compose.yaml) 和[管理配置覆盖](../compose.management.yaml) 的设计。业务配置只读，管理模式另挂载受控文件与可写 vault，端口默认回环。配置检查可用 `docker compose -f compose.yaml -f compose.management.yaml config --quiet`。沿用原 registry 前核对路径、内容和权限。若单独选用这一路径，需在目标环境验证镜像、挂载、日志和恢复，勿与原生服务同时占用同一端口或管理同一组凭证。**原生服务上线不强制构建镜像或启动 Compose。**
+
+## RM05 逐员工切换
+
+1. 先更新消费方，支持两代返回并显式提交目标库。使用本指南的 Linux/systemd 停流、备份、检查点、迁移和恢复流程升级到 007。禁止旧包接入 007。动态授权运行进程需要能读取该实例原有的 WKG_ADMIN_ENV_FILE 或实例目录指定的管理配置，以独立核验个人空间的当前成员。日常办理不需要 H1。不得把管理凭证交给客户端。
+2. 以下命令只在已授权的现场窗口使用。使用服务虚拟环境及受控环境。preview 只读本地数据库和托管关系，remote_checked=false。versions 依次是 grant、个人 Key、连接和主体版本。仅对模板生成、来源清晰、无其他 Key 的个人授权执行。支持原单库双限制及从未启用的原始版本 1 预约。手工停用的授权不自动恢复。核对真实员工、原 Key、空间、成员、已授权共享和待定写回执。与上游只读目录比对预计新增和移除的 ID。若有手工限制、身份冲突或未决操作，先逐项核对。
+3. apply 的四个参数必须逐项复制本次预览结果。事务内锁定并更新授权、Key 范围、绑定、控制记录与审计。切换不重新签发。超时先重复 preview，根据版本判断，不盲目重做。用原 Key 新开会话，核对 MCP 和 REST 的 own、shared 与拒绝项。
+4. rollback 使用切换后重新核对的四个版本。恢复原限制可能重新开放旧管理员创建的库。若已撤权或不应恢复旧访问，停用授权并调查，禁止强制回滚。代码回退按升级前备份恢复到隔离库，再对账。
+
+示意命令中的工号、版本均须替换。只执行当前步骤。
+
+    python -m wkg.infrastructure.employee_scope preview EMPLOYEE_NO --instance primary
+    python -m wkg.infrastructure.employee_scope apply EMPLOYEE_NO --expected G K C S
+    python -m wkg.infrastructure.employee_scope rollback EMPLOYEE_NO --expected NEW_G NEW_K C S
+
+现场排查时区分无库与目录不完整。先看请求号、访问模式、实例配置和成员核验，再核对上游目录字段、权限和受控日志。不要记录管理登录、业务 Key、模型 Token 或文档正文。监测成员核验延迟、上游登录限流、SCOPE_INCOMPLETE 和 ACCESS_DENIED。上线前实测并发和时延。

@@ -66,7 +66,7 @@ def _snapshot(conn, key_id):
             or (target["server"] == conn.info.hostaddr and target["port"] == conn.info.port)
         )
         and target["master_check"] == mac("schema", 1)
-        and target["version"] == 6
+        and target["version"] == 7
         and target["ready"]
     )
     row = conn.execute(

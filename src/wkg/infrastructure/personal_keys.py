@@ -1,4 +1,4 @@
-"""Personal key custody. A disabled grant prevents all business access before scope is known."""
+"""Protected employee delivery. Dynamic grants exist independently of library count."""
 
 import hmac
 
@@ -58,19 +58,37 @@ def _create(c, flow, state):
         check(sub["enabled"], "ACCESS_DENIED")
     check(not _row(c, "grants", gid) and not _row(c, "business_keys", kid), "RESOURCE_CONFLICT")
     until = expiry(p["expires_at"])
-    # NULL alone would mean all libraries. The disabled flag and the read-only key
-    # must both change in the same transaction as the exact, probed library scope.
     c.execute(
         """INSERT INTO grants(id,subject_id,connection_id,allow_write,allow_shared_read,
-               allowed,default_kb,expires,enabled,version)
-               VALUES(%s,%s,%s,false,false,NULL,NULL,%s,false,1)""",
+               allowed,default_kb,expires,enabled,version,scope_kind)
+               VALUES(%s,%s,%s,true,true,NULL,NULL,%s,true,1,'employee_dynamic')""",
         (gid, sid, flow.meta["connection"], until),
     )
+    c.execute(
+        """INSERT INTO employee_grant_binding
+        (grant_id,instance_id,space_ref,upstream_user_id,version) VALUES(%s,%s,%s,%s,1)""",
+        (gid, instance_id(), flow.tenant, flow.user),
+    )
     token = commands.issue_key(
-        c, kid, gid, p["app_instance"], p["recipient_ref"], None, True, until, None, 1, state="active"
+        c,
+        kid,
+        gid,
+        p["app_instance"],
+        p["recipient_ref"],
+        None,
+        False,
+        until,
+        None,
+        1,
+        state="active",
     )
     _event(c, flow, "employee.key.issue", kid)
-    state.update(key_id=kid, kb=None, cipher=crypt("employee-key").encrypt(token.encode()).decode())
+    state.update(
+        key_id=kid,
+        kb=None,
+        policy="employee_dynamic",
+        cipher=crypt("employee-key").encrypt(token.encode()).decode(),
+    )
 
 
 def _migrate(c, flow, state):
@@ -164,14 +182,20 @@ def _validate(c, flow, state):
     grant = _row(c, "grants", p["grant_id"])
     key = _row(c, "business_keys", state["key_id"])
     kb = state["kb"]
+    dynamic = state.get("policy") == "employee_dynamic"
+    check(not dynamic or kb is None, "GRANT_CONFLICT")
     scope = [kb] if kb else None
+    enabled = dynamic or bool(kb)
+    flow.personal_ready = enabled
+
     check(
         grant
         and grant["subject_id"] == sub["id"]
         and grant["connection_id"] == flow.meta["connection"]
-        and not grant["allow_shared_read"]
-        and grant["allow_write"] == bool(kb)
-        and grant["enabled"] == bool(kb)
+        and grant["scope_kind"] == ("employee_dynamic" if dynamic else "legacy")
+        and grant["allow_shared_read"] == dynamic
+        and grant["allow_write"] == enabled
+        and grant["enabled"] == enabled
         and grant["default_kb"] == kb
         and grant["allowed"] == scope
         and grant["expires"] == expiry(p["expires_at"]),
@@ -185,46 +209,17 @@ def _validate(c, flow, state):
         and key["app"] == p["app_instance"]
         and key["recipient"] == p["recipient_ref"]
         and key["limits"] == scope
-        and key["read_only"] == (not kb)
+        and key["read_only"] == (not enabled)
         and key["expires"] == grant["expires"],
         "DELIVERY_UNKNOWN",
     )
-    if kb:
+    if enabled:
         identity.resolve(c, kid=key["id"], locked=True)
     return key, grant
 
 
-def _publish(c, flow, state, grant, key, kb):
-    p = flow.p
-    check(not state["kb"] and grant["version"] == key["version"] == 1, "GRANT_CONFLICT")
-    # The disabled reservation was locked and validated above. Run the same catalog,
-    # writable-target and expiry checks as grant.publish before enabling it.
-    request = dict(
-        action="grant.publish",
-        id=grant["id"],
-        subject_id=p["subject_id"],
-        connection_id=grant["connection_id"],
-        allow_read=True,
-        allow_write=True,
-        allow_shared_read=False,
-        kb_scope_mode="selected",
-        allowed_kb_ids=[kb],
-        default_write_kb_id=kb,
-        expires_at=p["expires_at"],
-    )
-    c.execute("UPDATE grants SET enabled=true WHERE id=%s", (grant["id"],))
-    commands.change(c, request, _row(c, "grants", grant["id"]), 2, None, flow.manager.commands.probe)
-    c.execute(
-        "UPDATE business_keys SET limits=%s,read_only=false,version=version+1 WHERE id=%s",
-        ([kb], key["id"]),
-    )
-    state["kb"] = kb
-    _event(c, flow, "employee.key.scope", key["id"])
-    _validate(c, flow, state)
-
-
-def custody(flow, *, kb=None):
-    """Lock, check authority and commit the key digest, encrypted copy and grant together."""
+def custody(flow):
+    """Commit the active binding, grant, digest and encrypted copy together."""
     flow.guard()
     p = flow.p
     ref = control.ref("personal-key", instance_id(), flow.meta["employee"])
@@ -258,17 +253,12 @@ def custody(flow, *, kb=None):
             if _row(c, "business_keys", p["key_id"]):
                 _migrate(c, flow, state)
             else:
-                check(not kb and not flow.legacy_ready, "RECONCILE_REQUIRED")
+                check(not flow.legacy_ready, "RECONCILE_REQUIRED")
                 _create(c, flow, state)
             state["digest"] = _row(c, "business_keys", state["key_id"])["digest"]
             if "cipher" in state:
                 control.put(c, ref, flow.actor.name, state)
         key, grant = _validate(c, flow, state)
-        if kb:
-            check(not state["kb"] or kb == state["kb"], "KB_CONFLICT")
-            if not state["kb"]:
-                _publish(c, flow, state, grant, key, kb)
-                control.put(c, ref, flow.actor.name, state)
         flow.guard()
         if flow.action == "employee.ensure":
             try:
@@ -277,5 +267,5 @@ def custody(flow, *, kb=None):
                 raise Error("CUSTODY_CONFLICT") from None
             check(hmac.compare_digest(mac("key", token), key["digest"]), "CUSTODY_CONFLICT")
             _event(c, flow, "employee.key.read", key["id"])
-            return token
-        return state["kb"]
+            return token, state.get("policy") == "employee_dynamic"
+        return None, state.get("policy") == "employee_dynamic"

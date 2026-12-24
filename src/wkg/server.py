@@ -44,7 +44,7 @@ async def lifespan(app):
     if os.getenv("WKG_DATABASE_URL_FILE"):
         await run_in_threadpool(assert_private, os.environ["WKG_DATABASE_URL_FILE"])
     info = await run_in_threadpool(schema)
-    check(info["version"] == 6, "MIGRATION_REQUIRED")
+    check(info["version"] == 7, "MIGRATION_REQUIRED")
     task = asyncio.create_task(housekeeping())
     try:
         yield

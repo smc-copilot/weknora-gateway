@@ -71,6 +71,8 @@ def ensure(s, staff=STAFF):
         "request_id",
         "complete",
         "business_key",
+        "access_mode",
+        "access_ready",
     }
     assert a["business_key"].startswith("wkg_") and r.headers["cache-control"] == "no-store"
     return a
@@ -86,7 +88,8 @@ def configure(s, staff=STAFF, token=None):
         complete=True,
         request_id=r.headers["x-request-id"],
         confirmed_defaults=4,
-        library_ready=True,
+        access_ready=True,
+        access_mode="legacy" if s.actor.get("employee_profiles") else "employee_dynamic",
     )
     return a
 
@@ -123,7 +126,13 @@ def fac(svc):
         c.execute("DELETE FROM subjects WHERE NOT(id=ANY(%s))", (keep,))
 
 
-def test_no_template_required_and_no_early_access(fac):
+def own(s, kid="doc-kb"):
+    kb = dict(id=kid, type="document", tenant_id=909, creator_id="u-new", name="My KB")
+    s.bases.append(kb)
+    return kb
+
+
+def test_no_template_required_and_no_default_write(fac):
     s = fac
     s.env.write_text(s.env.read_text().split("MODEL_BASE_URL=")[0])
     s.approval["actions"].remove("model.configure")
@@ -136,7 +145,10 @@ def test_no_template_required_and_no_early_access(fac):
     assert s.directory.opts["keys"][0]["name"] == "octop"
     second = ensure(s)
     assert not second["created"] and second["business_key"] == a["business_key"]
-    assert upload(s.client, a["business_key"], uid(), document("pdf", "forbidden")).status_code == 401
+    assert (
+        upload(s.client, a["business_key"], uid(), document("pdf", "forbidden")).json()["code"]
+        == "TARGET_REQUIRED"
+    )
     assert not s.docs and s.directory.user_posts == s.directory.key_posts == 1
 
 
@@ -150,12 +162,10 @@ def test_facade_roundtrip(fac, caplog, capsys, monkeypatch):
     before = list(s.writes)
     configure(s)
     assert s.writes == before and ensure(s)["business_key"] == key
-    assert len(s.bases) == 1 and len(s.defaults) == 4 and set(s.secrets) == {s.provider}
-    kb = s.bases[0]
-    assert kb["summary_model_id"] == s.defaults["chat_model_id"]
-    assert kb["embedding_model_id"] == s.defaults["embedding_model_id"]
+    assert not s.bases and len(s.defaults) == 4 and set(s.secrets) == {s.provider}
+    kb = own(s)
     assert s.client.post(B + "/bases", headers=headers(key), json={}).json()["bases"] == [
-        dict(id=kb["id"], name="个人文档", type="document", source="own", writable=True)
+        dict(id=kb["id"], name="My KB", type="document", source="own", writable=True)
     ]
     peer = Peer(s.client, {"token": key})
     markers = []
@@ -164,10 +174,15 @@ def test_facade_roundtrip(fac, caplog, capsys, monkeypatch):
         marker = "marker-" + uid()
         markers.append(marker)
         raw = document(ext, marker)
-        receipt = upload(s.client, key, op, raw, ext).json()
+        receipt = upload(s.client, key, op, raw, ext, **{"X-Knowledge-Base-Id": kb["id"]}).json()
         assert receipt["code"] == "ACCEPTED"
         kid = receipt["knowledge_id"]
-        assert upload(s.client, key, op, raw, ext).json()["knowledge_id"] == kid
+        assert (
+            upload(s.client, key, op, raw, ext, **{"X-Knowledge-Base-Id": kb["id"]}).json()[
+                "knowledge_id"
+            ]
+            == kid
+        )
         assert s.docs[kid] == marker
         assert peer.call("get_document_status", knowledge_id=kid)["parse_status"] == "PARSED"
         for result in (
@@ -219,7 +234,8 @@ def test_models_first_same_key_and_missing_token(fac):
     configure(s)
     assert s.directory.user_posts == s.directory.key_posts == 1
     key = ensure(s)["business_key"]
-    assert key == ensure(s)["business_key"] and len(s.bases) == 1
+    assert key == ensure(s)["business_key"] and not s.bases
+    own(s)
     assert s.client.post(B + "/bases", json={}, headers=headers(key)).json()["bases"][0]["writable"]
 
 
@@ -328,17 +344,14 @@ def test_interrupted_setup_never_duplicates(fac, loss):
     s = fac
     key = ensure(s)["business_key"]
     s.lost = loss
-    assert not request(s, MODELS, token=s.provider).json()["complete"]
-    assert upload(s.client, key, uid(), document("pdf", "before")).status_code == 401
-    s.lost = None
-    before = list(s.writes)
-    if loss == "library":
-        configure(s)
-        assert len(s.bases) == 1
+    if loss == "model":
+        assert not request(s, MODELS, token=s.provider).json()["complete"]
+        s.lost = None
+        assert request(s, MODELS, token=s.provider).json()["code"] == "RECONCILE_REQUIRED"
     else:
-        result = request(s, MODELS, token=s.provider).json()
-        assert result["code"] == ("KB_CREATE_UNKNOWN" if loss == "before" else "RECONCILE_REQUIRED")
-    assert s.writes == before
+        configure(s)
+        assert not s.bases
+    assert ("POST", "knowledge-bases") not in s.writes
     assert ensure(s)["business_key"] == key
 
 
@@ -357,11 +370,11 @@ def test_shared_upload_has_zero_upstream_posts(fac):
     s.directory.handle_request = trace
     res = upload(s.client, key, uid(), document("pdf", "shared"), **{"X-Knowledge-Base-Id": "shared"})
     assert not res.json()["complete"] and not s.docs and not seen
-    s.bases[0]["is_shared"] = True
-    assert request(s, MODELS, token=s.provider).json()["code"] == "TARGET_INVALID"
+    own(s)["is_shared"] = True
+    configure(s)
     assert not seen
     denied = upload(s.client, key, uid(), document("pdf", "no-shared-fallback"))
-    assert denied.json()["code"] == "TARGET_INVALID" and not seen
+    assert denied.json()["code"] == "TARGET_REQUIRED" and not seen
 
 
 @pytest.mark.parametrize("fault", ["revoked", "disabled", "expired", "damaged", "missing", "binding"])
@@ -421,7 +434,7 @@ def test_changed_template_and_token_update_in_place(fac):
     k = ensure(s)["business_key"]
     configure(s)
     mids = set(s.models)
-    old = s.bases[0]["id"]
+    old = own(s)["id"]
     before = s.directory.handle_request
     credentials = {}
 
@@ -484,6 +497,8 @@ def test_two_employees_interleaved_on_one_instance(fac):
         if r.headers.get("x-api-key") == other["api_key"]:
             if path == "auth/me":
                 return answer({"tenant": {"id": 910}})
+            if path == "shared-knowledge-bases":
+                return answer([])
             assert path == "knowledge-bases"
             return answer(bases)
         if r.headers.get("x-tenant-id") != "910" or path in ("auth/me", "tenants/current"):
@@ -537,7 +552,9 @@ def test_two_employees_interleaved_on_one_instance(fac):
     configure(s)
     configure(s, staff2, "other-employee-token")
     assert set(tokens) == {"other-employee-token"} and set(s.secrets) == {s.provider}
-    assert set(models).isdisjoint(s.models)
+    assert set(models).isdisjoint(s.models) and not bases and not s.bases
+    own(s)
+    bases.append(dict(id="other-kb", type="document", creator_id="u2", tenant_id=910))
     for employee, account, items in [(STAFF, a, s.bases), (staff2, b, bases)]:
         key = ensure(s, employee)["business_key"]
         assert key == account["business_key"]
@@ -580,15 +597,18 @@ def test_missing_dimension_and_no_global_token_fallback(fac):
     assert ensure(s)["created"]
 
 
-def test_not_ready_if_remote_library_changed_or_no_longer_writable(fac):
+def test_models_independent_of_library_changes(fac):
     s = fac
+    key = ensure(s)["business_key"]
+    kb = own(s)
+    kb.update(writable=False, description="changed")
     configure(s)
-    s.bases[0]["writable"] = False
-    assert not request(s, MODELS, token=s.provider).json()["complete"]
-    s.bases[0]["writable"] = True
-    s.bases[0]["description"] = "not-ours"
-    assert request(s, MODELS, token=s.provider).json()["code"] == "KB_CONFLICT"
-    assert len(s.bases) == 1
+    assert not s.client.post(B + "/bases", json={}, headers=headers(key)).json()["bases"][0][
+        "writable"
+    ]
+    s.bases.clear()
+    configure(s)
+    assert not s.bases
 
 
 def test_lost_response_after_local_key_commit_recovers_same_digest(fac, monkeypatch):

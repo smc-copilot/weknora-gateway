@@ -3,7 +3,7 @@ from wkg.infrastructure.database import live, mac, one
 from wkg.infrastructure.registry import bound
 
 QUERY = """SELECT k.id key_id, k.app,k.version key_version,k.limits,k.read_only,
-g.id grant_id,g.version grant_version,g.subject_id,g.allowed,g.default_kb,
+g.scope_kind,g.id grant_id,g.version grant_version,g.subject_id,g.allowed,g.default_kb,
 g.allow_write AND NOT k.read_only AS allow_write,g.allow_shared_read,
 s.kind,s.version subject_version,c.id connection_id,c.version connection_version,
 c.instance_id,c.space_ref,c.proof_ref,c.binding
@@ -27,6 +27,24 @@ def resolve(c, token=None, kid=None, locked=False):
     from .instances import available
 
     resource = bound(p)
+    if p["scope_kind"] == "employee_dynamic":
+        binding = one(
+            c,
+            "SELECT * FROM employee_grant_binding WHERE grant_id=%s"
+            + (" FOR SHARE" if locked else ""),
+            p["grant_id"],
+        )
+        check(
+            binding
+            and p["kind"] == "person"
+            and not p["default_kb"]
+            and binding["instance_id"] == p["instance_id"]
+            and binding["space_ref"] == p["space_ref"]
+            and binding["upstream_user_id"] == resource.get("user_id")
+            and resource.get("purpose") == "gateway",
+            "ACCESS_DENIED",
+        )
+        p.update(employee_user=binding["upstream_user_id"], binding_version=binding["version"])
     stamp = available(c, p["instance_id"], resource["base_url"])
     if stamp:
         p["instance_version"] = stamp

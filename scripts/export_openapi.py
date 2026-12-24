@@ -119,10 +119,9 @@ def admin_schema(name):
             )
         )
         properties["profile"] = obj(
-            dict(**props, revision={**NUM, "minimum": 1}, expires_at=TYPES["expires_at"]),
-            dict(kb_id=ID, kb_name={**TEXT, "maxLength": 128}),
+            dict(**props, revision={**NUM, "minimum": 1}, expires_at=TYPES["expires_at"], kb_id=ID),
         )
-        properties["profile"]["oneOf"] = [{"required": ["kb_name"]}, {"required": ["kb_id"]}]
+
     if "kb_scope_mode" in keys:
         schema["if"] = {"properties": {"kb_scope_mode": {"const": "selected"}}}
         schema["then"] = {"required": ["allowed_kb_ids"]}
@@ -274,7 +273,7 @@ def document():
                     "原始文件超过 20 MiB 或 JSON 超过 2 MiB，空响应体，带 X-Request-Id"
                 )
                 operation["description"] = (
-                    "二进制调用必须传 Idempotency-Key。submit 直接写入指定或默认自有库。stage 仅换取 600 秒有效的引用，不能指定库。JSON 引用沿用原参数。"
+                    "二进制调用必须传 Idempotency-Key。员工动态授权 submit 必须明确指定可写自有库。stage 仅换取 600 秒有效的引用，不能指定库。JSON 引用沿用原参数。"
                 )
                 operation["parameters"][0]["description"] = (
                     "原始文件必填，格式同操作 ID。JSON 引用可选，跨协议重试保持原意图。"
@@ -287,7 +286,7 @@ def document():
                             {"enum": ["submit", "stage"], "default": "submit"},
                             "二进制专用",
                         ),
-                        ("X-Knowledge-Base-Id", ID, "仅限二进制 submit"),
+                        ("X-Knowledge-Base-Id", ID, "仅限二进制 submit，动态员工必填"),
                         (
                             "X-File-Name",
                             {
@@ -356,7 +355,7 @@ def document():
                         "recipient_ref": "receiver-01",
                         "revision": 1,
                         "expires_at": "2027-03-31T00:00:00Z",
-                        "kb_name": "个人文档",
+                        "kb_id": "existing-docs",
                     },
                 },
                 "model.configure": {

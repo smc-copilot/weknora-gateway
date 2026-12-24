@@ -597,6 +597,7 @@ def test_v4_upgrade_retains_workspace_and_gate(database, monkeypatch):
         "004.sql",
         "005.sql",
         "006.sql",
+        "007.sql",
     ]
     try:
         reset_public(database)
@@ -610,7 +611,7 @@ def test_v4_upgrade_retains_workspace_and_gate(database, monkeypatch):
                 c.execute(
                     "INSERT INTO workspace_ops(operation_id,instance_id,user_id,space_ref,purpose,stage) VALUES('op','primary','usr','99','gateway','PROVISION_UNKNOWN')"
                 )
-        assert schema(True)["version"] == 6
+        assert schema(True)["version"] == 7
         assert schema() == schema(True)
         with db() as c:
             assert one(c, "SELECT enabled FROM connections WHERE id='kept'")["enabled"] is False

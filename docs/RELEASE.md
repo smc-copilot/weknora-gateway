@@ -1,8 +1,8 @@
 # 验证与发布状态
 
-**首版 1.0 尚未发布。** 本轮增量基于 [master 的 be465e2](https://github.com/smc-copilot/weknora-gateway/commit/be465e2b76825f31e7bdc1346740edadf52fe4df)，软件版本沿用 `0.3.0rc3`，数据库结构沿用 006。范围见[产品蓝图与开发基线](PRODUCT.md)。
+**1.0 尚未发布。** RM05 基线为 `7414c5b`，发行版本仍为 `0.3.0rc3`，结构 007。当前增量仅使用本包离线记录。正式发布需单独核实，旧报告和验收摘要不继承。
 
-## 当前修订 · RM-04 Fix1
+## 历史记录 · RM-04 Fix1
 
 2026-12-22 在 Linux 上使用临时 PostgreSQL、合成身份和模拟上游做离线复测。基线 9 项专项中失败 4 项，涉及未登记也能开户、仅探测后改址仍出站、指南策略触发 403，以及旧目标引用切换后重试冲突。修订后运维须先[登记实例](OPERATIONS.md#员工办理前的实例登记)，员工两入口不再逐次核验 H1。标准客户端无需新增请求字段。
 
@@ -91,12 +91,12 @@ python scripts/collect_evidence.py --out "$NEW_OBSERVATION_DIR"
 ```
 
 - 001 的 `modes=2` 按已安装 wheel 的 console_scripts 入口和模块入口分别观测。三类地址 × 三种引号 × 两轮 × 两入口共 36 次调用，另观察业务进程导入时的环境投影。每一组地址与入口要全部匹配，得到 6 组。此解释仍待核准。
-- 002 运行 §21 的 12 个单变量异常和单独的链接场景。用子进程观察实际退出码、脱敏输出、网络和命令探针。每轮只写新的 observation.json 和 measurements.json。禁止覆盖、自动签署和把这两项外推为 96 项验收通过。
+- 002 运行 `21 的 12 个单变量异常和单独的链接场景。用子进程观察实际退出码、脱敏输出、网络和命令探针。每轮只写新的 observation.json 和 measurements.json。禁止覆盖、自动签署和把这两项外推为 96 项验收通过。
 - 该工具专用于这两项的离线采集。其他场景的原件由对应获准的测试执行器提供。已有现场记录不自动转换为正式验收原件。
 
 ### 只读重放与独立复核
 
-`WKG_EVIDENCE_ROOT` 指向隔离的正式归档根。每个 `result.json` 路径以 `prd/WKG-PH01-Acceptance-v2.0.json` 为准。关联、状态、来源、命令、判据和附件字段按 PRD §24 执行。命令只比对，不执行。
+`WKG_EVIDENCE_ROOT` 指向隔离的正式归档根。每个 `result.json` 路径以 `prd/WKG-PH01-Acceptance-v2.0.json` 为准。关联、状态、来源、命令、判据和附件字段按 PRD `24 执行。命令只比对，不执行。
 
 1. 每项附件清单至少含同目录的 `observation.json`，含 case_id、run_id、environment、candidate_digest、provenance、before、after、actual、refs。pre_digest/post_digest 分别是 before/after 规范 JSON 的 SHA-256。原件与结果实际值一致。迁移引用强制取受控序列 `6`、`[6,6]`。001/002 还要有已安装 wheel 摘要与逐次 runs。协议项附带对应的 protocol_consumer 和脱敏轨迹，019/020 另核验生产引用和双接收原件。
 2. 独立复核人确认当前清单、制品与原件后，由受控发布流程提供 `reviewed-index.json`，放在正式归档根。字段为 approved、approval_ref、rules_sha256、candidate_digest 和 results。results 是验收 ID 到已复核 result.json 原始字节 SHA-256 的映射。索引文件本身的 SHA-256 通过独立受控渠道设置为 `WKG_REVIEW_INDEX_SHA256`。采集器和重放器均不会写索引或产生批准。权限依赖部署方保护这些受控输入，程序未实现外部审批系统。

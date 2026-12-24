@@ -1,10 +1,10 @@
 # 业务应用接入指南
 
-只需网关根地址和已激活的业务 Key。由[管理系统](RESOURCE_MANAGEMENT.md)完成员工开通和模型配置。新员工收到 `USER_READY` 后先保管 Key，等管理端收到 `MODELS_READY` 再按下文调用。员工不用填写空间、用户 ID、上游凭证或模型配置。所有请求走受保护的连接，用单个 `Authorization: Bearer <业务 Key>` 请求头。禁止放在 URL 或日志中。
+使用 HTTPS 和单个 `Authorization: Bearer <业务 Key>`。新员工 `USER_READY` 且 `access_ready=true` 后即可列库。模型状态独立。业务 Key 不进入 URL、日志或浏览器。
 
 ## 1. 先列库，再选择读写目标
 
-使用 `POST /api/v1/knowledge/bases`，`Content-Type: application/json`，正文 `{"scope":"own"}`。核对 HTTP、`code`、`complete` 和 `bases[]`。需要上传时确认目标 `id` 属于当前员工且 `writable=true`。可使用已配置的默认写库。直接共享只读。不要自行回退到列表第一项。
+POST `/api/v1/knowledge/bases`，JSON `{"scope":"own"}`。动态员工仅列当前个人空间本人创建的库。直接共享使用 `shared`，合并用 `all`。只使用完整结果。`NO_AVAILABLE_KB` 与 `complete=true` 和空数组表示零库，请在 WeKnora 自建。`SCOPE_INCOMPLETE` 不代表空库。仅向明确选择的自有可写文档库提交。缺目标返回 `TARGET_REQUIRED`，目标无效返回 `TARGET_INVALID`，不改投。
 
 以下都是 POST，路径相对 `/api/v1/knowledge`。JSON 上限 2 MiB。表内示例 ID 用真实回包替换。完整请求和响应见 [OpenAPI](rest-v1.openapi.json) 和 [MCP 工具定义](tools.json)。
 
@@ -17,7 +17,7 @@
 | `/documents/read` | `read_document` | `{"knowledge_id":"doc-1","page_size":20}` | `chunks[]` 的 `chunk_id`、`chunk_index`、`offset`、`text` |
 | `/documents/text` | `write_knowledge` | `{"title":"报销办法","content":"附发票","knowledge_base_id":"kb-1"}` | Markdown 新增回执 |
 | `/documents/upload` | `upload_document` | `{"attachment_ref":"ref-1","knowledge_base_id":"kb-1"}` | 附件提交回执。REST 还支持直接发送文件 |
-| `/documents/import-url` | `import_url` | `{"url":"https://kb.example.org/docs"}` | 已批准抓取范围内的网页回执 |
+| `/documents/import-url` | `import_url` | `{"url":"https://kb.example.org/docs","knowledge_base_id":"kb-1"}` | 已批准抓取范围内的网页回执 |
 
 - `scope` 可取 `own`、`shared`、`all`，省略为 `all`。`shared` 仅含获准的直接共享。共享归属或路径不明继续拒绝，见 [DEF-002 边界](PRODUCT.md)。`SCOPE_INCOMPLETE` 不能报告为已查全。需要时另行发起明确限定自有库的请求。
 - 检索 `query` 最长 4096 字符，`match_count` 为 1～50，默认 5。`knowledge_base_ids` 指定 1～200 项，省略则使用有效范围。禁止以空数组或 null 表示全部。区分 `NO_AVAILABLE_KB` 和 `NO_MATCH`。
@@ -35,12 +35,12 @@
 | Idempotency-Key | 二进制必填。建议使用一个随机 UUID。重试保留原号、内容、文件名与目标。不同业务意图使用不同号 |
 | X-File-Name | 可选。ASCII 字母、数字、下划线、空格、点和短横线，不能以点开头。主名最长 110 字符，后缀与媒体匹配。省略时为 document.pdf 或 document.docx |
 | X-WKG-Upload-Mode | 默认 `submit`。`stage` 只获取私有引用 |
-| X-Knowledge-Base-Id | 仅限二进制 submit。指定有权写入的自有库，或省略使用默认库。直接共享只读，DEF-002 保持拒绝 |
+| X-Knowledge-Base-Id | 仅限二进制 submit，动态员工必须传目标 ID。JSON 和 MCP 的写文本、附件提交、网页导入使用 `knowledge_base_id`。旧授权按原规则 |
 
 下例展示直传和读回。调用方提供已有的受保护客户端、业务 Key、已保存的操作号、文件字节及文件中真实存在的唯一检索短语。连接地址指向网关根地址。只有现场授权后才可对真实服务使用。不要记录请求体、响应正文或密钥。
 
 ```python
-def upload_and_read(client, key, op, content, marker, ext="pdf"):
+def upload_and_read(client, key, op, content, marker, kb_id, ext="pdf"):
     import time
 
     media = {
@@ -64,7 +64,7 @@ def upload_and_read(client, key, op, content, marker, ext="pdf"):
 
     receipt = check_response(client.post(
         root + "/documents/upload", content=content,
-        headers={**auth, "Content-Type": media, "Idempotency-Key": op},
+        headers={**auth, "Content-Type": media, "Idempotency-Key": op, "X-Knowledge-Base-Id": kb_id},
     ))
     if receipt["code"] != "ACCEPTED":
         raise RuntimeError(receipt["code"], op)
@@ -89,7 +89,7 @@ def upload_and_read(client, key, op, content, marker, ext="pdf"):
 
 示例使用短测试文档，标记在第一页内。大文档继续传 `cursor=next_cursor` 读取余页。轮询次数仅为示例，耗尽后保留回执续查，不重复上传。长文本、解析失败与未被索引应分别处理。
 
-**需要 MCP 提交时**，同一路径加 `X-WKG-Upload-Mode: stage`，不指定库。成功为 `ATTACHMENT_STAGED`，读取 `attachment_ref` 与 `ttl_seconds`。首次有效期 600 秒，重试不续期。另存一个提交操作号，在 MCP `tools/call` 的 HTTP 头中传 `Idempotency-Key`，工具为 `upload_document`，参数为 `{"attachment_ref":"返回的引用"}`。也可用该参数向原上传地址提交 JSON。两种提交均可加 `knowledge_base_id`。引用绑定主体、应用、授权和连接，只能消费一次。重查原提交保持同号及同一引用。无需给予下游服务器权限。
+**需要 MCP 提交时**，同一路径加 `X-WKG-Upload-Mode: stage`，不指定库。成功为 `ATTACHMENT_STAGED`，读取 `attachment_ref` 与 `ttl_seconds`。首次有效期 600 秒，重试不续期。另存一个提交操作号，在 MCP `tools/call` 的 HTTP 头中传 `Idempotency-Key`，工具为 `upload_document`，参数为 `{"attachment_ref":"返回的引用","knowledge_base_id":"kb-1"}`。也可用该参数向原上传地址提交 JSON。动态员工两种提交均须传 `knowledge_base_id`。引用绑定主体、应用、授权和连接，只能消费一次。重查原提交保持同号及同一引用。无需给予下游服务器权限。
 
 ## 3. 用同一业务 Key 建立 MCP 会话
 

@@ -29,7 +29,14 @@ class Native:
         )
         self.deadline = time.monotonic() + 30
 
+    def verify_owner(self):
+        from .membership import verify
+
+        self._owner_session = verify(self.p, self.item, getattr(self, "_owner_session", None))
+        return True
+
     def close(self):
+        self._owner_session = None
         self.client.close()
 
     def _request(self, method, path, **kw):
@@ -95,6 +102,41 @@ class Native:
         )
 
     # Adapted from weknora-mcp-dispatch a898bcbd55. See third_party/Dispatch-LICENSE.
+    def directory(self, source):
+        path = {"own": "/knowledge-bases", "shared": "/shared-knowledge-bases"}[source]
+        rows = []
+        total = None
+        for page in range(1, 1001):
+            response = self._request("GET", path, params={"page": page, "page_size": 100})
+            batch = response["data"]
+            meta = response.get("meta") or {}
+            check(
+                isinstance(batch, list)
+                and isinstance(meta, dict)
+                and not meta.get("partial")
+                and not response.get("partial"),
+                "SCOPE_INCOMPLETE",
+            )
+            info = {**response, **meta}
+            n = info.get("total")
+            more = info.get("has_more")
+            check(
+                info.get("page", page) == page
+                and (more is None or type(more) is bool)
+                and (n is None or type(n) is int and n >= 0)
+                and (page == 1 or n == total),
+                "SCOPE_INCOMPLETE",
+            )
+            total = n
+            rows.extend(batch)
+            check(len(rows) <= 100000 and (n is None or len(rows) <= n), "SCOPE_INCOMPLETE")
+            if more is not None and n is not None:
+                check(more == (len(rows) < n), "SCOPE_INCOMPLETE")
+            if not more and (n is None or n == len(rows)):
+                return {"data": rows}
+            check(batch, "SCOPE_INCOMPLETE")
+        raise Error("SCOPE_LIMIT")
+
     def list_knowledge_bases(self) -> dict:
         """List all knowledge bases"""
         return self._request("GET", "/knowledge-bases")

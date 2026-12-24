@@ -19,10 +19,10 @@
 工号同时是 WeKnora 用户名，限 2～50 位英文字母、数字、下划线、连字符和非首位的点。邮箱需精确匹配。网关核对用户名、员工和个人空间 Owner，办理专用空间 Key、连接和个人业务 Key。无需先发 NEW-API Token，无需客户端另行签收。成功示例中的 Key 为占位符。
 
 ```json
-{"request_id":"example-1","code":"USER_READY","complete":true,"employee_no":"E1001","email":"employee@example.org","created":true,"business_key":"wkg_example_only"}
+{"request_id":"example-1","code":"USER_READY","complete":true,"employee_no":"E1001","email":"employee@example.org","created":true,"access_mode":"employee_dynamic","access_ready":true,"business_key":"wkg_example_only"}
 ```
 
-`created` 只表示本次请求新建了上游账号。新员工可先安全保存 Key。此时 grant 关闭，业务请求会返回 401。已有可写员工重查时原范围不变。只有同一获准管理身份、员工与实例可回读当前有效 Key。请在服务端保管，禁止记录请求头、响应正文、模型凭证或用户文件。响应带 `Cache-Control: no-store`。
+`created` 仅指上游账号。`access_ready=true` 表示已启用本地访问关系。动态员工可立即列库，零库有效。仅原获准身份可取回有效业务 Key，响应禁止缓存，不记录凭证。`legacy` 保留既有范围，`access_ready=false` 时不得宣称可用。旧响应缺两个访问字段时按旧约定独立判断，旧 USER_READY 不能证明授权。
 
 ### 1.2 配置个人空间模型
 
@@ -32,13 +32,13 @@
 {"employee_no":"E1001","email":"employee@example.org","model_api_key":"<employee-new-api-token>"}
 ```
 
-三项均必填。模型模板、默认库和权限由网关提供。可先调用此接口，网关自动补齐开通步骤，取得业务 Key 时调用 1.1。新建个人库前，四个默认角色须全部回读。模型名、地址等由实例文件给定。请求携带新的员工 Token 时按空间更新，不能回退到全局凭证或其他员工的 Token。
+三项均必填。允许先配模型，内部补齐关系，业务 Key 仍从 1.1 获取。四角色回读成功即可完成。不建库、不改库、不指定默认库，不放宽存量授权。
 
 ```json
-{"request_id":"example-2","code":"MODELS_READY","complete":true,"employee_no":"E1001","email":"employee@example.org","confirmed_defaults":4,"library_ready":true}
+{"request_id":"example-2","code":"MODELS_READY","complete":true,"employee_no":"E1001","email":"employee@example.org","confirmed_defaults":4,"access_mode":"employee_dynamic","access_ready":true}
 ```
 
-仅在获得该结果后，把网关地址和原业务 Key 交给下游。用[下游指南](API_CONTRACTS.md)的二进制上传、检索和读正文调用核对同一文档。默认只开放该员工的自有文档库。共享仍只读，默认个人授权不包含共享。再次提交相同配置时只复核模型和库，保留已有 ID。
+用[下游指南](API_CONTRACTS.md)验证列库。模型未就绪可能影响检索或解析，不影响已开通用户的列库资格。新响应不返回 `library_ready`。模型失败只标记模型状态，保留原访问关系。
 
 | 响应 | 接入方处理 |
 |---|---|
@@ -65,12 +65,12 @@
   "sources":["hr"],"recipients":["portal"],
   "employee_defaults":{
     "app_instance":"personal","source":"hr","recipient_ref":"portal",
-    "kb_name":"个人文档","expires_at":"2030-12-31T00:00:00Z"
+    "expires_at":"2030-12-31T00:00:00Z"
   }
 }
 ```
 
-- `employee_defaults` 可省略。默认应用 `personal`、来源 `hr`、接收方为当前 actor、库名“个人文档”、个人 Key 和授权到期时间 `2099-12-31T00:00:00Z`。建议按实际安全期限设置。身份、应用和授权参数已绑定后禁止通过改默认值强制接管。
+- `employee_defaults` 可省略。默认应用 `personal`、来源 `hr`、接收方为当前 actor、个人 Key 和授权到期时间 `2099-12-31T00:00:00Z`。建议按实际安全期限设置。身份、应用和授权参数已绑定后禁止通过改默认值强制接管。
 - 省略 `employee_defaults.target_ref`。网关从已登记实例取固定目标。显式填写时必须与登记目标完全一致，冲突返回 403 `SCOPE_DENIED`。工号、邮箱、模型 Token 以外的内部参数不由 NocoBase 提交。多员工请勿固定同一 `WKG_CONNECTION_ID`。
 - 两个入口都核实管理身份、动作及资源范围、实例登记、启用状态和规范化地址。缺少登记的 `primary` 在访问 WeKnora 前返回 409 `CONFIG_DRIFT`。仅配置固定地址或执行探测均无法启用员工办理。登记后无需员工逐次提交审批文件、运行号或候选摘要。
 - 实例文件提供 `WEKNORA_API_KEY_NAME` 及第 4 节的模型模板。NocoBase 无需配置模型名、维度和库名。每次模型调用都传员工自己的 Token，网关只持久化校验标识。
@@ -89,7 +89,7 @@
 | 核实既有用户和空间 | `/workspaces/resolve` | 只读核对，不能凭邮箱补建缺失资源 |
 | 已有员工补齐空间凭证和连接 | `/workspaces/ensure` | 受许可约束，不创建新用户 |
 | 按可信资料办理用户与空间连接 | `/workspaces/onboard` | 传邮箱与独立 `Idempotency-Key`。`CONNECTION_BOUND` 只证明绑定 |
-| 让新员工能通过业务系统上传、检索和读回 | `/employees/sync` → `/employees/onboard` → `/keys/acknowledge` → 原号复查 | 目标是 `BUSINESS_READY`，再用同一业务 Key 验证[知识操作](API_CONTRACTS.md) |
+| 员工开通与模型办理 | `/employees/ensure`、`/employees/models` | 见第 1 节。下列旧接口仅用于已有指定库的独立接入 |
 
 邮箱只用于查询。用户、个人空间和成员资格由 WeKnora 真实记录确定。管理系统的稳定员工号、主体、应用和接收方标识必须与受信资料一致。找不到个人空间时停下核对，不用管理员默认空间代替。
 
@@ -97,19 +97,19 @@
 
 [部署与运维](OPERATIONS.md)说明实例文件和管理策略。管理策略限定调用人。员工两入口免逐次 H1 的规则不适用于旧开通、实例登记与探测、低层模型配置、刷新或空间换钥操作。这些入口各自核对其许可。
 
-- 旧低层开通仍要求 H1 含 `read`、`employee.onboard`、`provision`、`bind`、`model.configure` 和明确的 `allow_ingest=true`。缺人需 `user.create`，按名称新建个人库需 `kb.create` 及 `issue_scope={"mode":"all"}`。写入禁止、范围不明或不允许新建时不能以只读降级交付。
-- 管理方动作包括 `employee.onboard`、`workspace.onboard`、`workspace.ensure`、`model.configure`、`model.refresh`、`subject.sync`、`subject.enable`、`grant.publish`、`key.issue`。按需加 `user.create`、`kb.create`、`resource.status`。授予匹配的 `emails`、`subjects`、`connections`、`apps`。多员工办理时避免固定同一 `WKG_CONNECTION_ID`。
+- 旧低层开通仍要求 H1 含 `read`、`employee.onboard`、`provision`、`bind`、`model.configure` 和明确的 `allow_ingest=true`。缺人需 `user.create`。写入禁止、范围不明或不允许新建时不能以只读降级交付。
+- 管理方动作包括 `employee.onboard`、`workspace.onboard`、`workspace.ensure`、`model.configure`、`model.refresh`、`subject.sync`、`subject.enable`、`grant.publish`、`key.issue`。按需加 `user.create`、`resource.status`。授予匹配的 `emails`、`subjects`、`connections`、`apps`。多员工办理时避免固定同一 `WKG_CONNECTION_ID`。
 - 实例环境文件指定 `WEKNORA_API_KEY_NAME`、`MODEL_BASE_URL`、`MODEL_CHAT`、`MODEL_VISION`、`MODEL_EMBEDDING`、`MODEL_RERANK`、`MODEL_EMBEDDING_DIMENSION`，可选 `MODEL_PROVIDER` 和 `MODEL_EMBEDDING_CONFIG`。维度以实际模型为准。四个默认角色须全部回读，聊天与视觉同名时共用一个多模态模型。
 - 使用可信本地资料的开通请求体为 `{"email":"new@example.org"}`。首次调用时，若上游管理系统已将员工专用供应商 Key 放在独立私有文件，可在该条 profile 配置 `model_key_file` 绝对路径。否则管理方须在同一 JSON 中以只写字段 `model_api_key` 提供该员工专用值。二选一。禁止记录请求和响应体。无全局 `MODEL_API_KEY` 回退。模型配置未完成时重试仍需原凭证，配置完成后可只发邮箱。
-- `kb_name` 用于由网关创建且能按归属标记回查的个人文档库。同名无归属证明会阻断。已知目标可改用 `kb_id`，须为自有可写文档库，嵌入和摘要模型须与空间下发一致。`selected` 许可必须含该 ID。用管理 JWT 建库，空间 Key 只含 `retrieve` 和 `ingest`。grant 和业务 Key 均限定该自有库，禁共享写入。其他应用可继续只读，DEF-002 继续拒绝。
+- 旧流程要求明确的 `kb_id`，仅核对已存在、由本人创建且模型匹配的可写文档库。禁用按名称代建，selected 范围须含目标 ID。旧授权仍限定该库。
 
 1. `employees/sync` 由受信管理系统提交资料。管理身份还需要 `employee.sync` 及匹配的 `sources`、`recipients`、`emails`、`subjects`、`apps` 和连接范围。同步只写加密资料，不向 WeKnora 创建资源。相同请求重试返回同一版本。变更使用新 `op_id` 和现有 `expected_version`。同一员工不可换绑身份、接收方或应用。禁止在同步中嵌入模型 Key、文件路径或升级旧钥指令。与旧文件资料冲突时停止。
-2. 同一管理身份调用 `employees/onboard`。请求头单独提供 `Idempotency-Key`。首次正文含 `email` 及上游管理系统下发给该员工的 `model_api_key`。密钥按员工隔离，禁止回退到公共供应商 Key。管理系统以邮箱查可信映射，核验用户、个人空间、成员和托管关系。开户、签发、绑定、创建默认库等须有对应许可，明确 `allow_ingest=true`。不得接管异名 Key，同名缺秘密、范围不匹配或归属未知转对账。
+2. 同一管理身份调用 `employees/onboard`。请求头单独提供 `Idempotency-Key`。首次正文含 `email` 及上游管理系统下发给该员工的 `model_api_key`。密钥按员工隔离，禁止回退到公共供应商 Key。管理系统以邮箱查可信映射，核验用户、个人空间、成员和托管关系。开户、签发、绑定等须有对应许可，明确 `allow_ingest=true`。不得接管异名 Key，同名缺秘密、范围不匹配或归属未知转对账。
 3. 空间 Key 具备 retrieve 和 ingest，核验个人空间的四个默认模型角色。仅为目标自有库发布可写授权及业务 Key。首次 `DELIVERY_PENDING` 时唯一一次返回 `business_key`，安全交给接收方。确认前不能使用，丢失时不可自动代确认或重签。
 
 ### 可直接对照的请求
 
-同步示例使用虚构非秘密标识。`target_ref` 必须与批准对象一致。`kb_name` 新建自有库要求批准全库签发及建库动作，已有目标可换成 `kb_id`。不得同时传两者。
+同步示例使用虚构标识。`target_ref` 须匹配批准对象，`kb_id` 取实际已有的本人库。
 
 ```json
 {
@@ -121,7 +121,7 @@
   "profile": {
     "employee_ref": "e1", "source": "hr", "subject_id": "person-01", "grant_id": "grant-01",
     "key_id": "key-01", "app_instance": "app-01", "recipient_ref": "receiver-01",
-    "revision": 1, "expires_at": "2027-03-31T00:00:00Z", "kb_name": "个人文档"
+    "revision": 1, "expires_at": "2027-03-31T00:00:00Z", "kb_id": "existing-docs"
   }
 }
 ```

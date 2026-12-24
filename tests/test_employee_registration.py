@@ -113,7 +113,7 @@ def test_reenable_does_not_reidentify_the_employee(fac, monkeypatch):
         started.recheck()
     configure(s)
     assert ensure(s)["business_key"] == k
-    assert s.directory.user_posts == s.directory.key_posts == len(s.bases) == 1
+    assert s.directory.user_posts == s.directory.key_posts == 1 and not s.bases
 
 
 def test_fixed_url_is_an_additional_constraint(fac, monkeypatch):
@@ -170,9 +170,13 @@ def test_guide_works_with_only_the_two_portal_actions(fac, monkeypatch):
     models["model_api_key"] = s.provider
     b = _post(s.client, s.admin, MODELS, models)
     assert b.status_code == 200 and b.json()["code"] == result_b["code"]
-    assert b.json()["confirmed_defaults"] == 4 and b.json()["library_ready"] is True
+    assert (
+        b.json()["confirmed_defaults"] == 4
+        and b.json()["access_ready"] is True
+        and "library_ready" not in b.json()
+    )
     assert ensure(s, create)["business_key"] == a["business_key"]
-    assert s.directory.user_posts == s.directory.key_posts == len(s.bases) == 1
+    assert s.directory.user_posts == s.directory.key_posts == 1 and not s.bases
 
 
 def test_registered_empty_site_with_only_the_verified_pin(fac, monkeypatch):
@@ -187,7 +191,7 @@ def test_registered_empty_site_with_only_the_verified_pin(fac, monkeypatch):
     k = ensure(s)["business_key"]
     configure(s)
     assert ensure(s)["business_key"] == k
-    assert s.directory.user_posts == s.directory.key_posts == len(s.bases) == 1
+    assert s.directory.user_posts == s.directory.key_posts == 1 and not s.bases
 
 
 def test_no_generic_h1_bypass(fac):

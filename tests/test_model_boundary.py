@@ -140,7 +140,7 @@ def test_005_upgrade_preserves_existing_access_models_and_audit(database, upstre
                 baseline = c.execute("SELECT seq,checksum FROM events ORDER BY seq").fetchall()
                 assert baseline
         first = schema(True)
-        assert first["ready"] and first["version"] == 6 and schema(True) == first
+        assert first["ready"] and first["version"] == 7 and schema(True) == first
         with db() as c:
             row = one(c, "SELECT * FROM model_rollouts WHERE instance_id='dev' AND space_ref='1'")
             assert row["subject_id"] == a["s"] and row["credential_tag"] == "old-tag"
@@ -178,7 +178,7 @@ def test_006_abort_restores_005_in_one_transaction(database, monkeypatch, tmp_pa
             m.setattr(core, "script_paths", lambda: paths[:5])
             before = schema(True)
         failure = tmp_path / "006.sql"
-        failure.write_bytes(paths[-1].read_bytes() + b"\nSELECT 1 / 0;")
+        failure.write_bytes(paths[5].read_bytes() + b"\nSELECT 1 / 0;")
         with monkeypatch.context() as m:
             m.setattr(core, "script_paths", lambda: [*paths[:5], failure])
             with pytest.raises(psycopg.errors.DivisionByZero):
@@ -187,7 +187,7 @@ def test_006_abort_restores_005_in_one_transaction(database, monkeypatch, tmp_pa
         with db() as c:
             assert one(c, "SELECT to_regclass('public.usage_routes') IS NOT NULL AS ok")["ok"]
             assert one(c, "SELECT to_regclass('public.legacy_005_archive') AS t")["t"] is None
-        assert schema(True)["version"] == 6
+        assert schema(True)["version"] == 7
     finally:
         reset_public(database)
         schema(True)

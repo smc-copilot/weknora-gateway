@@ -125,7 +125,7 @@ class Service:
             recipient_ref="receiver-" + uid(),
             expires_at=(now() + timedelta(days=10)).isoformat(),
             revision=1,
-            kb_name="Personal documents",
+            kb_id="existing-docs",
         )
         self.actor.update(
             employee_profiles=[self.profile],
@@ -160,6 +160,24 @@ class Service:
         self.permit.write_text(json.dumps(self.approval))
 
     def call(self, op=None, **body):
+        if (
+            "kb_id" in self.profile
+            and not self.directory.opts["users"]
+            and "upgrade_key_id" not in self.profile
+        ):
+            self.directory.opts.update(
+                users=[
+                    dict(
+                        id="u-new",
+                        username="newstaff",
+                        email=NEW["email"],
+                        tenant_id=909,
+                        is_active=True,
+                    )
+                ],
+                members=[dict(user_id="u-new", role="owner", status="active")],
+                probe_tenant=909,
+            )
         return _post(self.client, self.admin, "/employees/onboard", {**NEW, **body}, op or self.op)
 
     def issue(self):
@@ -229,14 +247,21 @@ class Service:
                     self.defaults.update(body)
                 return answer(self.defaults)
             if path == "knowledge-bases":
-                if not post:
-                    return answer(self.bases)
-                kb = dict(body, id="own-" + uid(), tenant_id=909)
-                if self.lost != "before":
-                    self.bases.append(kb)
-                if self.lost in ("library", "before"):
-                    raise httpx.ReadTimeout("response lost")
-                return answer(kb, 201)
+                assert r.method == "GET", "employee onboarding must never create a library"
+                # Legacy selected-ID fixtures model a previously provisioned library.
+                if not self.bases and self.lost not in ("library", "before"):
+                    self.bases.append(
+                        dict(
+                            id="existing-docs",
+                            name="Personal documents",
+                            type="document",
+                            tenant_id=909,
+                            creator_id="u-new",
+                            summary_model_id=self.defaults["chat_model_id"],
+                            embedding_model_id=self.defaults["embedding_model_id"],
+                        )
+                    )
+                return answer(self.bases)
             if path == "models" and post:
                 if self.lost == "model":
                     raise httpx.ReadTimeout("outcome unknown")
@@ -255,6 +280,9 @@ class Service:
             if path == "models":
                 return answer(list(self.models.values()))
             return answer(self.models[path.split("/")[1]])
+        if path == "shared-knowledge-bases":
+            assert r.method == "GET" and r.headers.get("x-api-key")
+            return answer(getattr(self, "shared", []))
         if not path.startswith(("knowledge", "chunks/")):
             return self.original(r)
         key = next(
@@ -341,7 +369,7 @@ def test_new_employee_roundtrip(svc):
         and ready["knowledge_write_authorized"]
     )
     assert "business_key" not in ready and ready["key_id"] == first["key_id"]
-    assert svc.directory.user_posts == svc.directory.key_posts == 1
+    assert svc.directory.user_posts == 0 and svc.directory.key_posts == 1
     assert svc.directory.last_issue == dict(
         name="wkgateway",
         capabilities=["retrieve", "ingest"],
@@ -422,7 +450,7 @@ def test_new_employee_roundtrip(svc):
         ("ingest", "WAIT_WRITE_APPROVAL"),
         ("missing", "WAIT_WRITE_APPROVAL"),
         ("permission", "SCOPE_DENIED"),
-        ("kb", "WAIT_KB_APPROVAL"),
+        ("kb", "TARGET_INVALID"),
         ("app", "SCOPE_DENIED"),
         ("no_key", "MODEL_KEY_REQUIRED"),
         ("invalid_key", "INVALID_CREDENTIAL"),
@@ -431,7 +459,7 @@ def test_new_employee_roundtrip(svc):
         ("body", "INVALID_INPUT"),
         ("disabled", "ACCESS_DENIED"),
         ("scope", "ISSUE_SCOPE_EMPTY"),
-        ("selected", "WAIT_KB_APPROVAL"),
+        ("selected", "TARGET_INVALID"),
         ("idem", "IDEMPOTENCY_REQUIRED"),
         ("grant", "SCOPE_DENIED"),
     ],
@@ -451,7 +479,8 @@ def test_preflight_without_side_effects(svc, case, expected):
     if case == "selected":
         svc.approval["issue_scope"] = dict(mode="selected", kb_ids=["old"])
     if case == "kb":
-        svc.approval["actions"].remove("kb.create")
+        svc.profile.pop("kb_id")
+        svc.profile["kb_name"] = "unsupported"
     if case == "app":
         svc.actor["apps"] = []
     if case == "no_key":
@@ -661,14 +690,11 @@ def test_existing_read_only_upgrades(svc, case):
 def test_unknown_library_is_not_duplicated(svc, lost):
     svc.lost = lost
     first = svc.call(model_api_key=svc.provider)
-    assert first.json()["code"] == "KB_CREATE_UNKNOWN"
+    assert first.json()["code"] == "KB_CONFLICT"
     with db() as c:
         assert not one(c, "SELECT 1 FROM business_keys WHERE id=%s", svc.profile["key_id"])
-    assert svc.call(op=uid(), model_api_key=svc.provider).json()["code"] == "RECONCILE_REQUIRED"
-    svc.lost = None
-    retry = svc.call().json()
-    assert retry["code"] == ("DELIVERY_PENDING" if lost == "library" else "KB_CREATE_UNKNOWN")
-    assert svc.writes.count(("POST", "knowledge-bases")) == 1 and svc.directory.key_posts == 1
+    assert not svc.call().json()["complete"]
+    assert ("POST", "knowledge-bases") not in svc.writes and svc.directory.key_posts == 1
 
 
 def test_concurrent_employee_calls(svc):
@@ -679,7 +705,7 @@ def test_concurrent_employee_calls(svc):
     original = svc.directory.handle_request
 
     def hold(r):
-        if r.url.path.endswith("/users/create"):
+        if r.url.path.endswith("/api-keys") and r.method == "POST":
             waiting.set()
             assert release.wait(15)
         return original(r)
@@ -695,7 +721,7 @@ def test_concurrent_employee_calls(svc):
         finally:
             release.set()
         first = future.result()
-    assert svc.directory.user_posts == svc.directory.key_posts == 1
+    assert svc.directory.user_posts == 0 and svc.directory.key_posts == 1
     assert svc.ack(first).status_code == 200
     assert svc.call().json()["code"] == "BUSINESS_READY"
 

@@ -33,7 +33,7 @@ def test_checkout_and_entry_points():
     assert all(len(p.relative_to(PACKAGE).parts) <= 2 for p in PACKAGE.rglob("*.py"))
     assert not any("sys.modules[" in p.read_text("utf-8") for p in PACKAGE.rglob("*.py"))
     assert [p.name for p in sorted((PACKAGE / "migrations").glob("*.sql"))] == [
-        f"{n:03d}.sql" for n in range(1, 7)
+        f"{n:03d}.sql" for n in range(1, 8)
     ]
     assert not (PACKAGE / "testdb.py").exists()
 

@@ -29,6 +29,8 @@ def tool(name, desc, props, required=()):
         schema["required"] = list(required)
     if "cursor" in props:
         schema["not"] = {"required": ["cursor", "page"]}
+    if name in WRITES:
+        desc += " 员工动态授权必须显式指定 knowledge_base_id，禁止向共享库写入。"
     TOOLS[name] = dict(name=name, description=desc, inputSchema=schema)
 
 

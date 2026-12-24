@@ -951,7 +951,7 @@
   },
   {
     "name": "write_knowledge",
-    "description": "仅在用户明确要求保存时新增 Markdown 文档，不能覆盖或写入共享库。",
+    "description": "仅在用户明确要求保存时新增 Markdown 文档，不能覆盖或写入共享库。 员工动态授权必须显式指定 knowledge_base_id，禁止向共享库写入。",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1150,7 +1150,7 @@
   },
   {
     "name": "upload_document",
-    "description": "仅在用户明确授权时导入受控附件引用。禁止文件路径。",
+    "description": "仅在用户明确授权时导入受控附件引用。禁止文件路径。 员工动态授权必须显式指定 knowledge_base_id，禁止向共享库写入。",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1340,7 +1340,7 @@
   },
   {
     "name": "import_url",
-    "description": "仅在用户明确授权时导入已批准的 HTTPS 页面。",
+    "description": "仅在用户明确授权时导入已批准的 HTTPS 页面。 员工动态授权必须显式指定 knowledge_base_id，禁止向共享库写入。",
     "inputSchema": {
       "type": "object",
       "properties": {

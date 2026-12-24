@@ -31,7 +31,7 @@ CREATE ROLE wkg_local LOGIN;
 CREATE DATABASE wkg_local OWNER wkg_local;
 ```
 
-在根目录 `.env.local` 只填写 `WKG_LOCAL_DATABASE_URL`。使用 `127.0.0.1`，URI 中的特殊字符需百分号编码。首次执行以下命令，创建 schema 006 和只读演示数据。已存在的本地目录或非空 public schema 会触发拒绝。启动时不会自动初始化、迁移或清库。
+在根目录 `.env.local` 只填写 `WKG_LOCAL_DATABASE_URL`。使用 `127.0.0.1`，URI 中的特殊字符需百分号编码。首次执行以下命令，创建 schema 007 和只读演示数据。已存在的本地目录或非空 public schema 会触发拒绝。启动时不会自动初始化、迁移或清库。
 
 ```powershell
 .\.venv\Scripts\python.exe src\wkg\main.py --init-db

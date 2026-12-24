@@ -1196,7 +1196,7 @@
     "/api/v1/knowledge/documents/text": {
       "post": {
         "operationId": "write_knowledge",
-        "summary": "仅在用户明确要求保存时新增 Markdown 文档，不能覆盖或写入共享库。",
+        "summary": "仅在用户明确要求保存时新增 Markdown 文档，不能覆盖或写入共享库。 员工动态授权必须显式指定 knowledge_base_id，禁止向共享库写入。",
         "tags": [
           "knowledge"
         ],
@@ -1444,7 +1444,7 @@
     "/api/v1/knowledge/documents/upload": {
       "post": {
         "operationId": "upload_document",
-        "summary": "仅在用户明确授权时导入受控附件引用。禁止文件路径。",
+        "summary": "仅在用户明确授权时导入受控附件引用。禁止文件路径。 员工动态授权必须显式指定 knowledge_base_id，禁止向共享库写入。",
         "tags": [
           "knowledge"
         ],
@@ -1760,7 +1760,7 @@
               "type": "string",
               "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
             },
-            "description": "仅限二进制 submit"
+            "description": "仅限二进制 submit，动态员工必填"
           },
           {
             "name": "X-File-Name",
@@ -1774,13 +1774,13 @@
             "description": "二进制专用，不接受路径"
           }
         ],
-        "description": "二进制调用必须传 Idempotency-Key。submit 直接写入指定或默认自有库。stage 仅换取 600 秒有效的引用，不能指定库。JSON 引用沿用原参数。"
+        "description": "二进制调用必须传 Idempotency-Key。员工动态授权 submit 必须明确指定可写自有库。stage 仅换取 600 秒有效的引用，不能指定库。JSON 引用沿用原参数。"
       }
     },
     "/api/v1/knowledge/documents/import-url": {
       "post": {
         "operationId": "import_url",
-        "summary": "仅在用户明确授权时导入已批准的 HTTPS 页面。",
+        "summary": "仅在用户明确授权时导入已批准的 HTTPS 页面。 员工动态授权必须显式指定 knowledge_base_id，禁止向共享库写入。",
         "tags": [
           "knowledge"
         ],
@@ -2647,11 +2647,6 @@
                       "kb_id": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$"
-                      },
-                      "kb_name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 128
                       }
                     },
                     "required": [
@@ -2663,21 +2658,10 @@
                       "app_instance",
                       "recipient_ref",
                       "revision",
-                      "expires_at"
+                      "expires_at",
+                      "kb_id"
                     ],
-                    "additionalProperties": false,
-                    "oneOf": [
-                      {
-                        "required": [
-                          "kb_name"
-                        ]
-                      },
-                      {
-                        "required": [
-                          "kb_id"
-                        ]
-                      }
-                    ]
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -2708,7 +2692,7 @@
                   "recipient_ref": "receiver-01",
                   "revision": 1,
                   "expires_at": "2027-03-31T00:00:00Z",
-                  "kb_name": "个人文档"
+                  "kb_id": "existing-docs"
                 }
               }
             }
@@ -13092,6 +13076,15 @@
             "type": "string",
             "minLength": 1
           },
+          "access_mode": {
+            "enum": [
+              "employee_dynamic",
+              "legacy"
+            ]
+          },
+          "access_ready": {
+            "type": "boolean"
+          },
           "created": {
             "type": "boolean"
           },
@@ -13108,6 +13101,8 @@
           "complete",
           "employee_no",
           "email",
+          "access_mode",
+          "access_ready",
           "created",
           "business_key"
         ],
@@ -13139,8 +13134,14 @@
           "confirmed_defaults": {
             "const": 4
           },
-          "library_ready": {
-            "const": true
+          "access_mode": {
+            "enum": [
+              "employee_dynamic",
+              "legacy"
+            ]
+          },
+          "access_ready": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -13150,7 +13151,8 @@
           "employee_no",
           "email",
           "confirmed_defaults",
-          "library_ready"
+          "access_mode",
+          "access_ready"
         ],
         "additionalProperties": false
       },

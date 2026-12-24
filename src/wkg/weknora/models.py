@@ -37,19 +37,6 @@ class Models:
     def libraries(self):
         return self._call("GET", "knowledge-bases")
 
-    def create_library(self, name, marker, ids):
-        return self._call(
-            "POST",
-            "knowledge-bases",
-            {
-                "name": name,
-                "description": marker,
-                "type": "document",
-                "embedding_model_id": ids["embedding"],
-                "summary_model_id": ids["chat"],
-            },
-        )
-
     def models(self):
         rows = self._call("GET", "models")
         check(isinstance(rows, list) and all(isinstance(r, dict) for r in rows), "UPSTREAM_INVALID")

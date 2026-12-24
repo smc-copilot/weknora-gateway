@@ -28,9 +28,9 @@
 
 [启动组装](../src/wkg/bootstrap.py)只对 `employee.ensure`、`employee.models` 选择[日常办理许可](../src/wkg/infrastructure/approval.py)。两者按管理身份选择实例，核对地址、登记及启用状态，不合成 H1 批准结果。一次请求复用同一许可快照，写入前重查登记版本、配置与身份。实例在请求中停用再启用也会使原快照失效。实例版本参与请求内检查，独立于跨请求的员工幂等标识。其他受控操作继续核验其 H1。
 
-[个人 Key 托管](../src/wkg/infrastructure/personal_keys.py) 复用 schema 006 的受保护记录。账户映射和密钥状态按用途分离，密文用主密钥派生的独立 Fernet 密钥加密，业务鉴权只查摘要。禁止单独清理这些控制记录。新员工的禁用 grant 与只读 Key、加密副本在同一事务持久化。已验证的历史摘要 Key 仅在 ensure 首次接管时原子轮换。传统 `/keys/issue` 和 `/employees/onboard` 保持一次性交付、独立签收。
+[个人 Key 托管](../src/wkg/infrastructure/personal_keys.py)在同一事务保存加密副本、摘要、启用的动态授权及员工绑定。密文由主密钥派生的独立密钥保护。仅原受权身份可回读有效 Key。旧低层签发仍独立签收。
 
-[模型与建库编排](../src/wkg/application/employees.py) 在空间锁内按当前模板、员工凭证校验标识和最新版本决定回读、续办或更新。先核验已有模型，再写并复查默认角色和自有库。确认可写后，在同一事务启用单库授权和 Key 限制。模型或库的远端写入无法随本地事务回滚，超时保留原进度。旧刷新接口核实匹配的主体和当前令牌标识，禁止用旧文件回退令牌。
+[模型编排](../src/wkg/application/employees.py) 独立回读四角色。旧 onboard 只核验已有库。日常 ensure 和 models 均不建库。
 
 需求定位为 PRD-WKG-01 的 REQ-IAM-002～007。资源管理口径见 [一期修订 v1.2](../prd/WKG-PH01-Cursor-Correction-v1.2.md)。
 
@@ -59,7 +59,7 @@ PRD-WKG-02 中，目录、检索、列表、正文依次对应 REQ-READ-003～00
 
 PRD-WKG-03 中，选库与三类新增对应 REQ-WRITE-001～004，幂等、状态、读回对应 005～007。
 
-- **选库**　[application/write.py](../src/wkg/application/write.py) 的 `choose` 依次考虑显式库、默认库、唯一同时可写且在 `verified_write_ids` 中的库。显式目标或已配置的默认目标不可用时直接报 `TARGET_INVALID`，最后一项不唯一报 `TARGET_REQUIRED`。可写性统一由 `native.catalog` 计算，要求自有文档库、写权限、归属证明且上游未禁止写。
+- **选库**　[choose](../src/wkg/domain/knowledge.py) 对动态员工要求显式 ID，旧授权保留既有选择逻辑。写请求发送前复核，未知结果先查回执。
 - **单次提交**　`write` 在 domain 内加锁查旧回执，复用时核对意图和原目标。首次提交先在同一事务中消费附件（如有）、写 SENDING 回执和预留审计，再复查目录和授权，最多发送一次新增请求。不得把远端提交纳入自动重试。
 - **不确定结果**　已发送但结果不明时保留 UNKNOWN。残留 SENDING 超过 4 分钟由 `server.housekeeping` 调用 `sessions.maintain` 转 UNKNOWN。用 `wkg receipt` 核对。ACCEPTED 只证明受理，PARSED 来自解析状态，`inspect_receipt` 的 verify 要求检索和正文命中同一文档、同一标记。
 - **附件**　[infrastructure/files.py](../src/wkg/infrastructure/files.py) 的 `stage` 加密暂存，`consume` 按 domain 校验并清空正文。显式目标不可写时先标过期再尝试清除，清除语句失败由维护任务重试。目录失败、默认目标失效可能在此分支之外提前退出，不能据显式拒绝用例断言所有拒绝路径均已即时清理。
@@ -74,7 +74,7 @@ Python 3.12、PostgreSQL 16、psycopg 3 显式 SQL。依赖与格式见 [pyproje
 
 | 涉及内容 | 修改与验证范围 |
 |---|---|
-| 结构 | [infrastructure/database.py](../src/wkg/infrastructure/database.py) 的 `schema` 校验版本、摘要、结构和主密钥。启动只校验，`wkg migrate` 才迁移。在 006 后连续追加，涉及迁移时验证空库、旧库升级、失败恢复。 |
+| 结构 | [infrastructure/database.py](../src/wkg/infrastructure/database.py) 的 `schema` 校验版本、摘要、结构和主密钥。启动只校验，`wkg migrate` 才迁移。在 007 后连续追加，涉及迁移时验证空库、旧库升级、失败恢复。 |
 | 配置 | registry 与 DSN 文件在 POSIX 上拒绝组或其他用户权限。单测文件权限可选 `test_registry_must_be_private`，无需 PostgreSQL。 |
 | 运行 | [CLI](../src/wkg/interfaces/cli.py) 调 [ops.gate](../src/wkg/infrastructure/ops.py) 管理关闭、检查点和重开。就绪检查还覆盖已启用连接的本地凭证。上线与日志详见[运维](OPERATIONS.md)。 |
 | 数据库用例 | [conftest.py](../tests/conftest.py) 使用 WKG_TEST_DATABASE_URL 和独立可销毁库。夹具会重建 public。保护调试库和运行库，详见[复跑说明](RELEASE.md)。 |
@@ -89,7 +89,7 @@ Python 3.12、PostgreSQL 16、psycopg 3 显式 SQL。依赖与格式见 [pyproje
 | 某员工对应哪个目标 | [工号与邮箱绑定](../src/wkg/infrastructure/facade.py)或[历史目录](../src/wkg/infrastructure/directory.py)中的可信资料加上游用户、个人空间与成员实况 | 一个邮箱字符串或管理员自己的空间 |
 | 空间 Key 已托管并能访问该连接 | `workspace_ops`、`connections` 与 registry 中 `proof_ref` 的有效条目，核对原生 Key ID 和绑定 | 只有候选密钥、HTTP 200 或新库空记录 |
 | 员工个人 Key 可交付 | [托管记录](../src/wkg/infrastructure/personal_keys.py)、管理身份、员工映射、连接及 Key 现态 | 仅凭邮箱、历史摘要、模型状态 |
-| 员工可以调用 | [employee.py](../src/wkg/infrastructure/employee.py) 的操作进度、主体和连接现态、默认库、授权范围、个人 Key 的库限制或旧流程签收结果 | 单独的 `USER_READY`、`CONNECTION_BOUND`、`DELIVERY_PENDING` 或旧成功缓存 |
+| 员工可以调用 | 已启用的身份、授权、Key、连接、绑定和当前上游权限 | 仅有开通回执、模型状态或历史目录 |
 | 空间模型已配置 | [模型配置](../src/wkg/application/models.py)、`model_rollouts` 和上游四个角色回读 | 日志中的请求成功或全局供应商密钥 |
 | 文件已经进入知识库并可检索 | [receipts.py](../src/wkg/infrastructure/receipts.py)、同库同文档的状态、实际命中与正文标记 | 只看提交响应或解析完成 |
 | 撤权已经生效 | 当前授权、会话复核、拒绝响应和上游调用次数 | 旧的工具清单 |
@@ -97,3 +97,13 @@ Python 3.12、PostgreSQL 16、psycopg 3 显式 SQL。依赖与格式见 [pyproje
 管理操作用 `resource_operations` 记录阶段。跨系统动作与本地事务分别核对，结果不明时保留原号。密钥和正文不进业务日志。[结构化事件](../src/wkg/interfaces/telemetry.py)用于定位请求，[审计链](../src/wkg/infrastructure/audit.py)用于核对操作顺序和恢复检查点。
 
 范围与冲突查[产品基线](PRODUCT.md)，部署查[运维](OPERATIONS.md)，放行查[验证与发布](RELEASE.md)。需要查当时要求时，按 REQ-IAM、REQ-READ、REQ-WRITE、REQ-OPS 回到 [PRD 原文](../prd/)。
+
+## RM05 员工动态权限与数据关系
+
+[007.sql](../src/wkg/migrations/007.sql) 保留原授权。subjects 与 connections 各可对应多条 grants。一个 grant 可以关联多把 business_keys。grants.scope_kind 默认为 legacy。employee_dynamic 要求且只允许一条 employee_grant_binding。其 grant_id 是主键并外键关联 grants.id，删除授权时级联清理。instance_id、space_ref、upstream_user_id 为非空文本，联合索引用于核查。version 为正数，进入会话校验。业务 Key 的 limits 和 grant 的 allowed 始终取交集，NULL 仅表示该层未额外限库。动态策略禁止 default_kb，缺绑定拒绝。
+
+受保护的 resource_operations 保存工号与邮箱关联、策略、密文及迁移前状态。workspace_ops 证明原空间签发及绑定。model_rollouts 独立记录模型进度。知识库目录不落库。动态访问以实际主体、授权、连接、托管 user_id、空间及当前成员关系为准。
+
+[成员核验](../src/wkg/weknora/membership.py) 使用实例管理配置、独立登录与成员查询，限定个人空间内的有效 owner。仅同一次业务请求复用该登录结果，每次目录核验重读成员。知识目录、文档和写入仅使用绑定的空间 Key。上游没有逐库 writable 字段时，本人创建、实时 owner、文档类型和可写业务权限共同作为写入依据，明确禁止优先，上游最终拒绝不重投。
+
+[目录](../src/wkg/application/read.py) 对本空间按 creator_id 筛选。直接共享以目标个人空间的 shared-knowledge-bases 及当前独占 owner 为依据，需 share_id、组织、来源空间、已知权限，显式接收者必须一致。来源为 Agent、跨目标、同一 ID 冲突或成员不明不能授权。共享永不写入。若现场版本无法证明直接共享范围，应暂停该项上线，核对实际响应和成员关系。

@@ -104,6 +104,7 @@ class Personal(Employee):
                 app_instance=settings.get("app_instance", "personal"),
                 recipient_ref=settings.get("recipient_ref", self.actor.name),
                 expires_at=settings.get("expires_at", "2099-12-31T00:00:00Z"),
+                # Retained solely for compatibility with the stored RM04 profile fingerprint.
                 kb_name=settings.get("kb_name", "个人文档"),
             )
         p = self.p
@@ -117,19 +118,8 @@ class Personal(Employee):
         ):
             self.actor.require(scope, ident(p[field]))
         check(expiry(p["expires_at"]), "EXPIRED")
-        allowed = _issue_scope(permit.record)
-        if "kb_id" in p:
-            check(not allowed or ident(p["kb_id"]) in allowed, "TARGET_INVALID")
-        else:
-            name = p.get("kb_name")
-            check(
-                isinstance(name, str)
-                and name.strip() == name
-                and name.isprintable()
-                and 0 < len(name) <= 128
-                and not allowed,
-                "TARGET_INVALID",
-            )
+        # Preserve the legacy profile fingerprint only. Neither name nor ID grants access.
+        check(not _issue_scope(permit.record), "TARGET_INVALID")
         self.template = None
         if self.action == "employee.models":
             self.template = models.template(self.rt.path)
@@ -249,14 +239,18 @@ class Personal(Employee):
         self.step = "DELIVERY"
         self.guard()
         self.check_binding()
-        value = custody(self)
+        value, dynamic = custody(self)
         self.meta["user_ready"] = True
         result = dict(complete=True, employee_no=self.expected_username, email=self.email)
         if self.action == "employee.ensure":
             result.update(code="USER_READY", created=self.created, business_key=value)
         else:
-            self.meta["models_confirmed_revision"] = configure_personal(self, value, custody)
-            result.update(code="MODELS_READY", confirmed_defaults=4, library_ready=True)
+            self.meta["models_confirmed_revision"] = configure_personal(self)
+            result.update(code="MODELS_READY", confirmed_defaults=4)
+        if dynamic:
+            result.update(access_mode="employee_dynamic", access_ready=True)
+        else:
+            result.update(access_mode="legacy", access_ready=bool(self.personal_ready))
         self.guard()
         record(
             self.actor,

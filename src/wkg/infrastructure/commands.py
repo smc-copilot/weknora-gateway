@@ -105,6 +105,7 @@ def change(c, d, old, n, runtime, probe):
             (id, inst, space, ref, binding, n),
         )
     elif action == "grant.publish":
+        check(not old or old["scope_kind"] == "legacy", "GRANT_CONFLICT")
         sid, cid = ident(d["subject_id"]), ident(d["connection_id"])
         check(
             not old
@@ -124,7 +125,7 @@ def change(c, d, old, n, runtime, probe):
         target = d.get("default_write_kb_id")
         effective(bases, scope, write, target)
         c.execute(
-            """INSERT INTO grants VALUES(%s,%s,%s,%s,%s,%s,%s,%s,true,%s)
+            """INSERT INTO grants(id,subject_id,connection_id,allow_write,allow_shared_read,allowed,default_kb,expires,enabled,version) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,true,%s)
           ON CONFLICT(id) DO UPDATE SET allow_write=excluded.allow_write,allow_shared_read=excluded.allow_shared_read,allowed=excluded.allowed,default_kb=excluded.default_kb,expires=excluded.expires,version=excluded.version""",
             (id, sid, cid, write, shared, scope, target, expiry(d.get("expires_at")), n),
         )
@@ -148,6 +149,7 @@ def change(c, d, old, n, runtime, probe):
             ro = d.get("read_only", False)
             check(type(ro) is bool)
         g = active(c, "grants", gid)
+        check(g.get("scope_kind", "legacy") == "legacy" or action == "key.rotate", "GRANT_CONFLICT")
         active(c, "subjects", g["subject_id"])
         con = active(c, "connections", g["connection_id"])
         if limits:
